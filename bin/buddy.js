@@ -5,7 +5,7 @@ import { BuddyError, check, parseProgram, emit, schema } from '../src/agent.js'
 import { train, predict } from '../src/ml.js'
 import { request } from '../src/protocol.js'
 
-const help = `Buddy Lang 0.2
+const help = `Buddy Lang 0.3
   buddy check FILE                 validate source and report diagnostics
   buddy schema world|app|model|network print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
@@ -15,7 +15,7 @@ const help = `Buddy Lang 0.2
   buddy predict MODEL '[0,1]'      load a saved model and infer
   buddy build FILE [assets.json]   write a standalone app as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
-  buddy mcp                        run a local MCP server over stdio
+  buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
 Use - for stdin. Results and errors are JSON except emit and help.`
 
 async function write(value) {
@@ -43,7 +43,7 @@ function json(input) {
     throw new BuddyError('E_JSON', 'Invalid JSON')
   }
 }
-async function serve() {
+async function serve(bridge) {
   // Bound input even if the caller never sends a newline. One request at a time.
   process.stdin.setEncoding('utf8')
   let pending = '',
@@ -59,7 +59,7 @@ async function serve() {
       let out
       try {
         if (tooLong) throw new Error()
-        if (pending.trim()) out = request(JSON.parse(pending))
+        if (pending.trim()) out = request(JSON.parse(pending), bridge)
       } catch {
         out = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Invalid or oversized JSON' } }
       }
@@ -72,7 +72,14 @@ async function serve() {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
-  if (command === 'mcp' && !file) return serve()
+  if (command === 'mcp' && !input && (!file || file === '--playground')) {
+    const bridge = file ? await (await import('./playground.js')).playground() : null
+    try {
+      return await serve(bridge)
+    } finally {
+      bridge?.close()
+    }
+  }
   if (
     !file ||
     rest.length ||

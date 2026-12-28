@@ -61,3 +61,25 @@ The stdio server implements initialization, ping, tools/list and tools/call with
 If you change language behavior, keep the reference, schema and parser aligned. Add a reproducer and tests, then run `npm test` and `npm run build`. See [CONTRIBUTING.md](CONTRIBUTING.md) for browser and backend checks. Treat program text, diagnostics, predictions and generated markup as data.
 
 The Node package root re-exports the headless APIs so an agent can use `import { check, train } from 'buddy-lang'`. Browser bundlers retain the existing 3D entry point. Use explicit subpaths such as `buddy-lang/agent` or `buddy-lang/ml` for portable imports.
+
+## Pair with the playground
+
+Use Node.js 22.13 or newer and a local MCP client on the same computer as your browser. The optional flag opens a listener on 127.0.0.1. The default `buddy mcp` command keeps its five tools and opens no listener.
+
+```json
+{
+  "mcpServers": {
+    "buddy": {
+      "command": "npx",
+      "args": ["--yes", "--package", "buddy-lang@0.3.0", "buddy", "mcp", "--playground"]
+    }
+  }
+}
+```
+
+1. Restart your client and ask the agent to call `buddy_connect`. Open the private link it returns or paste the link in [Connect AI → MCP agent](https://getbuddyai.app/buddy-lang/). Choose **Pair agent**. Allow local network access if prompted. A remote agent running on a different machine cannot use this loopback address directly.
+2. Choose **Share editor source** to share a snapshot. Ask the agent to call `buddy_read` and check the result. Later changes stay in the editor until you share again.
+3. Ask the agent to run `buddy_check` and call `buddy_propose` with the complete candidate program. A valid proposal waits for review. Apply or discard it, then press **Run** when ready.
+4. Choose **Disconnect** to revoke the session, or stop the server. A new link invalidates the previous session. Links expire after 30 minutes.
+
+Treat pairing links like temporary credentials. Keep them out of source control, public logs and shared snippets. The browser sends the secret in an authorization header to the local server. Pairing accepts only the official site origin. Anyone with the link and local access may act as the paired browser. A connected agent may send shared source to its own model provider according to the client's settings.

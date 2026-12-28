@@ -1,0 +1,26 @@
+# Buddy Lang roadmap
+
+**0.3.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
+
+The preview is for experiments and small projects. Priorities can change with feedback. Future work has no promised dates. We track each area by what someone can reproduce today and what remains to prove.
+
+| Area | Available now | Next evidence or milestone |
+|---|---|---|
+| Language and debugging | Typed app state, functions, conditions, bounded loops, components, JSON Schema and CLI diagnostics | Check more branches before execution. Add source ranges, completions and repair examples. |
+| 3D, motion and games | Extruded text, scenes, controls, charts, keyframes, animated objects and offline WebM export | Test camera controls and performance on low-end phones. Prototype longer timelines and import of external 3D meshes with size limits. |
+| Web apps | Responsive grids, accessible HTML controls, metadata, named image assets, explicit host grants, API and SQLite examples | Add keyboard and screen reader tests, more responsive templates and clearer permission errors. |
+| Tensors and ML | Tensor math, deterministic dense classification and regression in JS, Python clustering | Verify numeric agreement across runtimes using shared datasets and tolerances. |
+| Python and architectures | PyTorch modules for CNNs and causal transformers, browser shape checks | Broaden layer coverage and publish repeatable shape, training and memory tests. |
+| Training and fine-tuning | CPU training, full tuning, LoRA and experimental packed 4-bit adapters in Python | Compare memory use, loss and throughput with documented baselines. Add checkpoint recovery. |
+| Generation and reinforcement learning | Tiny next-byte examples for text, images, sound and video tensors, plus a policy-gradient example | Test better datasets and reward evaluation. These examples ship without pretrained models. |
+| Deployment | Model JSON, JS prediction, local HTTP and NDJSON streaming | Document authenticated deployment, request limits and isolation before recommending public serving. |
+| Acceleration | PyTorch can select CUDA or MPS. The development checks ran on CPU. | Verify actual GPU runs and report hardware, warm-up, memory and speed. Native Buddy GPU kernels remain exploratory. |
+| AI and automation | MCP tools, optional local pairing, provider drafts, manual review and one-time source sharing | Test more clients, interrupted sessions and provider compatibility. Maintain explicit control of code execution. |
+
+## Before 1.0
+
+- Define syntax and artifact compatibility, with migration tests for saved projects.
+- Publish a supported browser, Node and Python version matrix and reproducible performance results.
+- Audit the playground, host permissions and agent workflows. Document failures and recovery alongside working examples.
+
+To propose a change, open an issue with a small `.buddy` file, the expected result, the actual result and your environment. Omit keys, private links and sensitive data. See [Contributing](CONTRIBUTING.md).

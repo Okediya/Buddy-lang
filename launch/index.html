@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaff">
+  <title>Buddy Lang — Open-source 3D, apps and machine learning</title>
+  <meta name="description" content="Write Buddy Lang in a live playground. Build 3D scenes and web apps, train small models locally or pair a coding agent using MCP.">
+  <link rel="canonical" href="https://getbuddyai.app/buddy-lang/">
+  <meta property="og:title" content="Buddy Lang — Build worlds. Train models.">
+  <meta property="og:description" content="One open-source language for 3D, apps and machine learning. Try it right in your browser.">
+  <meta property="og:image" content="https://getbuddyai.app/buddy-lang/social.png">
+  <link rel="icon" href="./mark.svg">
+  <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <a class="skip" href="#playground">Skip to playground</a>
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="brand" href="./"><img src="./mark.svg" width="35" height="35" alt="">Buddy Lang</a>
+      <div id="navlinks">
+        <a href="#playground">Playground</a><a href="#docs">Docs</a><a href="#roadmap">Roadmap</a>
+      </div>
+      <div class="end">
+        <a class="github" href="https://github.com/Okediya/Buddy-lang" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.5.5.25 5.76.25 12.25c0 5.2 3.36 9.6 8.04 11.15.59.11.81-.25.81-.57l-.02-2.19c-3.27.71-3.96-1.39-3.96-1.39-.53-1.36-1.31-1.71-1.31-1.71-1.07-.73.08-.72.08-.72 1.18.09 1.8 1.22 1.8 1.22 1.05 1.79 2.75 1.27 3.42.97.11-.76.42-1.27.75-1.57-2.61-.3-5.36-1.31-5.36-5.81 0-1.28.46-2.33 1.22-3.15-.12-.3-.53-1.5.12-3.11 0 0 .99-.32 3.24 1.2a11.27 11.27 0 0 1 5.9 0c2.25-1.52 3.24-1.2 3.24-1.2.65 1.61.24 2.81.12 3.11.76.82 1.21 1.87 1.21 3.15 0 4.51-2.75 5.5-5.37 5.79.42.37.8 1.08.8 2.18l-.01 3.23c0 .32.21.69.81.57A11.76 11.76 0 0 0 23.75 12.25C23.75 5.76 18.49.5 12 .5Z"/></svg>GitHub</a>
+        <button class="button dark connect"><i data-lucide="plug"></i><span>Connect AI</span></button>
+        <button id="mobile" class="icon" aria-label="Toggle navigation" aria-controls="navlinks" aria-expanded="false"><i data-lucide="menu"></i></button>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="hero">
+      <div class="wash"></div>
+      <div class="wrap intro">
+        <div class="pitch">
+          <a class="release" href="#roadmap"><span></span>v0.3.0 <em></em> Developer preview <i data-lucide="chevron-right"></i></a>
+          <h1>Build worlds.<br><b>Train models.</b></h1>
+          <p>An open-source language for 3D scenes, web apps, and machine learning. Write it yourself or bring your AI agent.</p>
+          <div class="actions">
+            <a class="button violet" href="#playground"><i data-lucide="square-terminal"></i>Open playground</a>
+            <button class="button plain" id="watch"><i data-lucide="circle-play"></i>Watch demo</button>
+          </div>
+          <button class="command" data-copy="npm install %package%" title="Copy install command"><span>$</span><code>npm install %package%</code><i data-lucide="copy"></i></button>
+        </div>
+        <div class="art">
+          <svg class="orbit" aria-hidden="true" viewBox="0 0 640 490">
+            <defs>
+              <linearGradient id="diamond" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ac99ff"/><stop offset="1" stop-color="#6841f5"/></linearGradient>
+              <path id="shine" d="M0-13 Q1-1 11 0 Q1 1 0 13 Q-1 1-11 0 Q-1-1 0-13"/>
+            </defs>
+            <g stroke="#8263ff" stroke-width="1.4" fill="none" opacity=".6" stroke-dasharray="5 6">
+              <ellipse cx="327" cy="258" rx="342" ry="107" transform="rotate(-23 327 258)"/>
+            </g>
+            <g fill="url(#diamond)"><use href="#shine" transform="translate(105 181) scale(1.25)"/><use href="#shine" transform="translate(127 195) scale(.59)"/><use href="#shine" transform="translate(590 300)"/><use href="#shine" transform="translate(465 44) scale(.82)"/></g>
+            <g fill="#7854fb" stroke="#fff" stroke-width="3"><circle cx="41" cy="344" r="6"/><circle cx="626" cy="141" r="6"/></g>
+          </svg>
+          <button id="open-grove" aria-label="Open Pinecone Grove in the playground">
+            <img src="./grove.webp" alt="A 3D floating island with a tiny cabin, a fox and pine trees" width="1368" height="1140" fetchpriority="high">
+          </button>
+          <svg class="wires" viewBox="0 0 640 490" aria-hidden="true">
+            <g stroke="#7145ed" fill="none" stroke-width="1.5"><path d="M213 108H162L136 83H93"/><path d="M353 306h96l46 62h75"/></g>
+            <g fill="#8051ff" stroke="#fff" stroke-width="3"><circle cx="213" cy="108" r="6"/><circle cx="353" cy="306" r="6"/></g>
+          </svg>
+          <button class="tag tree" data-find="tree"><span></span>tree</button>
+          <button class="tag fox" data-find="fox"><span></span>fox <b>"Pip"</b></button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap" id="playground" aria-labelledby="studio-title">
+      <div class="line studio-heading">
+        <div class="line"><h2 id="studio-title">Playground</h2><span class="online"><span></span>In browser</span></div>
+        <div class="line utilities">
+          <button class="quiet" id="share"><i data-lucide="link-2"></i>Copy link</button>
+          <button class="icon" id="expand" aria-label="Expand playground" title="Expand playground"><i data-lucide="maximize-2"></i></button>
+        </div>
+      </div>
+      <div id="studio">
+        <div class="line bar">
+          <div class="modes" aria-label="Program type" role="group">
+            <button data-mode="world" aria-pressed="true"><i data-lucide="box"></i>3D scene</button>
+            <button data-mode="app"><i data-lucide="panels-top-left"></i>Web app</button>
+            <button data-mode="model"><i data-lucide="brain-circuit"></i>ML model</button>
+            <button data-mode="network"><i data-lucide="network"></i>PyTorch</button>
+          </div>
+          <div class="line">
+            <button class="quiet connect"><i data-lucide="sparkles"></i><span>Ask AI</span></button>
+            <button class="button violet" id="run"><i data-lucide="play"></i><span>Run</span></button>
+          </div>
+        </div>
+        <div class="workspace">
+          <div class="source">
+            <div class="line">
+              <label class="filename"><i data-lucide="file-code-2"></i><select id="example" aria-label="Choose a starter"></select><i data-lucide="chevron-down"></i></label>
+              <div class="line">
+                <button class="icon" id="undo-draft" title="Undo AI edit" aria-label="Undo AI edit" hidden><i data-lucide="undo-2"></i></button>
+                <button class="icon" id="reset" title="Reset example" aria-label="Reset example"><i data-lucide="rotate-ccw"></i></button>
+                <button class="icon" id="copy-code" title="Copy source" aria-label="Copy source"><i data-lucide="copy"></i></button>
+                <button class="icon" id="download" title="Download .buddy" aria-label="Download source"><i data-lucide="download"></i></button>
+              </div>
+            </div>
+            <div class="terminal">
+              <div id="nums" aria-hidden="true"></div>
+              <pre id="paint" aria-hidden="true"></pre>
+              <textarea id="code" aria-label="Buddy Lang source" autocapitalize="off" spellcheck="false" autocomplete="off" wrap="off" maxlength="65536"></textarea>
+            </div>
+            <div class="foot"><button id="check">Checking…</button><kbd>Ctrl ↵</kbd></div>
+          </div>
+          <div class="result">
+            <div id="output"></div>
+            <div id="hud" role="status"></div>
+          </div>
+        </div>
+      </div>
+      <div class="below"><span>Edits stay in this tab. Download your code to keep it.</span><button class="quiet" id="upload"><i data-lucide="folder-open"></i>Open .buddy</button><input type="file" accept=".buddy,.strata,.txt" id="file" hidden></div>
+    </section>
+    <section class="wrap story" id="docs">
+      <div class="line"><div><span class="kicker">GET STARTED</span><h2>Learn by building</h2></div><a class="quiet" href="https://github.com/Okediya/Buddy-lang#readme" target="_blank" rel="noopener">All docs <i data-lucide="arrow-up-right"></i></a></div>
+      <div class="cards" id="lessons"></div>
+      <div class="agent-callout"><i data-lucide="bot"></i><div><h3>Use your own AI</h3><p>Pair a local MCP agent or ask your API provider to draft a Buddy program. Review every suggestion before applying it.</p></div><button class="button dark connect">Connect AI</button></div>
+    </section>
+    <section class="wrap story" id="roadmap">
+      <div class="line"><div><span class="kicker">PUBLIC ROADMAP</span><h2>Where Buddy is going</h2></div><a class="quiet" href="https://github.com/Okediya/Buddy-lang/issues" target="_blank" rel="noopener">Give feedback <i data-lucide="arrow-up-right"></i></a></div>
+      <div class="tracks">
+        <article><strong>Shipped · 0.3</strong><h3>Playground and agent tools</h3><p>Run scenes, build apps, train small models and review AI drafts in a browser. Inspect PyTorch shapes here and train in Python.</p></article>
+        <article><strong>Next</strong><h3>Better debugging</h3><p>Catch errors in more branches before they run. Add editor completions, source ranges and plain-language repair suggestions.</p></article>
+        <article><strong>Exploring</strong><h3>Larger workloads</h3><p>Benchmark GPU training, test asset import and explore longer animation timelines. These are research goals without release dates.</p></article>
+      </div>
+      <a class="quiet more" href="https://github.com/Okediya/Buddy-lang/blob/main/ROADMAP.md">View the full roadmap <i data-lucide="arrow-up-right"></i></a>
+    </section>
+  </main>
+  <footer class="wrap line"><a class="brand" href="./"><img src="./mark.svg" alt="" width="27" height="27">Buddy Lang</a><span>Open source · MIT</span><a href="https://github.com/Okediya/Buddy-lang">GitHub</a><a href="https://github.com/Okediya/Buddy-lang/releases">Releases</a><a href="https://getbuddyai.app/">Buddy</a></footer>
+  <dialog id="movie" aria-label="Buddy Lang demo">
+    <div class="line"><h2>Buddy Lang in 30 seconds</h2><button class="icon close" aria-label="Close video"><i data-lucide="x"></i></button></div>
+    <video controls playsinline preload="none" poster="./social.png" src="./buddy-lang.mp4"><track default kind="captions" srclang="en" label="English" src="./captions.vtt"></video>
+    <a class="quiet" href="./buddy-lang.mp4" download><i data-lucide="download"></i>Download MP4</a>
+  </dialog>
+  <dialog id="learn" aria-labelledby="lesson-title">
+    <div class="line"><h2 id="lesson-title">Tutorial</h2><button class="icon close" aria-label="Close tutorial"><i data-lucide="x"></i></button></div>
+    <div id="instructions"></div><button id="try" class="button violet">Try in playground</button>
+  </dialog>
+  <dialog id="assistant" aria-labelledby="ai-heading">
+    <div class="line"><h2 id="ai-heading">Connect AI</h2><button class="icon close" aria-label="Close AI panel"><i data-lucide="x"></i></button></div>
+    <div class="toggle"><button data-ai="api" aria-pressed="true">API provider</button><button data-ai="agent">MCP agent</button></div>
+    <form id="api">
+      <p>Generate a draft through an OpenAI-compatible Chat Completions API. You pay your provider directly.</p>
+      <label>Provider<select id="provider"><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="custom">Custom endpoint</option></select></label>
+      <label id="custom" hidden>Chat Completions URL<input id="endpoint" type="url" placeholder="https://example.org/v1/chat/completions" autocomplete="off"></label>
+      <div class="pair"><label>Model<input id="model" required maxlength="180" autocomplete="off"></label><label>API key<input id="key" type="password" required autocomplete="off" maxlength="2048" placeholder="Session only"></label></div>
+      <label>What should Buddy make?<textarea id="prompt" rows="3" placeholder="Make a forest with a fox and three spinning coins…" required maxlength="2500"></textarea></label>
+      <label class="check"><input type="checkbox" id="include">Include current editor source</label>
+      <small id="destination"></small>
+      <div class="line"><button type="button" id="forget" class="quiet">Clear key</button><button id="ask" class="button violet"><i data-lucide="sparkles"></i>Generate draft</button></div>
+    </form>
+    <div id="agent" hidden>
+      <p>Add this to your local MCP client. Ask your agent to call <code>buddy_connect</code> and give you its private link. Open it on the same computer and approve pairing below.</p>
+      <pre id="config"></pre>
+      <button class="quiet" id="copy-config"><i data-lucide="copy"></i>Copy configuration</button>
+      <p>Keep the link private. A paired agent can propose edits for 30 minutes. It only receives code when you choose to share it. Your browser may ask for local network access.</p>
+      <label id="pair-field">Private pairing link<input type="password" id="pair-link" autocomplete="off" placeholder="Paste the link from your local agent"></label>
+      <div class="line"><button class="button violet" id="pair">Pair agent</button><button class="button violet" id="send-agent" hidden>Share editor source</button><button class="quiet" id="disconnect" hidden>Disconnect</button></div>
+      <a class="quiet" href="https://github.com/Okediya/Buddy-lang/blob/main/AGENTS.md" target="_blank" rel="noopener">Agent setup guide <i data-lucide="arrow-up-right"></i></a>
+    </div>
+    <p id="ai-status" role="status"></p>
+    <section id="draft" hidden>
+      <h3>Review draft</h3>
+      <pre id="proposal"></pre>
+      <p id="diagnostic"></p>
+      <div class="line"><button class="quiet" id="discard">Discard</button><button class="button violet" id="apply">Apply to editor</button></div>
+    </section>
+  </dialog>
+  <div id="note" role="status" hidden></div>
+  <script type="module" src="./site.js"></script>
+</body>
+</html>

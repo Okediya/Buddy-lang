@@ -40,9 +40,11 @@ function floor(scene) {
 }
 
 export class Stage {
-  constructor(canvas) {
+  constructor(canvas, renderer) {
     this.canvas = canvas
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
+    this.renderer =
+      renderer ??
+      new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = T.PCFShadowMap
     this.scene = new T.Scene()
@@ -82,7 +84,7 @@ export class Stage {
     const listen = (el, event, cb) => el.addEventListener(event, cb, { signal: this.events.signal })
     this.keys = new Set()
     listen(window, 'keydown', (e) => {
-      if (!this.playing || e.target.matches('input,textarea,select')) return
+      if (!this.playing || !this.player || e.target.matches('input,textarea,select')) return
       if (
         ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'KeyA', 'KeyS', 'KeyD', 'KeyW'].includes(
           e.code,

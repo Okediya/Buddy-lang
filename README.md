@@ -2,9 +2,25 @@
 
 Buddy Lang is an open-source language for 3D scenes, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
 
-**0.2.0 · experimental** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [3D reference](LANGUAGE.md)
+**0.3.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [3D reference](LANGUAGE.md)
 
-## Try a model in a minute
+[Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
+
+## Get started
+
+Try **3D scene**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.
+
+With Node.js 22.13 or newer, install the CLI and try a bundled example.
+
+```sh
+npm install buddy-lang
+npx buddy --help
+npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy
+```
+
+Choose **Connect AI** to [pair a local MCP agent](AGENTS.md#pair-with-the-playground) or [ask a compatible provider](TUTORIALS.md#ask-an-agent-for-a-change) for a draft. Review the code before running it. Never share secrets in playground links.
+
+## Run the full editor from source
 
 With Node.js 22.13 or newer, clone the repo and run the following commands.
 
@@ -30,9 +46,9 @@ In the browser, select **Models**, choose **Iris classifier** and press **Train 
 | `model "Iris" inputs 4 classes 3` | Dense classification and regression on CPU | `node bin/buddy.js run examples/ml/iris.buddy` |
 | `network "Vision" shape 1 8 8` | Declarative CNNs and causal transformers with optional PyTorch | [Python setup and tests](AI.md#pytorch) |
 
-The browser editor opens worlds and dense models. Build apps from the CLI and load networks from Python. [Agent instructions](AGENTS.md) include JSON Schema, the JavaScript SDK and MCP configuration. For use in another project, install this checkout with `npm install /path/to/Buddy-lang` or install from the [GitHub repository](https://github.com/Okediya/Buddy-lang) with `npm install github:Okediya/Buddy-lang`.
+The full editor includes 3D editing and the model lab. The hosted playground also previews apps and checks network declarations. [Agent instructions](AGENTS.md) cover JSON Schema, the JavaScript SDK and MCP configuration.
 
-## 3D playground
+## Full 3D editor
 
 ![Buddy Lang editor showing the Wildwood starter](docs/playground.png)
 
@@ -75,7 +91,7 @@ npm run offline
 npm run preview
 ```
 
-The static web build is in dist. The single-file build is offline/Buddy-Lang.html. It includes code, fonts, notices and the bundled examples. Open it in a WebGL 2 browser. Some browsers restrict persistent storage and clipboard access for local files.
+Run `npm run site` to build the public playground in `site-dist/` and `npm run test:site` to test it with Chromium. The full editor build is in dist. The single-file build is offline/Buddy-Lang.html. It includes code, fonts, notices and the bundled examples. Open it in a WebGL 2 browser. Some browsers restrict persistent storage and clipboard access for local files.
 
 To exercise the editor and verify exported files, run the browser checks while the dev server is up. The tests default to http://localhost:5173 and /usr/bin/chromium. Set BUDDY_LANG_URL and CHROMIUM to use another build or browser path.
 

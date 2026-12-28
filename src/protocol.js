@@ -60,7 +60,7 @@ function invoke(name, args) {
     }
   }
 }
-export function request(message) {
+export function request(message, bridge) {
   const { id, method, params } = message ?? {}
   const error = (code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } })
   if (
@@ -79,7 +79,7 @@ export function request(message) {
           ? params.protocolVersion
           : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'buddy-lang', version: '0.2.0' },
+        serverInfo: { name: 'buddy-lang', version: '0.3.0' },
       }
       break
     }
@@ -87,11 +87,13 @@ export function request(message) {
       result = {}
       break
     case 'tools/list':
-      result = { tools }
+      result = { tools: bridge ? [...tools, ...bridge.tools] : tools }
       break
     case 'tools/call': {
       try {
-        const response = invoke(params?.name, params?.arguments)
+        const response = bridge?.tools.some((t) => t.name === params?.name)
+          ? bridge.invoke(params.name, params.arguments)
+          : invoke(params?.name, params?.arguments)
         result = { content: [{ type: 'text', text: JSON.stringify(response) }] }
       } catch (e) {
         if (!(e instanceof BuddyError)) return error(-32603, 'Internal error')

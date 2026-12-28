@@ -1,0 +1,158 @@
+world "Lilac Peaks" view ortho angle 28 pitch 23 focus 1.21 frame 9.81 aspect 1.2 grid off light 1.36
+island "Ground" color #d8a1f7
+
+// A snow fox on castle watch
+fox "Nova" at 1.338 0 1.928 size 0.84 color #efe6ff turn 0 9 0
+
+// The keep
+box at -0.35 1.115 -0.65 width 3.624 height 2.23 depth 2.38 color #ffdeb9
+box at -0.35 1.131 0.564 width 3.74 height 2.262 depth 0.41 color #fff5e5
+box at -0.35 2.21 0.583 width 3.88 height 0.21 depth 0.54 color #eaad9c
+box at -2.038 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at -1.485 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at -0.932 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at -0.379 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at 0.174 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at 0.727 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at 1.28 2.439 0.55 width 0.371 height 0.463 depth 0.432 color #fff5e5
+box at -0.35 0.56 0.674 width 1.216 height 1.073 depth 0.2 color #d19684
+cylinder at -0.35 1.062 0.153 size 1.216 color #d19684 turn 90 0 0
+box at -0.35 0.56 0.864 width 0.97 height 1.073 depth 0.2 color #5c3bae
+cylinder at -0.35 1.062 0.466 size 0.97 color #5c3bae turn 90 0 0
+box at -0.35 0.56 1.064 width 0.726 height 1.073 depth 0.2 color #ae77e3
+cylinder at -0.35 1.062 0.788 size 0.726 color #ae77e3 turn 90 0 0
+spark at -0.35 1.072 1.216 size 0.48 color #ffd218
+box at -0.35 0.068 1.07 width 1.32 height 0.193 depth 0.587 color #ffca99
+
+// Turrets and little flags
+cylinder at -0.31 0.858 -1 size 1.715 color #fff5e5
+cylinder at -0.31 1.665 -1 size 1.71 color #fff5e5
+cylinder at -0.31 2.473 -1 size 1.705 color #fff5e5
+box at -0.31 3.433 -1 width 1.941 height 0.394 depth 1.941 turn 0 0 0 color #7045c8
+box at -0.31 3.443 -1 width 1.941 height 0.394 depth 1.941 turn 0 45 0 color #7045c8
+box at -0.31 3.76 -1 width 1.576 height 0.394 depth 1.576 turn 0 0 0 color #8f53df
+box at -0.31 3.771 -1 width 1.576 height 0.394 depth 1.576 turn 0 45 0 color #8f53df
+box at -0.31 4.088 -1 width 1.211 height 0.394 depth 1.211 turn 0 0 0 color #9b58e2
+box at -0.31 4.098 -1 width 1.211 height 0.394 depth 1.211 turn 0 45 0 color #9b58e2
+box at -0.31 4.416 -1 width 0.845 height 0.394 depth 0.845 turn 0 0 0 color #ab6bf9
+box at -0.31 4.426 -1 width 0.845 height 0.394 depth 0.845 turn 0 45 0 color #ab6bf9
+box at -0.31 4.743 -1 width 0.48 height 0.394 depth 0.48 turn 0 0 0 color #b37afa
+box at -0.31 4.754 -1 width 0.48 height 0.394 depth 0.48 turn 0 45 0 color #b37afa
+box at -0.31 5.076 -1 width 0.103 height 0.722 depth 0.102 color #ffac26
+box at -0.062 5.288 -1 width 0.465 height 0.263 depth 0.115 color #ff4875
+box at -0.31 2.198 -0.148 width 0.513 height 0.755 depth 0.146 color #5c3bae
+box at -0.31 2.198 -0.034 width 0.28 height 0.755 depth 0.146 color #ffd526
+cylinder at -2.053 0.555 0.379 size 1.111 color #fff5e5
+cylinder at -2.053 1.07 0.379 size 1.106 color #fff5e5
+cylinder at -2.053 1.585 0.379 size 1.101 color #fff5e5
+box at -2.053 2.207 0.379 width 1.258 height 0.256 depth 1.258 turn 0 0 0 color #7045c8
+box at -2.053 2.217 0.379 width 1.258 height 0.256 depth 1.258 turn 0 45 0 color #7045c8
+box at -2.053 2.419 0.379 width 1.021 height 0.256 depth 1.021 turn 0 0 0 color #8f53df
+box at -2.053 2.429 0.379 width 1.021 height 0.256 depth 1.021 turn 0 45 0 color #8f53df
+box at -2.053 2.631 0.379 width 0.784 height 0.256 depth 0.784 turn 0 0 0 color #9b58e2
+box at -2.053 2.641 0.379 width 0.784 height 0.256 depth 0.784 turn 0 45 0 color #9b58e2
+box at -2.053 2.843 0.379 width 0.548 height 0.256 depth 0.548 turn 0 0 0 color #ab6bf9
+box at -2.053 2.854 0.379 width 0.548 height 0.256 depth 0.548 turn 0 45 0 color #ab6bf9
+box at -2.053 3.055 0.379 width 0.311 height 0.256 depth 0.311 turn 0 0 0 color #b37afa
+box at -2.053 3.066 0.379 width 0.311 height 0.256 depth 0.311 turn 0 45 0 color #b37afa
+box at -2.053 3.271 0.379 width 0.103 height 0.722 depth 0.102 color #ffac26
+box at -1.805 3.483 0.379 width 0.465 height 0.263 depth 0.115 color #ff4875
+box at -2.053 1.407 0.931 width 0.332 height 0.489 depth 0.146 color #5c3bae
+box at -2.053 1.407 1.004 width 0.181 height 0.489 depth 0.146 color #ffd526
+cylinder at 1.386 0.555 0.379 size 1.111 color #fff5e5
+cylinder at 1.386 1.07 0.379 size 1.106 color #fff5e5
+cylinder at 1.386 1.585 0.379 size 1.101 color #fff5e5
+box at 1.386 2.207 0.379 width 1.258 height 0.256 depth 1.258 turn 0 0 0 color #7045c8
+box at 1.386 2.217 0.379 width 1.258 height 0.256 depth 1.258 turn 0 45 0 color #7045c8
+box at 1.386 2.419 0.379 width 1.021 height 0.256 depth 1.021 turn 0 0 0 color #8f53df
+box at 1.386 2.429 0.379 width 1.021 height 0.256 depth 1.021 turn 0 45 0 color #8f53df
+box at 1.386 2.631 0.379 width 0.784 height 0.256 depth 0.784 turn 0 0 0 color #9b58e2
+box at 1.386 2.641 0.379 width 0.784 height 0.256 depth 0.784 turn 0 45 0 color #9b58e2
+box at 1.386 2.843 0.379 width 0.548 height 0.256 depth 0.548 turn 0 0 0 color #ab6bf9
+box at 1.386 2.854 0.379 width 0.548 height 0.256 depth 0.548 turn 0 45 0 color #ab6bf9
+box at 1.386 3.055 0.379 width 0.311 height 0.256 depth 0.311 turn 0 0 0 color #b37afa
+box at 1.386 3.066 0.379 width 0.311 height 0.256 depth 0.311 turn 0 45 0 color #b37afa
+box at 1.386 3.271 0.379 width 0.103 height 0.722 depth 0.102 color #ffac26
+box at 1.634 3.483 0.379 width 0.465 height 0.263 depth 0.115 color #ff4875
+box at 1.386 1.407 0.931 width 0.332 height 0.489 depth 0.146 color #5c3bae
+box at 1.386 1.407 1.004 width 0.181 height 0.489 depth 0.146 color #ffd526
+cylinder at 1.32 0.571 -1.624 size 1.142 color #fff5e5
+cylinder at 1.32 1.281 -1.624 size 1.137 color #fff5e5
+cylinder at 1.32 1.991 -1.624 size 1.132 color #fff5e5
+box at 1.32 2.631 -1.624 width 1.293 height 0.263 depth 1.293 turn 0 0 0 color #7045c8
+box at 1.32 2.641 -1.624 width 1.293 height 0.263 depth 1.293 turn 0 45 0 color #7045c8
+box at 1.32 2.849 -1.624 width 1.049 height 0.263 depth 1.049 turn 0 0 0 color #8f53df
+box at 1.32 2.859 -1.624 width 1.049 height 0.263 depth 1.049 turn 0 45 0 color #8f53df
+box at 1.32 3.067 -1.624 width 0.806 height 0.263 depth 0.806 turn 0 0 0 color #9b58e2
+box at 1.32 3.077 -1.624 width 0.806 height 0.263 depth 0.806 turn 0 45 0 color #9b58e2
+box at 1.32 3.285 -1.624 width 0.563 height 0.263 depth 0.563 turn 0 0 0 color #ab6bf9
+box at 1.32 3.295 -1.624 width 0.563 height 0.263 depth 0.563 turn 0 45 0 color #ab6bf9
+box at 1.32 3.503 -1.624 width 0.32 height 0.263 depth 0.32 turn 0 0 0 color #b37afa
+box at 1.32 3.513 -1.624 width 0.32 height 0.263 depth 0.32 turn 0 45 0 color #b37afa
+box at 1.32 3.725 -1.624 width 0.103 height 0.722 depth 0.102 color #ffac26
+box at 1.568 3.937 -1.624 width 0.465 height 0.263 depth 0.115 color #ff4875
+box at 1.32 1.808 -1.056 width 0.341 height 0.502 depth 0.146 color #5c3bae
+box at 1.32 1.808 -0.981 width 0.186 height 0.502 depth 0.146 color #ffd526
+cylinder at -2.018 0.59 -1.536 size 1.179 color #fff5e5
+cylinder at -2.018 1.296 -1.536 size 1.174 color #fff5e5
+cylinder at -2.018 2.002 -1.536 size 1.169 color #fff5e5
+box at -2.018 2.663 -1.536 width 1.335 height 0.271 depth 1.335 turn 0 0 0 color #7045c8
+box at -2.018 2.673 -1.536 width 1.335 height 0.271 depth 1.335 turn 0 45 0 color #7045c8
+box at -2.018 2.888 -1.536 width 1.084 height 0.271 depth 1.084 turn 0 0 0 color #8f53df
+box at -2.018 2.898 -1.536 width 1.084 height 0.271 depth 1.084 turn 0 45 0 color #8f53df
+box at -2.018 3.113 -1.536 width 0.832 height 0.271 depth 0.832 turn 0 0 0 color #9b58e2
+box at -2.018 3.123 -1.536 width 0.832 height 0.271 depth 0.832 turn 0 45 0 color #9b58e2
+box at -2.018 3.338 -1.536 width 0.581 height 0.271 depth 0.581 turn 0 0 0 color #ab6bf9
+box at -2.018 3.349 -1.536 width 0.581 height 0.271 depth 0.581 turn 0 45 0 color #ab6bf9
+box at -2.018 3.563 -1.536 width 0.33 height 0.271 depth 0.33 turn 0 0 0 color #b37afa
+box at -2.018 3.574 -1.536 width 0.33 height 0.271 depth 0.33 turn 0 45 0 color #b37afa
+box at -2.018 3.792 -1.536 width 0.103 height 0.722 depth 0.102 color #ffac26
+box at -1.77 4.004 -1.536 width 0.465 height 0.263 depth 0.115 color #ff4875
+box at -2.018 1.814 -0.95 width 0.353 height 0.519 depth 0.146 color #5c3bae
+box at -2.018 1.814 -0.872 width 0.192 height 0.519 depth 0.146 color #ffd526
+
+// The enchanted forest
+tree at -3.1 0 -1.41 size 1.17 color #d545af
+tree at -3.24 0 0.286 size 0.846 color #ff8cd7
+tree at 2.752 0 -1.3 size 1.204 color #a744cb
+tree at 3.221 0 0.11 size 0.926 color #f576c2
+tree at 3.406 0 1.416 size 0.569 color #773bc8
+bush at -2.84 0 1.61 size 0.78 color #ec5fd5
+bush at 3.17 0 2.069 size 0.68 color #c762e7
+bush at 2.447 0 0.735 size 0.732 color #f67cc1
+bush at -3.356 0 0.884 size 0.64 color #a32ef6
+bush at -1.58 0 1.334 size 0.432 color #b961d2
+mushroom at -2.11 0 2.173 size 1.15 color #8d37e4
+mushroom at -1.584 0 2.238 size 0.76 color #fd5693
+mushroom at 2.873 0 2.66 size 0.736 color #fc3872
+mushroom at 3.328 0 2.61 size 0.491 color #8145cc
+rock at 2.383 0 2.344 size 0.742 color #8b72c4
+rock at -3.24 0 2.436 size 1.054 color #8556cc
+rock at -2.73 0 2.61 size 0.81 color #9668c9
+flower at 0.681 0 2.71 size 0.91 color #ffd310
+flower at 1.17 0 2.816 size 0.616
+flower at -1.166 0 2.742 size 0.903
+flower at -2.134 0 2.773 size 0.717 color #ffb313
+flower at 2.36 0 1.71 size 0.78
+flower at 2.99 0 1.338 size 0.711 color #ffcb23
+flower at -1.166 0 1.913 size 0.735 color #fd326c
+
+// Little pieces of earth under the island
+rock at -2.7 -1.577 2 size 1.9 color #b46a45 turn -2 -12 13
+rock at -1.3 -1.709 2.22 size 2.3 color #b46a45 turn -13 30 13
+rock at 0.19 -2.039 1.9 size 3.3 color #a85c38 turn -20 -43 13
+rock at 1.73 -1.742 2 size 2.4 color #b46a45 turn 7 -34 13
+rock at 2.92 -1.56 2.1 size 1.85 color #a25941 turn 16 -57 13
+rock at 2.86 -1.808 0.57 size 2.6 color #a25941 turn 6 -2 13
+rock at 2.95 -1.551 -0.9 size 1.82 color #a25941 turn 6 13 13
+rock at 2.73 -1.623 -2.2 size 2.04 color #b46a45 turn 0 -49 13
+rock at 0.82 -1.841 -1.88 size 2.7 color #a25941 turn -11 37 13
+rock at -1.3 -1.712 -1.85 size 2.31 color #a85c38 turn 19 -26 13
+rock at -2.9 -1.587 -1.94 size 1.93 color #89443d turn 1 0 13
+rock at -2.95 -1.785 0.07 size 2.53 color #a25941 turn 21 -46 13
+rock at -1.38 -2.082 0 size 3.43 color #8e4937 turn -19 44 13
+rock at 1.12 -2.108 0 size 3.51 color #a85c38 turn -1 19 13
+rock at -3.52 -1.97 1.95 size 0.65 color #ae6344 turn 13 32 14 motion float
+rock at -2.69 -2.13 2.3 size 0.29 color #ae6344 turn 13 32 14 motion float
+rock at 3.61 -1.92 0.55 size 0.52 color #ae6344 turn 13 32 14 motion float
+rock at 1.36 -2.41 1.99 size 0.42 color #ae6344 turn 13 32 14 motion float

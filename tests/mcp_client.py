@@ -8,7 +8,26 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
+async def check_playground():
+    server = StdioServerParameters(command="node", args=["bin/buddy.js", "mcp", "--playground"])
+    async with stdio_client(server) as streams:
+        async with ClientSession(*streams) as session:
+            await session.initialize()
+            assert len((await session.list_tools()).tools) == 8
+            async def call(name, **kwargs):
+                result = await session.call_tool("buddy_" + name, kwargs)
+                assert not result.isError
+                return json.loads(result.content[0].text)
+            pair = await call("connect")
+            assert pair["url"].startswith("https://getbuddyai.app/buddy-lang/#pair=")
+            assert (await call("read")) == {"shared": False}
+            assert (await call("propose", source='world "Garden"\ntree'))["revision"] == 1
+            assert not (await call("propose", source="unknown"))["ok"]
+            print("Verified the optional playground tools")
+
+
 async def main():
+    await check_playground()
     server = StdioServerParameters(command="node", args=["bin/buddy.js", "mcp"])
     async with stdio_client(server) as (reader, writer):
         async with ClientSession(reader, writer) as session:

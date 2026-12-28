@@ -19,4 +19,4 @@ Run `npm test` for source round trips, safety budgets, inference, CLI, MCP and a
 
 Keep the JavaScript model artifact data-only. Do not add automatic execution of model files, host callbacks from source, unrestricted SQL or implicit network requests. Validate dimensions and work limits before allocation. Document any optional hardware path separately from verified CPU behavior.
 
-The optional interoperability test uses the official MCP client and a Draft 2020-12 schema validator. Install `mcp` and `jsonschema` in a development environment and run `python tests/mcp_client.py`. It validates every bundled example and exercises all five tools against a real stdio server.
+The optional interoperability test uses the official MCP client and a Draft 2020-12 schema validator. Install `mcp` and `jsonschema` in a development environment and run `python tests/mcp_client.py`. It validates every bundled example and exercises the five default tools and the three optional playground tools against real stdio servers.
