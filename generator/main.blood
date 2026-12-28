@@ -1,0 +1,41 @@
+namespace generator
+
+// A matching target and group let one button switch all three data panels.
+pub fn report(counts: Vec<i64>, title: str, channels: str, hidden: bool) -> str {
+    let bars = ""
+    let total = 0
+    for n in counts {
+        if bars.len() > 0 { bars.push(",") }
+        bars.push("$n")
+        total = total + n
+    }
+    let layer = if hidden { "group \"report\" hidden on" } else { "group \"report\"" }
+    let scene = ""
+    scene.push("text \"$total visits\" at 3.63 2.14 0 size 0.34 font sans color #6946e9 depth 0.24 $layer\n")
+    scene.push("chart \"$title\" at -2.63 -0.14 0 values \"$bars\" $layer\n")
+    scene.push("table \"Top channels\" at 2.66 -0.14 0 rows \"Source,Share|$channels\" $layer\n")
+    scene
+}
+
+pub fn dashboard() -> str {
+    let scene = ""
+    scene.push("world \"Analytics\" background #e8e9fb angle 17 pitch 12 focus 0 frame 10.3 aspect 1.42\n")
+    scene.push("panel \"Base\" at 0 0 -0.33 width 11.22 height 6.16 color #dad9f6\n")
+    scene.push("text \"Overview\" at -3.29 2.18 0 size 0.49 font sans color #302956 depth 0.22\n")
+    scene.push(report([40, 66, 52, 81, 65, 94, 74], "This week", "Search,46%|Direct,31%|Social,23%", false))
+    scene.push(report([51, 44, 75, 46, 69, 53, 81], "Last week", "Direct,41%|Search,34%|Social,25%", true))
+    scene.push("button \"Last week\" at -3.9 -2.35 0 action toggle target \"report\" size 0.89\n")
+    scene.push("button \"Like\" at -1.16 -2.35 0 color #2baf99 action count size 0.89\n")
+    scene
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(dashboard())?
+}
+
+test "input is reflected in the chart and sum" {
+    let result = report([10,20], "Today", "Search,100%", true)
+    assert result.find("30 visits")? > 0
+    assert result.find("10,20")? > 0
+    assert result.find("hidden on")? > 0
+}

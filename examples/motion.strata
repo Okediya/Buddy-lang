@@ -1,0 +1,11 @@
+world "Bubble Pop" background #f5e4fc grid off angle 0 pitch 7 focus 0 frame 9.3
+text "Bubble" at -0.15 1.14 0 turn -8 -12 6 size 1.29 depth 0.49 color #9868ff motion float
+text "Pop!" at 0.04 -1.04 0.5 turn -5 14 -6 size 1.49 depth 0.45 color #ff6586 motion pulse
+sphere at -3.7 -1.37 0 size 1.25 color #ffb429 motion bounce
+sphere at 3.96 1.02 -1 size 0.92 color #ff74a2 motion float
+sphere at -2.96 2.65 -1 size 0.63 color #72ccd9 motion pulse
+ring at 3.75 -1.33 0 turn 23 45 6 size 1.35 color #6adcc3 motion spin
+ring at -4.27 1.6 -2 turn 42 54 0 size 1.23 color #ff789e motion spin
+spark at 3.14 2.3 0 size 0.92 motion pulse
+spark at -2.52 -0.94 1 size 0.61 motion pulse
+spark at 2.48 -2.35 0 size 0.47 motion pulse

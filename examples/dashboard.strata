@@ -1,0 +1,11 @@
+world "Analytics" background #e8e9fb angle 17 pitch 12 focus 0 frame 10.3 aspect 1.42
+panel "Base" at 0 0 -0.33 width 11.22 height 6.16 color #dad9f6
+text "Overview" at -3.29 2.18 0 size 0.49 font sans color #302956 depth 0.22
+text "472 visits" at 3.63 2.14 0 size 0.34 font sans color #6946e9 depth 0.24 group "report"
+chart "This week" at -2.63 -0.14 0 values "40,66,52,81,65,94,74" group "report"
+table "Top channels" at 2.66 -0.14 0 rows "Source,Share|Search,46%|Direct,31%|Social,23%" group "report"
+text "419 visits" at 3.63 2.14 0 size 0.34 font sans color #6946e9 depth 0.24 group "report" hidden on
+chart "Last week" at -2.63 -0.14 0 values "51,44,75,46,69,53,81" group "report" hidden on
+table "Top channels" at 2.66 -0.14 0 rows "Source,Share|Direct,41%|Search,34%|Social,25%" group "report" hidden on
+button "Last week" at -3.9 -2.35 0 action toggle target "report" size 0.89
+button "Like" at -1.16 -2.35 0 color #2baf99 action count size 0.89

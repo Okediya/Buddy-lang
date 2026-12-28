@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Strata — 3D design playground</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/mark.svg" alt="" />Strata<span>Playground</span></div>
+      <nav id="mode" aria-label="Editor mode"></nav>
+      <div id="actions"></div>
+    </header>
+    <main>
+      <div id="stage">
+        <canvas
+          id="world"
+          aria-label="3D scene. Drag the background to orbit. Scroll to zoom."
+          tabindex="0"
+        ></canvas>
+        <div id="project" class="edit"></div>
+        <div id="tools" class="float edit"></div>
+        <button id="axes" title="Reset view" aria-label="Reset view" class="edit"></button>
+        <div id="zoom" class="float edit"></div>
+        <nav id="examples" class="float edit" aria-label="Starter scenes"></nav>
+        <div id="corner" class="edit"></div>
+        <div id="hud"></div>
+        <div id="status" role="status"></div>
+      </div>
+      <aside id="inspector">
+        <nav id="tabs"></nav>
+        <div id="fields"></div>
+      </aside>
+      <aside id="editor" hidden>
+        <div id="file"></div>
+        <div class="source">
+          <pre aria-hidden="true"></pre>
+          <textarea
+            id="source"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            wrap="off"
+            aria-label="Strata source"
+          ></textarea>
+        </div>
+        <div id="check" role="status"></div>
+      </aside>
+    </main>
+    <div id="menu" class="float" hidden></div>
+    <dialog id="docs"></dialog>
+    <input type="file" accept=".strata,.txt" id="open" hidden />
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
