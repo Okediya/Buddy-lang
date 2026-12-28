@@ -20,6 +20,8 @@ Add `action player` after `fox "Pip" at 0 0 1`. Run again and tap near the coin 
 
 **Debugging exercise** — Type `colro` instead of `color` on a tree line. Click the diagnostic below the editor to find the mistake. Fix the line to read `tree at -2 0 -1 color #16aa65`.
 
+**Try a larger scene.** [Open ROVE 01](https://getbuddyai.app/buddy-lang/#rove-01) and select **Ember** under the car. Watch the color change on the lines with `group "paint"`. To give the hood its own finish, remove `group "paint"` from the `box "Hood"` line and press **Run**. Choose another swatch. The hood keeps its color. Use **Download source** to save your [Buddy program](examples/rove-01.buddy).
+
 ## 2. Give a web app memory
 
 Choose **Web app**. Replace the editor text and press **Run**.

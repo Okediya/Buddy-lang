@@ -7,7 +7,7 @@ const url = 'https://getbuddyai.app/buddy-lang/'
 const live = process.env.BUDDY_LIVE === '1'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-  args: ['--enable-unsafe-swiftshader'],
+  args: process.env.BUDDY_CPU === '1' ? ['--disable-webgl'] : ['--enable-unsafe-swiftshader'],
 })
 const bridge = await playground()
 try {
@@ -43,6 +43,63 @@ try {
   }
   await page.click('.actions a')
   await page.screenshot({ path: 'test-output/pg.png' })
+  const rove = await readFile('examples/rove-01.buddy', 'utf8')
+  await page.click('#open-rove')
+  await page.waitForSelector('.rove-panel')
+  assert.equal(await page.inputValue('#example'), 'rove-01')
+  assert.equal(await page.inputValue('#code'), rove)
+  assert.equal(page.url(), url + '#rove-01')
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+  await page.screenshot({ path: 'test-output/rove-desktop.png' })
+  const car = page.locator('#output canvas')
+  const front = await car.screenshot()
+  await page.click('.rove-views button[data-angle="90"]')
+  const side = await car.screenshot()
+  assert(!front.equals(side), 'Side view should rotate the car')
+  await page.click('.rove-colors [title=Ember]')
+  assert(!side.equals(await car.screenshot()), 'Paint should change the rendered car')
+  const ember = rove.replaceAll('#176458', '#dc5828')
+  assert.equal(await page.inputValue('#code'), ember)
+  assert.equal(await page.innerText('.rove-colors span'), 'Ember')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')])
+  assert.equal(download.suggestedFilename(), 'rove-01.buddy')
+  assert.equal(await readFile(await download.path(), 'utf8'), ember)
+  const edited =
+    ember.replace('group "paint" color #dc5828', 'color #dc5828 group "paint"') +
+    '// Keep this change and this color #dc5828'
+  await page.fill('#code', edited)
+  await page.click('.rove-colors [title=Dune]')
+  assert.equal(await page.inputValue('#code'), edited)
+  await page.click('#run')
+  await page.click('.rove-colors [title=Dune]')
+  assert.equal(
+    await page.inputValue('#code'),
+    edited.replaceAll('#dc5828', '#c4ad8b').replace('this color #c4ad8b', 'this color #dc5828'),
+  )
+  await page.selectOption('#example', 'hello')
+  assert.equal(await page.locator('.rove-panel').count(), 0)
+  await page.selectOption('#example', 'rove-01')
+  await page.waitForSelector('.rove-panel')
+  assert.equal(await page.innerText('.rove-colors span'), 'Dune')
+  page.once('dialog', (d) => d.accept())
+  await page.click('#reset')
+  await page.waitForSelector('.rove-panel')
+  assert.equal(await page.inputValue('#code'), rove)
+  await page.reload()
+  await page.waitForSelector('.rove-views')
+  assert.equal(await page.inputValue('#code'), rove)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#playground').evaluate((el) => el.scrollIntoView())
+  await page.click('.rove-views [data-angle="143"]')
+  await page.screenshot({ path: 'test-output/rove-phone.png' })
+  const box = await page.locator('#output canvas').boundingBox()
+  assert(box.y >= 0 && box.y + box.height <= 844)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+  await page.setViewportSize({ width: 1400, height: 850 })
+  await page.selectOption('#example', 'hello')
+  console.log('Passed ROVE 01 deep link, camera, paint edits, download, reset and mobile layout.')
   await page.click('[data-mode="app"]')
   await page.click('[data-event="increment"]')
   await page.getByText('Current step 1').waitFor()

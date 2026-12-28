@@ -1452,3 +1452,142 @@ dialog pre {
     animation: none !important;
   }
 }
+
+/* ROVE 01 is a regular editable starter, with camera and paint controls. */
+#open-rove {
+  color: #5535ce;
+  background: #f2efff;
+  border: 1px solid #e4defd;
+  border-radius: 10px;
+  padding: 0 13px;
+  font-weight: 620;
+}
+#open-rove:hover,
+#open-rove[aria-current='true'] {
+  background: #e6dfff;
+}
+.rove-panel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #19252d;
+}
+.rove-panel strong {
+  position: absolute;
+  top: 18px;
+  left: 5%;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-weight: 790;
+}
+.rove-views,
+.rove-colors {
+  pointer-events: auto;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: #ffffffee;
+  padding: 4px;
+  border-radius: 30px;
+  box-shadow: 0 3px 16px #19252d14;
+}
+.rove-views {
+  right: 4%;
+  top: 14px;
+}
+.rove-views button {
+  border-radius: 26px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rove-views button[aria-pressed='true'] {
+  background: #1d2632;
+  color: white;
+}
+.rove-colors {
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+}
+.rove-colors span {
+  font-size: 13px;
+  text-align: center;
+  font-weight: 620;
+  min-width: 70px;
+  margin-right: 8px;
+}
+.rove-colors button {
+  height: 34px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.rove-colors button::before {
+  content: '';
+  background: var(--paint-color);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+}
+.rove-colors button[aria-pressed='true']::before {
+  outline: 2px solid #1d2632;
+  outline-offset: 2px;
+}
+.result:has(.rove-panel) #hud {
+  top: 45px;
+  bottom: auto;
+  left: 5%;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .show-rove .workspace .result {
+    order: -1;
+  }
+  #share span {
+    display: none;
+  }
+  #share {
+    width: 30px;
+  }
+  .studio-heading .utilities {
+    gap: 5px;
+  }
+  #open-rove {
+    font-size: 13px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .rove-views button {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .rove-panel strong {
+    top: 16px;
+    font-size: 17px;
+  }
+  .result:has(.rove-panel) #hud {
+    top: 39px;
+  }
+}
+@media (max-width: 400px) {
+  .studio-heading {
+    gap: 4px;
+  }
+  #open-rove svg {
+    display: none;
+  }
+  .studio-heading h2 {
+    font-size: 21px;
+  }
+  #open-rove {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}

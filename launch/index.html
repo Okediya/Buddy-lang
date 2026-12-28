@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://getbuddyai.app/buddy-lang/social.png">
   <link rel="icon" href="./mark.svg">
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./site.css?v=rove01">
 </head>
 <body>
   <a class="skip" href="#playground">Skip to playground</a>
@@ -71,7 +71,8 @@
       <div class="line studio-heading">
         <div class="line"><h2 id="studio-title">Playground</h2><span class="online"><span></span>In browser</span></div>
         <div class="line utilities">
-          <button class="quiet" id="share"><i data-lucide="link-2"></i>Copy link</button>
+          <a class="quiet" id="open-rove" href="#rove-01" aria-label="Try ROVE 01 in the 3D playground"><i data-lucide="car-front"></i><span>Try ROVE 01</span></a>
+          <button class="quiet" id="share" aria-label="Copy link" title="Copy link"><i data-lucide="link-2"></i><span>Copy link</span></button>
           <button class="icon" id="expand" aria-label="Expand playground" title="Expand playground"><i data-lucide="maximize-2"></i></button>
         </div>
       </div>
@@ -114,6 +115,19 @@
       </div>
       <div class="below"><span>Edits stay in this tab. Download your code to keep it.</span><button class="quiet" id="upload"><i data-lucide="folder-open"></i>Open .buddy</button><input type="file" accept=".buddy,.strata,.txt" id="file" hidden></div>
     </section>
+    <template id="rove-tools">
+      <div class="rove-panel">
+        <strong>ROVE 01</strong>
+        <div class="rove-views" role="group" aria-label="Car view">
+          <button data-angle="49" aria-pressed="true">Front</button>
+          <button data-angle="90" aria-pressed="false">Side</button>
+          <button data-angle="143" aria-pressed="false">Rear</button>
+        </div>
+        <div class="rove-colors" role="group" aria-label="Body paint">
+          <span aria-live="polite"></span>
+        </div>
+      </div>
+    </template>
     <section class="wrap story" id="docs">
       <div class="line"><div><span class="kicker">GET STARTED</span><h2>Learn by building</h2></div><a class="quiet" href="https://github.com/Okediya/Buddy-lang#readme" target="_blank" rel="noopener">All docs <i data-lucide="arrow-up-right"></i></a></div>
       <div class="cards" id="lessons"></div>
@@ -170,6 +184,6 @@
     </section>
   </dialog>
   <div id="note" role="status" hidden></div>
-  <script type="module" src="./site.js"></script>
+  <script type="module" src="./site.js?v=rove01"></script>
 </body>
 </html>

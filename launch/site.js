@@ -4,6 +4,7 @@ import {
   ChevronRight,
   SquareTerminal,
   CirclePlay,
+  CarFront,
   Copy,
   Menu,
   Link2,
@@ -30,6 +31,8 @@ import { check, parseProgram } from '../src/agent.js'
 import { compile } from '../src/ml.js'
 import { mountApp, escapeHTML } from '../src/web.js'
 import { connect } from './connect.js'
+import { mountRove } from './rove.js'
+import rove from '../examples/rove-01.buddy'
 import grove from '../examples/grove.buddy'
 import coral from '../examples/coral.buddy'
 import lilac from '../examples/lilac.buddy'
@@ -49,6 +52,7 @@ createIcons({
     ChevronRight,
     SquareTerminal,
     CirclePlay,
+    CarFront,
     Copy,
     Menu,
     Link2,
@@ -85,11 +89,12 @@ bush at -2.3 0 1
 mushroom at 2.3 0 1
 coin at 1.65 1.25 1 motion spin action collect`
 const starters = {
-  world: { hello, grove, game, coral, lilac, motion, dashboard },
+  world: { hello, 'rove-01': rove, grove, game, coral, lilac, motion, dashboard },
   app: { counter, gallery },
   model: { xor, line, iris },
   network: { digits, tokens },
 }
+const builtIns = new Set(Object.values(starters).flatMap(Object.keys))
 const pending = new Set(),
   drafts = {},
   last = { world: 'hello', app: 'counter', model: 'xor', network: 'digits' }
@@ -376,7 +381,12 @@ async function run() {
       output.append(canvas)
       const s = await scene(canvas, src, rev, true)
       if (rev !== revision) s.destroy()
-      else disposer = () => s.destroy()
+      else {
+        disposer = () => s.destroy()
+        if (name === 'rove-01') {
+          mountRove(s, src, code, notify, () => code.oninput())
+        }
+      }
     } else if (result.kind === 'app') {
       const root = document.createElement('div')
       root.className = 'app-view'
@@ -434,8 +444,12 @@ function setSource(value, execute = true) {
   }
 }
 function choose(next, file = last[next], execute = true) {
+  if (location.hash === '#rove-01' && file !== 'rove-01') history.replaceState(null, '', '#playground')
   kind = next
   name = file
+  studio.classList.toggle('show-rove', name === 'rove-01')
+  $('open-rove').setAttribute('aria-current', name === 'rove-01' ? 'true' : 'false')
+  $('open-rove').querySelector('span').textContent = name === 'rove-01' ? 'ROVE 01' : 'Try ROVE 01'
   last[kind] = name
   for (const b of document.querySelectorAll('[data-mode]'))
     b.setAttribute('aria-pressed', String(b.dataset.mode === kind))
@@ -479,7 +493,7 @@ $('reset').onclick = () => {
   if (code.value !== starters[kind][name] && !confirm('Replace your changes with the original example?'))
     return
   delete drafts[name]
-  choose(kind, name, !name.includes('-'))
+  choose(kind, name, builtIns.has(name))
 }
 $('copy-code').onclick = () => copy(code.value, 'Source copied')
 $('download').onclick = () => download(code.value, name + '.buddy')
@@ -492,6 +506,8 @@ $('file').onchange = async (e) => {
   incoming(await file.text(), 'import')
 }
 $('share').onclick = () => {
+  if (name === 'rove-01' && code.value === rove)
+    return copy(location.origin + location.pathname + '#rove-01', 'ROVE 01 link copied')
   const value = encodeURIComponent(code.value)
   if (value.length > 24000) return notify('Too large for a reliable link. Use Download source.')
   copy(
@@ -500,7 +516,22 @@ $('share').onclick = () => {
   )
 }
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => choose(b.dataset.mode)
-example.onchange = () => choose(kind, example.value)
+function openRove() {
+  choose('world', 'rove-01')
+  studio.scrollIntoView()
+}
+$('open-rove').onclick = (e) => {
+  if (location.hash === '#rove-01' && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    e.preventDefault()
+    studio.scrollIntoView()
+  }
+}
+example.onchange = () => {
+  if (example.value === 'rove-01') {
+    history.replaceState(null, '', '#rove-01')
+    openRove()
+  } else choose(kind, example.value)
+}
 $('open-grove').onclick = () => {
   choose('world', 'grove')
   studio.scrollIntoView()
@@ -585,6 +616,7 @@ for (const [i, [type, file, title, desc, path, steps]] of guides.entries()) {
   $('lessons').append(b)
 }
 function handleURL() {
+  if (location.hash === '#rove-01') return openRove()
   if (location.hash.startsWith('#code=')) {
     try {
       incoming(decodeURIComponent(location.hash.slice(6)), 'shared')
@@ -593,7 +625,7 @@ function handleURL() {
     }
   }
 }
-if (location.hash.startsWith('#code=')) handleURL()
+if (location.hash === '#rove-01' || location.hash.startsWith('#code=')) handleURL()
 else choose('world')
 window.addEventListener('hashchange', handleURL)
 connect({ check, mode: () => kind, apply, copy, notify })
