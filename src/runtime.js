@@ -1,3 +1,4 @@
+import { frames, sampleTrack } from './timeline.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { build } from './models.js'
@@ -186,7 +187,7 @@ export class Stage {
     const previous = this.items
     this.items = nodes.slice(1).map((node, i) => {
       const n = props(node)
-      const { at, turn, size, action, motion, hidden, ...shape } = n
+      const { at, turn, size, action, motion, hidden, track, ease, repeat, ...shape } = n
       const signature = JSON.stringify(shape)
       let g = previous[i]
       if (g?.userData.signature !== signature) {
@@ -195,6 +196,10 @@ export class Stage {
         build(g, n)
       }
       g.userData = { n, signature, id: i + 1 }
+      if (track) {
+        g.userData.keys = frames(track)
+        g.userData.frame = new Float64Array(7)
+      }
       g.traverse((o) => {
         if (o.userData.shade) o.visible = w.shadows
       })
@@ -360,6 +365,17 @@ export class Stage {
       if (n.motion === 'float') o.position.y = n.at[1] + wave * 0.127
       if (n.motion === 'bounce') o.position.y = n.at[1] + Math.abs(Math.sin(t * 3)) * 0.75
       let scale = n.motion === 'pulse' ? 1 + 0.13 * wave : 1
+      if (n.track) {
+        const v = sampleTrack(o.userData.keys, t, n.ease, n.repeat, o.userData.frame)
+        o.position.set(n.at[0] + v[0], n.at[1] + v[1], n.at[2] + v[2])
+        o.rotation.set(
+          (n.turn[0] + v[3]) * rad,
+          (n.turn[1] + v[4]) * rad,
+          (n.turn[2] + v[5]) * rad,
+          'YXZ',
+        )
+        scale = v[6]
+      }
       if (pressed && performance.now() - pressed < 160) scale *= 0.88
       else if (n.action === 'toggle' && count) scale *= 1.12
       o.scale.setScalar(n.size * scale)

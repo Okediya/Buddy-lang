@@ -1,0 +1,6 @@
+// Headless entry point for Node and agents. No browser, fonts, GPU or model downloads.
+export { BuddyError, check, emit, parseProgram, schema } from './agent.js'
+export { parse, format, props } from './language.js'
+export { parseModel, train, compile, predict } from './ml.js'
+export { parseNetwork } from './network.js'
+export { createApp, parseApp } from './app.js'

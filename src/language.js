@@ -1,3 +1,5 @@
+import { frames } from './timeline.js'
+import { BuddyError, lines, suggest } from './syntax.js'
 // A scene is data. Parsing never evaluates user input as JS.
 export const kinds = [
   'text',
@@ -57,24 +59,29 @@ export const defaults = {
 }
 export const motions = ['none', 'float', 'spin', 'bounce', 'pulse', 'sway']
 export const actions = ['none', 'count', 'collect', 'toggle', 'player']
-const shared = {
+export const shared = {
   at: [0, 0, 0],
   turn: [0, 0, 0],
   size: 1,
   motion: 'none',
+  track: '',
+  ease: 'linear',
+  repeat: 'once',
   action: 'none',
   hidden: false,
   group: '',
   target: '',
 }
-const enums = {
+export const enums = {
   motion: motions,
+  ease: ['linear', 'smooth', 'step'],
+  repeat: ['once', 'loop', 'pingpong'],
   action: actions,
   font: ['round', 'sans'],
   view: ['perspective', 'ortho'],
   sun: ['studio', 'sunset', 'cool'],
 }
-const ranges = {
+export const ranges = {
   at: [-100, 100],
   turn: [-360, 360],
   size: [0.05, 20],
@@ -92,86 +99,107 @@ const ranges = {
 export function props(node) {
   return { ...(node.kind === 'world' ? {} : shared), ...defaults[node.kind], ...node }
 }
-export function parse(source) {
-  if (typeof source !== 'string' || source.length > 65536)
-    throw Error('Use a source file under 64K characters')
+export const labels = ['text', 'world', 'button']
+export const limits = {
+  objects: 180,
+  track: 1200,
+  letters: 1800,
+  label: 80,
+  group: 36,
+  target: 36,
+  rows: 320,
+  values: 320,
+}
+const schemas = Object.fromEntries(
+  ['world', ...kinds].map((kind) => {
+    const { kind: _, ...properties } = props({ kind })
+    return [kind, properties]
+  }),
+)
+export function parse(source, diagnostics) {
   const scene = []
-  let letters = 0
-  source.split(/\r?\n/).forEach((line, i) => {
-    const fail = (reason) => {
-      throw Error('Line ' + (i + 1) + ' · ' + reason)
-    }
-    const tokens = line.match(/"(?:[^"\\]|\\.)*"|\S+/g) || []
-    const comment = tokens.findIndex((s) => s.startsWith('//'))
-    if (comment >= 0) tokens.splice(comment)
-    if (!tokens.length) return
-    const kind = tokens.shift()
-    if (!scene.length ? kind !== 'world' : !kinds.includes(kind))
-      fail(scene.length ? 'Unknown object ' + kind : 'Start with world "Your title"')
-    if (scene.length > 180) fail('Limit of 180 objects')
-    const node = { kind }
-    function quoted(max) {
-      let v
-      try {
-        v = JSON.parse(tokens.shift())
-      } catch {
-        fail('Expected quoted text')
+  let letters = 0,
+    player = false
+  lines(
+    source,
+    ({ take, peek, here, fail, quoted, number, choice }) => {
+      const start = here()
+      const kind = take()
+      if (!scene.length && kind !== 'world')
+        fail('E_WORLD', 'Start with world "Your title"', undefined, start)
+      if (scene.length && !kinds.includes(kind))
+        fail('E_KIND', 'Unknown object ' + kind.slice(0, 48), suggest(kind, kinds), start)
+      if (scene.length > limits.objects) fail('E_LIMIT', 'Limit of 180 objects', undefined, start)
+      const node = { kind }
+      let length = 0
+      function string(key) {
+        const value = quoted(limits[key])
+        length += value.length
+        return value
       }
-      if (typeof v !== 'string' || !v.length || v.length > max || /[\x00-\x1f]/.test(v))
-        fail('Use 1–' + max + ' printable characters')
-      letters += v.length
-      if (letters > 1800) fail('Scene text exceeds 1800 characters')
-      return v
-    }
-    if (tokens[0]?.startsWith('"')) node.label = quoted(80)
-    if (['text', 'world', 'button'].includes(kind) && !node.label?.trim())
-      fail('Add a name in double quotes')
-    const schema = props({ kind })
-    while (tokens.length) {
-      const key = tokens.shift()
-      if (Object.hasOwn(node, key) || !Object.hasOwn(schema, key)) fail('Unexpected property ' + key)
-      const raw = () => tokens.shift()
-      const number = () => {
-        const v = Number(raw()),
-          [lo, hi] = ranges[key]
-        if (!Number.isFinite(v) || v < lo || v > hi)
-          fail(key + ' expects a number from ' + lo + ' to ' + hi)
-        return v
+      if (peek()?.startsWith('"')) node.label = string('label')
+      if (labels.includes(kind) && !node.label?.trim()) fail('E_LABEL', 'Add a name in double quotes')
+      const schema = schemas[kind]
+      while (peek() !== undefined) {
+        const at = here()
+        const key = take()
+        if (!Object.hasOwn(schema, key))
+          fail(
+            'E_PROPERTY',
+            'Unexpected property ' + key.slice(0, 48),
+            suggest(key, Object.keys(schema)),
+            at,
+          )
+        if (Object.hasOwn(node, key))
+          fail('E_DUPLICATE', 'Duplicate property ' + key, 'Keep one value per property.', at)
+        const valueAt = here()
+        if (Array.isArray(schema[key]))
+          node[key] = Array.from({ length: 3 }, () => number(key, ...ranges[key]))
+        else if (typeof schema[key] === 'number') node[key] = number(key, ...ranges[key])
+        else if (typeof schema[key] === 'boolean') node[key] = choice(key, ['on', 'off']) === 'on'
+        else if (key === 'color' || key === 'background') {
+          if (!/^#[a-fA-F0-9]{6}$/.test(peek()))
+            fail('E_COLOR', 'Use a six-digit hex color', 'Example: #ff9900')
+          node[key] = take()
+        } else if (Object.hasOwn(limits, key)) {
+          node[key] = string(key)
+          if (key === 'track' && !frames(node.track))
+            fail(
+              'E_TRACK',
+              'Use 2–32 increasing time,x,y,z,rx,ry,rz,scale rows starting at time 0',
+              undefined,
+              valueAt,
+            )
+          if (key === 'values') {
+            const values = node[key].split(',')
+            if (values.length > 20 || values.some((v) => !v.trim() || !Number.isFinite(+v) || +v < 0))
+              fail(
+                'E_CHART',
+                'Use 1–20 nonnegative chart values, separated by commas',
+                undefined,
+                valueAt,
+              )
+          } else if (key === 'rows') {
+            const rows = node[key].split('|').map((r) => r.split(','))
+            if (rows.length > 10 || rows[0].length > 6 || rows.some((r) => r.length !== rows[0].length))
+              fail('E_TABLE', 'Use equal columns, at most 10 rows and 6 columns', undefined, valueAt)
+          }
+        } else node[key] = choice(key, enums[key])
+        if (key === 'action' && node.action === 'player' && player)
+          fail('E_PLAYER', 'One player per world', undefined, valueAt)
       }
-      if (Array.isArray(schema[key])) node[key] = [number(), number(), number()]
-      else if (typeof schema[key] === 'number') node[key] = number()
-      else if (typeof schema[key] === 'boolean') {
-        const v = raw()
-        if (!['on', 'off'].includes(v)) fail('Use on or off for ' + key)
-        node[key] = v === 'on'
-      } else if (key === 'color' || key === 'background') {
-        const v = raw()
-        if (!/^#[a-fA-F0-9]{6}$/.test(v)) fail('Use a six-digit hex color')
-        node[key] = v
-      } else if (key === 'group' || key === 'target') {
-        node[key] = quoted(36)
-      } else if (key === 'rows' || key === 'values') {
-        node[key] = quoted(320)
-        if (key === 'values') {
-          const values = node[key].split(',')
-          if (values.length > 20 || values.some((v) => !v.trim() || !Number.isFinite(+v) || +v < 0))
-            fail('Use 1–20 positive chart values, separated by commas')
-        } else {
-          const rows = node[key].split('|').map((r) => r.split(','))
-          if (rows.length > 10 || rows[0].length > 6 || rows.some((r) => r.length !== rows[0].length))
-            fail('Use equal columns, at most 10 rows and 6 columns')
-        }
-      } else {
-        const v = raw()
-        if (!enums[key].includes(v)) fail(key + ' expects ' + enums[key].join(', '))
-        node[key] = v
-      }
-    }
-    if (node.action === 'player' && scene.some((n) => n.action === 'player'))
-      fail('One player per world')
-    scene.push(node)
-  })
-  if (!scene.length) throw Error('Start with world "Your title"')
+      if (node.track && (node.action === 'player' || (node.motion && node.motion !== 'none')))
+        fail('E_TRACK', 'Choose one of track, motion or player control', undefined, start)
+      if (letters + length > limits.letters)
+        fail('E_LIMIT', 'Scene text exceeds 1800 characters', undefined, start)
+      letters += length
+      if (node.action === 'player') player = true
+      scene.push(node)
+    },
+    diagnostics,
+  )
+  if (!scene.length && !diagnostics?.length)
+    throw new BuddyError('E_WORLD', 'Start with world "Your title"')
   return scene
 }
 export function format(nodes) {
@@ -190,7 +218,7 @@ export function format(nodes) {
                   ? v
                     ? 'on'
                     : 'off'
-                  : ['rows', 'values', 'target', 'group'].includes(k)
+                  : ['rows', 'values', 'target', 'group', 'track'].includes(k)
                     ? JSON.stringify(v)
                     : v
               return k + ' ' + out

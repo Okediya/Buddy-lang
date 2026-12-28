@@ -1158,3 +1158,148 @@ body.expanded #project {
     font-size: 11px;
   }
 }
+
+/* Local model playground */
+#lab {
+  width: min(1010px, 95vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 24px;
+}
+#lab button {
+  float: none;
+  white-space: nowrap;
+}
+#lab h2,
+.lab-top,
+.lab-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+#lab h2 {
+  margin: 0;
+}
+#lab h2 svg {
+  width: 26px;
+  height: 26px;
+  color: var(--violet);
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  gap: 22px;
+  margin-top: 15px;
+}
+.lab-grid > div {
+  min-width: 0;
+}
+#model-code {
+  display: block;
+  background: #1c1e31;
+  color: #f7f4ff;
+  padding: 18px;
+  line-height: 1.65;
+  font:
+    14px/1.64 ui-monospace,
+    monospace;
+  resize: vertical;
+  border: 0;
+  border-radius: 12px;
+  width: 100%;
+  height: clamp(245px, 47dvh, 560px);
+  margin: 12px 0 5px;
+  letter-spacing: 0;
+}
+#lab select,
+#lab input {
+  min-width: 0;
+  flex: 1;
+  padding: 9px;
+  background: white;
+  border: 1px solid #dcdde8;
+  border-radius: 8px;
+  font-size: 14px;
+}
+#model-check {
+  min-height: 34px;
+  color: #347054;
+  overflow-wrap: anywhere;
+}
+#model-check.error {
+  color: #ab2c16;
+}
+.lab-output {
+  background: #f6f6fc;
+  padding: 19px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lab-output p,
+.lab-output output {
+  margin: 0;
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lab-output output {
+  color: #5428bc;
+  min-height: 23px;
+  margin-top: 9px;
+}
+.lab-curve {
+  border-radius: 12px;
+  background: white;
+  padding: 15px;
+}
+.lab-curve svg {
+  width: 100%;
+  height: auto;
+  margin-top: 7px;
+}
+.lab-curve small,
+#lab-stats {
+  color: #58586e;
+  font-size: 13px;
+}
+#lab-run {
+  padding: 0 18px;
+  min-height: 40px;
+}
+#probe label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 620;
+}
+#save-model {
+  margin-top: auto;
+  min-height: 40px;
+  background: white;
+}
+@media (max-width: 1360px) and (min-width: 901px), (max-width: 900px) and (min-width: 551px) {
+  #examples button span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .lab-grid {
+    display: block;
+  }
+  .lab-output {
+    margin-top: 18px;
+  }
+  #lab {
+    padding: 16px;
+  }
+}
+@media (max-width: 490px) {
+  #examples button:not([data-do='lab']) span {
+    display: none;
+  }
+  #examples button {
+    min-width: 36px;
+  }
+}

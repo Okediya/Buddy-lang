@@ -1,4 +1,6 @@
 import './style.css'
+import { openLab } from './lab.js'
+import { isModel } from './model-language.js'
 import { renderClip } from './video.js'
 import * as T from 'three'
 import { Stage, ready } from './runtime.js'
@@ -72,6 +74,7 @@ function header() {
     choice('game', 'Game', current === 'game') +
     choice('app', 'Dashboard', current === 'app') +
     choice('motion', 'Motion', current === 'motion') +
+    btn('lab', 'Model lab', 'Models') +
     sep +
     btn('blank', 'Blank world', '', current === 'blank' ? 'active' : '', 'plus')
   $('#corner').innerHTML =
@@ -398,6 +401,9 @@ async function act(cmd, el) {
   if (cmd.startsWith('save-')) return exportFile(cmd.slice(5))
   if (Object.hasOwn(starters, cmd)) return cmd === current ? undefined : switchScene(cmd)
   switch (cmd) {
+    case 'lab':
+      openLab()
+      break
     case 'design':
     case 'code':
       view(false)
@@ -529,6 +535,7 @@ $('#open').onchange = async (e) => {
   try {
     if (file.size > 262144) throw Error('File too large')
     const text = await file.text()
+    if (isModel(text)) return openLab(text)
     parse(text)
     if (get('blank') && get('blank') !== blank && !confirm('Replace the custom scene in the + slot?'))
       return
@@ -544,7 +551,7 @@ document.addEventListener('click', (e) => {
   if (e.target === $('#docs')) $('#docs').close()
 })
 document.addEventListener('keydown', (e) => {
-  if (!stage || $('#docs').open) return
+  if (!stage || $('#docs').open || $('#lab').open) return
   if (e.key === 'Escape') {
     if (stage.playing) return stop()
     if (!menu.hidden) {
@@ -678,5 +685,6 @@ async function start() {
 }
 start().catch((err) => {
   console.error(err)
+  $('#examples').innerHTML = btn('lab', 'Model lab', 'Models')
   $('#status').textContent = 'Could not start the 3D view. Check WebGL 2 and reload. ' + err.message
 })

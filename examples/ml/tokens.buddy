@@ -1,0 +1,5 @@
+// Causal, byte-level next-token model with learned positions
+network "Byte stream" tokens 64
+embedding 256 32
+transformer 4 2
+linear 256

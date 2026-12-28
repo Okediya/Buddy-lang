@@ -1,0 +1,10 @@
+app "Local inventory" description "A stock count from a trusted host."
+state count: number = 0
+image logo, "Store logo"
+heading "Items in stock"
+text str(count)
+button "Sync", sync
+on sync
+  call stock() -> count
+  call save(count) -> count
+end

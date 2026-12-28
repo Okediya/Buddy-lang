@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+import { createReadStream } from 'node:fs'
+import { once } from 'node:events'
+import { BuddyError, check, parseProgram, emit, schema } from '../src/agent.js'
+import { train, predict } from '../src/ml.js'
+import { request } from '../src/protocol.js'
+
+const help = `Buddy Lang 0.2
+  buddy check FILE                 validate source and report diagnostics
+  buddy schema world|app|model|network print JSON Schema
+  buddy parse FILE                 emit typed JSON nodes
+  buddy emit FILE                  validate JSON nodes and write source
+  buddy run FILE                   train and report metrics and predictions
+  buddy train FILE                 write a reusable JSON model to stdout
+  buddy predict MODEL '[0,1]'      load a saved model and infer
+  buddy build FILE [assets.json]   write a standalone app as HTML
+  buddy serve MODEL [port]         loopback inference and NDJSON streaming
+  buddy mcp                        run a local MCP server over stdio
+Use - for stdin. Results and errors are JSON except emit and help.`
+
+async function write(value) {
+  if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
+    await once(process.stdout, 'drain')
+}
+async function read(path, limit) {
+  const chunks = []
+  let length = 0
+  for await (const chunk of path === '-' ? process.stdin : createReadStream(path)) {
+    length += chunk.length
+    if (length > limit) throw new BuddyError('E_LIMIT', 'Input exceeds ' + limit + ' bytes')
+    chunks.push(chunk)
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
+  } catch {
+    throw new BuddyError('E_UTF8', 'Input must be UTF-8')
+  }
+}
+function json(input) {
+  try {
+    return JSON.parse(input)
+  } catch {
+    throw new BuddyError('E_JSON', 'Invalid JSON')
+  }
+}
+async function serve() {
+  // Bound input even if the caller never sends a newline. One request at a time.
+  process.stdin.setEncoding('utf8')
+  let pending = '',
+    tooLong = false
+  for await (const chunk of process.stdin) {
+    let start = 0
+    while (start < chunk.length) {
+      const end = chunk.indexOf('\n', start)
+      const line = chunk.slice(start, end < 0 ? chunk.length : end)
+      if (pending.length + line.length > 524288) tooLong = true
+      if (!tooLong) pending += line
+      if (end < 0) break
+      let out
+      try {
+        if (tooLong) throw new Error()
+        if (pending.trim()) out = request(JSON.parse(pending))
+      } catch {
+        out = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Invalid or oversized JSON' } }
+      }
+      if (out) await write(out)
+      start = end + 1
+      pending = ''
+      tooLong = false
+    }
+  }
+}
+async function main([command, file, input, ...rest]) {
+  if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === 'mcp' && !file) return serve()
+  if (
+    !file ||
+    rest.length ||
+    (command !== 'predict' && command !== 'build' && command !== 'serve' && input !== undefined)
+  )
+    throw new BuddyError('E_ARGUMENT', 'See buddy --help')
+  if (command === 'schema') return write(schema(file))
+  if (command === 'emit') return write(emit(json(await read(file, 1048576))))
+  if (command === 'serve') {
+    const { listen } = await import('./inference.js')
+    const server = await listen(json(await read(file, 4194304)), Number(input ?? 0))
+    return write({ url: 'http://127.0.0.1:' + server.address().port })
+  }
+  if (command === 'build') {
+    const { web } = await import('./web.js')
+    return write(await web(await read(file, 262144), input ? json(await read(input, 1048576)) : {}))
+  }
+  if (command === 'predict') return write(predict(json(await read(file, 4194304)), json(input)))
+  if (!['run', 'check', 'parse', 'train'].includes(command))
+    throw new BuddyError('E_COMMAND', 'See buddy --help')
+  const text = await read(file, 262144)
+  if (command === 'parse') return write(parseProgram(text))
+  if (command === 'check') {
+    const report = check(text)
+    if (!report.ok) process.exitCode = 1
+    return write(report)
+  }
+  const { model, metrics, predictions } = train(text)
+  return write(command === 'train' ? model : { metrics, predictions })
+}
+try {
+  await main(process.argv.slice(2))
+} catch (e) {
+  const diagnostic =
+    e instanceof BuddyError ? e.diagnostic : { code: 'E_IO', message: e.code ?? 'Unexpected error' }
+  process.stderr.write(JSON.stringify({ ok: false, diagnostics: [diagnostic] }) + '\n')
+  process.exitCode = 1
+}

@@ -3,3 +3,9 @@ dist/
 *.log
 test-output/
 offline/
+
+__pycache__/
+*.pyc
+*.tgz
+
+.venv/

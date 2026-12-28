@@ -12,3 +12,11 @@ Please include a small .buddy example with bug reports and note the browser, GPU
 The Blood generator is optional for editor development. If you edit it, run blood check and blood test inside generator and refresh examples/dashboard.buddy using blood run.
 
 The standalone smoke test runs with networking disabled. Build the offline editor with npm run offline, then run npm run test:game. It projects each coin onto the island, taps those positions, checks the score and restarts.
+
+## Agents, scripts and ML
+
+Run `npm test` for source round trips, safety budgets, inference, CLI, MCP and app behavior. Use `npm run test:api` to exercise the loopback endpoints and SQLite host. Run `npm run offline` followed by `npm run test:lab` for browser training, exported weights, responsive app builds and embedded worlds. See [AI.md](AI.md) for the optional Python environment and `npm run test:python`. The benchmarks in `npm run bench` measure warm CPU operations. Record the workload, device, runtime and test split when comparing results.
+
+Keep the JavaScript model artifact data-only. Do not add automatic execution of model files, host callbacks from source, unrestricted SQL or implicit network requests. Validate dimensions and work limits before allocation. Document any optional hardware path separately from verified CPU behavior.
+
+The optional interoperability test uses the official MCP client and a Draft 2020-12 schema validator. Install `mcp` and `jsonschema` in a development environment and run `python tests/mcp_client.py`. It validates every bundled example and exercises all five tools against a real stdio server.

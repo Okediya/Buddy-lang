@@ -1,0 +1,215 @@
+import { createApp, parseApp } from './app.js'
+import { parse, format, kinds, props, labels, enums, ranges, limits } from './language.js'
+import { caps, activations, parseModel, formatModel, plan, modelRanges } from './model-language.js'
+import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
+import { BuddyError, sourceLimit } from './syntax.js'
+
+export { BuddyError }
+function program(source) {
+  if (typeof source !== 'string' || source.length > sourceLimit)
+    throw new BuddyError('E_SOURCE', 'Use up to 65536 characters')
+  for (const line of source.split('\n')) {
+    const s = line.trimStart()
+    if (s && !s.startsWith('//')) return s.split(/\s+/, 1)[0]
+  }
+  return 'world'
+}
+export function parseProgram(source) {
+  switch (program(source)) {
+    case 'app': {
+      const { label, description } = parseApp(source)
+      const lines = source.split(/\r?\n/)
+      const start = lines.findIndex((l) => l.trim() && !l.trim().startsWith('//'))
+      return [
+        { kind: 'app', label, description },
+        ...lines
+          .slice(start + 1)
+          .filter((l) => l.trim())
+          .map((line) => ({ kind: 'statement', line })),
+      ]
+    }
+    case 'model':
+      return parseModel(source)
+    case 'network':
+      return parseNetwork(source).nodes
+    default:
+      return parse(source)
+  }
+}
+export function check(source) {
+  const diagnostics = []
+  let kind, summary
+  try {
+    kind = program(source)
+    if (kind === 'app') {
+      const app = createApp(source)
+      summary = {
+        title: app.title,
+        events: parseApp(source)
+          .body.filter((n) => n.kind === 'on')
+          .map((n) => n.id),
+      }
+    } else if (kind === 'model') {
+      const nodes = parseModel(source, diagnostics)
+      if (!diagnostics.length) {
+        const p = plan(nodes)
+        summary = {
+          parameters: p.parameters,
+          work: p.work,
+          samples: p.samples.length,
+          tests: p.tests.length,
+        }
+      }
+    } else if (kind === 'network') {
+      const { shape, parameters, ops } = parseNetwork(source)
+      summary = { shape, parameters, ops }
+    } else {
+      kind = 'world'
+      summary = { objects: parse(source, diagnostics).length - 1 }
+    }
+  } catch (e) {
+    if (!(e instanceof BuddyError)) throw e
+    diagnostics.push(e.diagnostic)
+  }
+  return {
+    ok: !diagnostics.length,
+    kind: kind ?? 'unknown',
+    diagnostics,
+    ...(!diagnostics.length ? { summary } : {}),
+  }
+}
+const number = (minimum, maximum, type = 'number') => ({ type, minimum, maximum })
+const int = (lo, hi) => number(lo, hi, 'integer')
+const string = (maxLength) => ({
+  type: 'string',
+  minLength: 1,
+  maxLength,
+  pattern: '^[^\\u0000-\\u001f]+$',
+})
+const array = (items, minItems, maxItems) => ({ type: 'array', items, minItems, maxItems })
+const label = string(limits.label)
+const node = (kind, properties, required = Object.keys(properties)) => ({
+  type: 'object',
+  properties: { kind: { const: kind }, ...properties },
+  required: ['kind', ...required],
+  additionalProperties: false,
+})
+function sceneNode(kind) {
+  const properties = { label }
+  for (const [key, v] of Object.entries(props({ kind }))) {
+    if (key === 'kind') continue
+    properties[key] = Array.isArray(v)
+      ? array(number(...ranges[key]), 3, 3)
+      : typeof v === 'number'
+        ? number(...ranges[key])
+        : typeof v === 'boolean'
+          ? { type: 'boolean' }
+          : enums[key]
+            ? { enum: enums[key] }
+            : limits[key]
+              ? string(limits[key])
+              : { type: 'string', pattern: '^#[a-fA-F0-9]{6}$' }
+  }
+  return node(kind, properties, labels.includes(kind) ? ['label'] : [])
+}
+function contracts(kind) {
+  if (kind === 'app')
+    return [
+      node('app', { label, description: string(320) }),
+      node('statement', {
+        line: { type: 'string', minLength: 1, maxLength: 65536, pattern: '^[^\\r\\n]+$' },
+      }),
+    ]
+  if (kind === 'world') return [sceneNode('world'), ...kinds.map(sceneNode)]
+  if (kind === 'network')
+    return [
+      node('network', { label, input: { enum: ['shape', 'tokens'] }, shape: array(int(1, 4096), 1, 4) }),
+      ...Object.entries(operators).map(([op, fields]) =>
+        node(op, Object.fromEntries(fields.map((f) => [f, int(1, bounds[f])]))),
+      ),
+    ]
+  if (kind !== 'model') throw new BuddyError('E_KIND', 'Choose world, app, model or network')
+  const spec = Object.fromEntries(
+    Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
+  )
+  const { inputs, classes, outputs, seed, units, epochs, rate } = spec
+  const vector = array(number(-caps.magnitude, caps.magnitude), 1, caps.width)
+  return [
+    {
+      ...node('model', { label, inputs, classes, outputs, seed }, ['label', 'inputs']),
+      oneOf: [{ required: ['classes'] }, { required: ['outputs'] }],
+    },
+    node('dense', { units, activation: { enum: activations } }),
+    node('train', { epochs, rate }, []),
+    node('sample', { x: vector, y: vector }),
+    node('test', { x: vector, y: vector }),
+    node('predict', { x: vector }),
+  ]
+}
+export function schema(kind = 'world') {
+  const [head, ...tail] = contracts(kind)
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'array',
+    minItems: kind === 'network' ? 2 : 1,
+    maxItems: kind === 'world' ? 181 : kind === 'network' ? 33 : kind === 'app' ? 32768 : 8550,
+    prefixItems: [head],
+    items: { oneOf: tail },
+  }
+}
+function matches(v, s) {
+  if (s.const !== undefined) return v === s.const
+  if (s.enum) return s.enum.includes(v)
+  if (s.type === 'array') {
+    if (!Array.isArray(v) || v.length < s.minItems || v.length > s.maxItems) return false
+    for (let i = 0; i < v.length; i++) if (!matches(v[i], s.items)) return false
+    return true
+  }
+  if (s.type === 'string')
+    return typeof v === 'string' && v.length <= (s.maxLength ?? 7) && new RegExp(s.pattern).test(v)
+  if (s.type === 'boolean') return typeof v === 'boolean'
+  return (
+    Number.isFinite(v) &&
+    v >= s.minimum &&
+    v <= s.maximum &&
+    (s.type !== 'integer' || Number.isInteger(v))
+  )
+}
+// Accept plain JSON only. Validate fields before concatenation and parse the result
+// again to enforce order, cross-line constraints and source-level budgets.
+export function emit(nodes) {
+  const fail = (i) => {
+    throw new BuddyError(
+      'E_AST',
+      'Invalid JSON node ' + (i + 1),
+      { line: i + 1 },
+      'Inspect the JSON schema and use typed fields.',
+    )
+  }
+  if (!Array.isArray(nodes) || !nodes.length || nodes.length > 32768) fail(0)
+  const kind = nodes[0]?.kind
+  const specs = new Map(contracts(kind).map((s) => [s.properties.kind.const, s]))
+  let source = ''
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i],
+      s = specs.get(n?.kind)
+    if (!s || (i === 0) !== (n.kind === kind) || s.required.some((k) => !Object.hasOwn(n, k))) fail(i)
+    if (kind === 'model' && i === 0 && Object.hasOwn(n, 'classes') === Object.hasOwn(n, 'outputs'))
+      fail(i)
+    for (const k of Object.keys(n))
+      if (!Object.hasOwn(s.properties, k) || !matches(n[k], s.properties[k])) fail(i)
+    if (kind === 'app')
+      source +=
+        i === 0
+          ? 'app ' + JSON.stringify(n.label) + ' description ' + JSON.stringify(n.description) + '\n'
+          : n.line + '\n'
+    else if (kind === 'network' && i === 0) source = formatNetwork([n])
+    else if (kind === 'network')
+      source += [n.kind, ...operators[n.kind].map((k) => n[k])].join(' ') + '\n'
+    else source += (kind === 'model' ? formatModel : format)([n])
+    if (source.length > sourceLimit) fail(i)
+  }
+  if (kind === 'app') createApp(source)
+  else parseProgram(source)
+  return source
+}

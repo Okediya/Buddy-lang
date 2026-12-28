@@ -1,0 +1,17 @@
+// A host provides observe and act. The agent tries at most five steps.
+app "Target seeker" description "A small feedback loop with a fixed action budget."
+state position: number = 0
+state steps: number = 0
+heading "Target seeker"
+text "Position " + str(position)
+button "Run", seek
+on seek
+  set steps = 0
+  call observe() -> position
+  for i in range(5)
+    if position < 3
+      call act(1) -> position
+      set steps = steps + 1
+    end
+  end
+end

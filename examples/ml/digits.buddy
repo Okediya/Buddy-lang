@@ -1,0 +1,6 @@
+network "Tiny vision" shape 1 8 8
+conv2d 8 3
+relu
+pool2d 2
+flatten
+linear 10

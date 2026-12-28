@@ -1,6 +1,6 @@
-# Buddy Lang language reference · 0.1
+# Buddy Lang world reference · 0.2
 
-A .buddy file is UTF-8 text. Each nonempty line creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
+This reference covers the `world` program type. See [apps](APPS.md) and [models](AI.md) for other programs. Each nonempty, non-comment line in a 3D .buddy file creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
 
 ```text
 world "Garden" background #e5ebfa grid on
@@ -73,6 +73,17 @@ Width and height range from 0.1 to 30. Depth ranges from 0.01 to 10. Tables use 
 ## Interaction
 
 Preview and the standalone player run behaviors. Count increments on click. Toggle flips a local switch and reverses visibility in its target group. Hidden and visible objects can share a group to swap between two views. A player moves on the XZ plane. Its movement is bounded by the first visible island when present. Collectibles trigger by horizontal proximity or by click when no player exists. Preview resets interaction state on exit.
+
+## Keyframe tracks
+
+```text
+world "Loop" focus 0
+box track "0,-2,0,0,0,0,0,1|1,0,1,0,0,90,0,1.5|2,2,0,0,0,180,0,1" ease smooth repeat pingpong
+```
+
+Use `time,x,y,z,rx,ry,rz,scale` rows separated by pipes. Time is in seconds. The first time is zero. Supply 2–32 strictly increasing times up to 600 seconds. Position and rotation are offsets from the base transform. Rotation is in degrees and scale multiplies size. The limits are ±100 for offsets, ±3600° for rotation, and 0.05–20 for scale. A track string can contain 1,200 characters within the scene text budget.
+
+Use `ease linear` (default), `smooth` or `step`. Use `repeat once` (default), `loop` or `pingpong`. Each object can have its own timing. Preview, HTML playback and WebM recording use the same clock. Static exports use the scene pose. A player or a built-in motion cannot also have a track. See [the timeline example](examples/timeline.buddy).
 
 ## Limits and exports
 

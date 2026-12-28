@@ -1,0 +1,14 @@
+// Exactly one switch is on
+model "Two switches" inputs 2 classes 2 seed 17
+dense 8 tanh
+train epochs 300 rate 0.03
+
+sample 0 0 -> 0
+sample 0 1 -> 1
+sample 1 0 -> 1
+sample 1 1 -> 0
+
+predict 0 0
+predict 0 1
+predict 1 0
+predict 1 1

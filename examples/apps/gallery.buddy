@@ -1,0 +1,13 @@
+app "Little worlds" description "An animated 3D grove with a fox, built in Buddy Lang."
+state size: number = 1
+heading "The forest floor"
+text "Drag to orbit. Give the fox a growth spurt."
+scene "world \"A fox and a pine\" grid off angle 18 pitch 16 frame 6\ntree at -1 0 -1\nfox at 1 0 0 size " + str(size)
+button "Change size", resize
+on resize
+  if size == 1
+    set size = 1.5
+  else
+    set size = 1
+  end
+end
