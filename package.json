@@ -1,5 +1,5 @@
 {
-  "name": "strata-spatial",
+  "name": "buddy-lang",
   "version": "0.1.0",
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,8 @@
     "test": "node --test tests/*.test.js",
     "offline": "vite build --mode offline && node scripts/offline.js",
     "test:editor": "node tests/editor.mjs",
-    "test:game": "node tests/game.mjs"
+    "test:game": "node tests/game.mjs",
+    "test:compatibility": "node tests/compatibility.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

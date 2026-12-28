@@ -14,10 +14,10 @@ try {
   await page.context().setOffline(true)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.setContent(await readFile('offline/Strata.html', 'utf8'))
+  await page.setContent(await readFile('offline/Buddy-Lang.html', 'utf8'))
   await page.locator('[data-do=play]').click()
   const { x, y, width, height } = await page.locator('#world').boundingBox()
-  const [world, ...objects] = parse(await readFile('examples/game.strata', 'utf8'))
+  const [world, ...objects] = parse(await readFile('examples/game.buddy', 'utf8'))
   const { angle, pitch, fov, frame, focus } = props(world)
   const rad = Math.PI / 180
   const camera = new PerspectiveCamera(fov, width / height, 0.01, 500)

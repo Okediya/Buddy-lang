@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { parse, format, props, kinds } from '../src/language.js'
 
-for (const name of readdirSync('examples').filter((s) => s.endsWith('.strata'))) {
+for (const name of readdirSync('examples').filter((s) => s.endsWith('.buddy'))) {
   test(name + ' survives a visual edit roundtrip', () => {
     const source = readFileSync('examples/' + name, 'utf8')
     const ast = parse(source)

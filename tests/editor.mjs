@@ -1,4 +1,4 @@
-// Use an installed browser. STRATA_URL can point at either dev or preview.
+// Use an installed browser. BUDDY_LANG_URL can point at either dev or preview.
 import { chromium } from 'playwright-core'
 import { mkdir, readFile, stat } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -38,8 +38,9 @@ try {
     assert(bytes > 20)
     return path
   }
-  await page.goto(process.env.STRATA_URL || 'http://localhost:5173')
+  await page.goto(process.env.BUDDY_LANG_URL || process.env.STRATA_URL || 'http://localhost:5173')
   await page.waitForSelector('#tools button')
+  assert.match(await page.title(), /^Buddy Lang/)
   await shot('game')
   await click('play')
   await page.getByText('0 / 3', { exact: false }).waitFor()
@@ -69,10 +70,10 @@ try {
   await click('stop')
   await click('blank')
   await click('add-text')
-  await page.fill('[data-prop=label]', 'Strata')
+  await page.fill('[data-prop=label]', 'Buddy Lang')
   await page.keyboard.press('Tab')
   await click('code')
-  assert.match(await page.inputValue('#source'), /text "Strata"/)
+  assert.match(await page.inputValue('#source'), /text "Buddy Lang"/)
   await click('design')
   await click('layers')
   await click('layer-1')
@@ -84,11 +85,12 @@ try {
   await page.reload()
   await page.waitForSelector('#tools button')
   await click('code')
-  assert.match(await page.inputValue('#source'), /text "Strata"/)
+  assert.match(await page.inputValue('#source'), /text "Buddy Lang"/)
   await click('design')
   await click('motion')
   await shot('motion')
-  const src = await download('strata')
+  const src = await download('buddy')
+  assert.ok(src.endsWith('.buddy'))
   assert.match(await readFile(src, 'utf8'), /Bubble/)
   const png = await download('png')
   assert.equal((await readFile(png)).toString('ascii', 1, 4), 'PNG')

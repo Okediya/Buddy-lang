@@ -4,22 +4,22 @@ import * as T from 'three'
 import { Stage, ready } from './runtime.js'
 import { parse, format, props, kinds } from './language.js'
 import { $, icon, btn, sep, esc, cap, properties, layers, axes, docs } from './ui.js'
-import game from '../examples/game.strata?raw'
-import app from '../examples/dashboard.strata?raw'
-import motion from '../examples/motion.strata?raw'
-import blank from '../examples/blank.strata?raw'
+import game from '../examples/game.buddy?raw'
+import app from '../examples/dashboard.buddy?raw'
+import motion from '../examples/motion.buddy?raw'
+import blank from '../examples/blank.buddy?raw'
 
 const starters = { game, app, motion, blank }
 const get = (k) => {
   try {
-    return localStorage.getItem('strata01-' + k)
+    return localStorage.getItem('buddy-lang01-' + k) ?? localStorage.getItem('strata01-' + k)
   } catch {
     return null
   }
 }
 const set = (k, s) => {
   try {
-    localStorage.setItem('strata01-' + k, s)
+    localStorage.setItem('buddy-lang01-' + k, s)
   } catch {
     toast('Storage unavailable. Export your source to save.')
   }
@@ -81,7 +81,7 @@ function header() {
     icon('source') +
     '<span class="clip">' +
     esc(cleanName()) +
-    '.strata</span>' +
+    '.buddy</span>' +
     btn('clipboard', 'Copy source', '', '', 'copy')
 }
 function tools() {
@@ -336,7 +336,7 @@ function download(blob, ext) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 async function exportFile(ext) {
-  if (ext === 'strata')
+  if (ext === 'buddy')
     return download(new Blob([code ? source.value : lastValid], { type: 'text/plain' }), ext)
   if (ext === 'html') {
     const { page } = await import('./page.js')
@@ -384,7 +384,7 @@ async function act(cmd, el) {
   if (
     code &&
     source.value !== lastValid &&
-    (cmd === 'play' || (cmd.startsWith('save-') && cmd !== 'save-strata'))
+    (cmd === 'play' || (cmd.startsWith('save-') && cmd !== 'save-buddy'))
   ) {
     toast('Fix the highlighted error before rendering this draft.')
     return
@@ -417,8 +417,8 @@ async function act(cmd, el) {
       popup(
         el,
         btn('rename', 'Rename scene', 'Rename scene') +
-          btn('import', 'Open source', 'Open .strata file') +
-          btn('save-strata', 'Save source', 'Save source', '', 'source') +
+          btn('import', 'Open source', 'Open .buddy file') +
+          btn('save-buddy', 'Save source', 'Save source', '', 'source') +
           '<hr>' +
           btn('restore', 'Reset example', 'Reset example'),
       )
@@ -438,7 +438,7 @@ async function act(cmd, el) {
       popup(
         el,
         [
-          ['strata', 'Strata source', 'source'],
+          ['buddy', 'Buddy Lang source', 'source'],
           ['html', 'Playable HTML', 'code'],
           ['glb', '3D model', 'box'],
           ['png', 'Image', 'png'],
@@ -561,7 +561,7 @@ document.addEventListener('keydown', (e) => {
     k = e.key.toLowerCase()
   if (mod && k === 's') {
     e.preventDefault()
-    exportFile('strata')
+    exportFile('buddy')
     return
   }
   if (code || e.target.matches('textarea,input,select')) return

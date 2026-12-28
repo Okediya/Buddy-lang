@@ -960,7 +960,8 @@ body.expanded #project {
     display: none;
   }
   #mode {
-    left: 48%;
+    position: static;
+    transform: none;
   }
   #actions button {
     padding: 0;
@@ -988,6 +989,7 @@ body.expanded #project {
     --head: 58px;
   }
   .brand {
+    white-space: nowrap;
     font-size: 18px;
     gap: 4px;
   }
@@ -1001,7 +1003,8 @@ body.expanded #project {
     padding: 0;
   }
   #mode {
-    left: 46%;
+    position: static;
+    transform: none;
     padding: 2px;
   }
   #actions {
@@ -1135,6 +1138,18 @@ body.expanded #project {
   }
 }
 @media (max-width: 365px) {
+  .brand {
+    font-size: 16px;
+  }
+  .brand img {
+    width: 20px;
+  }
+  #actions {
+    gap: 0;
+  }
+  #mode button {
+    width: 31px;
+  }
   #examples button {
     padding: 0 6px;
     gap: 3px;

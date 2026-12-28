@@ -406,8 +406,8 @@ export function axes(q) {
 export const docs = () =>
   btn('dismiss', 'Close guide', '', '', 'close') +
   `
-<h2>Design with Strata</h2>
-<p>Start with a game, dashboard, motion scene or a blank world. Edits save in this browser. Export the source to keep your own copy.</p>
+<h2>Design with Buddy Lang</h2>
+<p>Start with a game, dashboard, motion scene or a blank world. Edits save in this browser. Export a .buddy file to keep your own copy. You can also open older .strata files.</p>
 <h3>Move around</h3><p>Drag the background to orbit, scroll or pinch to zoom, and use the hand to pan. Click an object to inspect it. Drag to move it, or edit X, Y and Z precisely. The axes reset the camera. Use Layers to find hidden objects.</p>
 <h3>Write a scene</h3>
 <p>Open Code. Each line describes one object. The first line names the world. Copy this example to try it.</p>

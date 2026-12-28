@@ -36,8 +36,8 @@ function pack(frames, width, height, fps) {
     0x1549a966,
     uint(0x2ad7b1, 1000000, 3),
     element(0x4489, duration),
-    string(0x4d80, 'Strata'),
-    string(0x5741, 'Strata'),
+    string(0x4d80, 'Buddy Lang'),
+    string(0x5741, 'Buddy Lang'),
   )
   const track = element(
     0xae,

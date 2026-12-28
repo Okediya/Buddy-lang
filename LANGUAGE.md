@@ -1,6 +1,6 @@
-# Strata language reference · 0.1
+# Buddy Lang language reference · 0.1
 
-A .strata file is UTF-8 text. Each nonempty line creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
+A .buddy file is UTF-8 text. Each nonempty line creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
 
 ```text
 world "Garden" background #e5ebfa grid on
@@ -78,7 +78,7 @@ Preview and the standalone player run behaviors. Count increments on click. Togg
 
 Files allow 65,536 JavaScript string units, 180 objects, 80 characters per label and 1,800 characters across quoted fields. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
 
-- **Strata** preserves editable source and behaviors.
+- **Buddy Lang** preserves editable source and behaviors.
 - **HTML** includes a WebGL player, scene and fonts. All run locally.
 - **GLB** carries visible static geometry and materials. It omits stage lighting, grid, editor overlays and actions.
 - **PNG** captures the current canvas at its rendered resolution.

@@ -19,4 +19,4 @@ const html = read('index.html')
       '</script>',
   )
 if (html.includes('./assets/')) throw Error('Offline build still references external assets')
-writeFileSync('offline/Strata.html', html)
+writeFileSync('offline/Buddy-Lang.html', html)

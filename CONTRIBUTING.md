@@ -1,6 +1,6 @@
 # Contributing
 
-Please include a small .strata example with bug reports and note the browser, GPU and viewport. For changes, run npm test and npm run build. Exercise the relevant editor interaction on desktop and a narrow screen. Run npm run test:editor with the local server up and Chromium installed.
+Please include a small .buddy example with bug reports and note the browser, GPU and viewport. For changes, run npm test and npm run build. Exercise the relevant editor interaction on desktop and a narrow screen. Run npm run test:editor with the local server up and Chromium installed.
 
 ## Add an object
 
@@ -9,6 +9,6 @@ Please include a small .strata example with bug reports and note the browser, GP
 3. Register an icon, a creation menu entry and any new inspector controls in src/ui.js and src/main.js.
 4. Check the object in Design, Code, Preview, GLB and the offline player. Include updated documentation and credit any third-party work.
 
-The Blood generator is optional for editor development. If you edit it, run blood check and blood test inside generator and refresh examples/dashboard.strata using blood run.
+The Blood generator is optional for editor development. If you edit it, run blood check and blood test inside generator and refresh examples/dashboard.buddy using blood run.
 
 The standalone smoke test runs with networking disabled. Build the offline editor with npm run offline, then run npm run test:game. It projects each coin onto the island, taps those positions, checks the score and restarts.

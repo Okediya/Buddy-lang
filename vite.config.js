@@ -30,10 +30,10 @@ export default defineConfig(({ mode }) => ({
     {
       name: 'standalone-player',
       resolveId(id) {
-        if (id === 'virtual:strata-player') return '\0' + id
+        if (id === 'virtual:buddy-lang-player') return '\0' + id
       },
       async load(id) {
-        if (id !== '\0virtual:strata-player') return
+        if (id !== '\0virtual:buddy-lang-player') return
         const result = await build({
           entryPoints: ['src/player.js'],
           bundle: true,
