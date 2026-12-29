@@ -489,13 +489,13 @@ async function act(cmd, el) {
       tools()
       break
     case 'shapes':
-      openTools(el, [...kinds.slice(1, 5), 'joint', 'shell', 'strands', 'loft', 'tube', 'lathe'])
+      openTools(el, [...kinds.slice(1, 5), ...kinds.slice(kinds.indexOf('joint'))])
       break
     case 'components':
       openTools(el, ['panel', 'button', 'chart', 'table'])
       break
     case 'library':
-      openTools(el, kinds.slice(9, -6))
+      openTools(el, kinds.slice(9, kinds.indexOf('joint')))
       break
     case 'reset':
       stage.reset()

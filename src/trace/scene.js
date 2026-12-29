@@ -1,6 +1,7 @@
 // The native worker consumes numbers only, in host byte order. No source, labels,
 // filenames or executable expressions cross this boundary.
 import { parse, props } from '../language.js'
+import { liquid } from '../liquid.js'
 import { patch, patches } from '../patch.js'
 import { product, transform, rad, scaleOf, Point } from '../spatial.js'
 import { frames } from '../timeline.js'
@@ -17,7 +18,12 @@ function rgb(hex) {
     })
 }
 
-function mesh(n) {
+function mesh(n, time, w, m) {
+  if (n.kind === 'liquid') {
+    const rig = liquid(n)
+    rig.update(time, w, m)
+    return rig.geometry
+  }
   if (patches.includes(n.kind)) return patch(n).geometry
   // Sharp boxes. Zero vertex normals request flat face normals from the worker.
   const positions = []
@@ -37,8 +43,8 @@ function mesh(n) {
   }
 }
 
-function packMesh(n, m, scale) {
-  const { positions, normals, indices } = mesh(n)
+function packMesh(n, m, scale, time, w) {
+  const { positions, normals, indices } = mesh(n, time, w, m)
   const data = new Float32Array(positions.length * 2)
   const p = new Point()
   for (let i = 0; i < positions.length; i += 3) {
@@ -97,12 +103,12 @@ export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
       continue
     }
     if (hidden || n.opacity === 0) continue
-    if (!patches.includes(n.kind) && n.kind !== 'box' && n.kind !== 'sphere')
+    if (!patches.includes(n.kind) && !['box', 'sphere', 'liquid'].includes(n.kind))
       throw new BuddyError(
         'E_RENDER_KIND',
         'Offline rendering does not support ' + n.kind,
         lines[i + 1],
-        'Use box, sphere, loft, tube, lathe and joint.',
+        'Use box, sphere, liquid, loft, tube, lathe and joint.',
       )
     const scale = scaleOf(m)
     if (scale < 1e-5 || scale > 10000 || m.some((x) => !Number.isFinite(x) || Math.abs(x) > 100000))
@@ -129,7 +135,7 @@ export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
     if (n.kind === 'sphere') {
       chunks.push(floats(0, m[12], m[13], m[14], scale / 2))
     } else {
-      const { data, indices } = packMesh(n, m, scale)
+      const { data, indices } = packMesh(n, m, scale, time, w)
       chunks.push(
         floats(data.length / 6, indices.length / 3),
         Buffer.from(data.buffer),

@@ -1,0 +1,18 @@
+world "Ripple" medium gallery background #142934 grid off shadows off angle 24 pitch 34 fov 26 frame 3.96 aspect 1.12 focus 0.54 light 1.45 gravity 9.81 impulse 7
+
+// A turned basin with a polished lip, a foot and a pair of narrow inlays.
+lathe "Basin" turn 0 0 90 finish alloy color #809197 roughness 0.18 sides 144 smooth on steps 3 points "0.09,0 0.09,1.22 0.1,1.39 0.16,1.55 0.24,1.64 0.35,1.705 0.51,1.728 0.89,1.737 1.25,1.74 1.27,1.737 1.278,1.726 1.279,1.71 1.275,1.7 1.266,1.694 1.24,1.692 1.2,1.69 0.4,1.69 0.32,1.674 0.27,1.611 0.254,1.54 0.25,1.45 0.25,0"
+lathe "Foot" turn 0 0 90 finish rubber color #152324 sides 128 points "0,0 0,1.2 0.02,1.28 0.105,1.285 0.125,1.26 0.125,0"
+lathe "Copper lip" turn 0 0 90 sides 144 finish metal color #ffc38a roughness 0.12 points "1.208,1.74 1.211,1.746 1.226,1.746 1.229,1.74"
+lathe "Upper seam" turn 0 0 90 sides 144 finish rubber color #101c22 points "1.177,1.741 1.19,1.741"
+lathe "Lower seam" turn 0 0 90 sides 144 finish metal color #ffc38a roughness 0.17 points "0.417,1.725 0.421,1.738 0.455,1.738 0.46,1.725"
+
+// A ceramic dial makes displacement through the moving surface visible.
+lathe "Enamel" turn 0 0 90 sides 144 color #165969 roughness 0.5 points "0.258,1.625 0.258,0"
+lathe "Fine bands" turn 0 0 90 sides 128 color #b8fff9 points "0.261,1.19 0.261,1.18"
+lathe "Inside arc" turn 0 0 90 sides 128 color #77d6ce points "0.261,0.69 0.261,0.682"
+lathe "Center" turn 0 0 90 sides 96 color #f4b575 finish metal points "0.261,0.186 0.285,0.16 0.286,0"
+tube "Minutes" turn 0 0 90 copies 72 radial on steps 1 sides 6 radius 0.009 color #98dcd6 points "0.27,1.46,0 0.27,1.56,0"
+tube "Hours" turn 0 0 90 copies 12 radial on steps 1 sides 8 radius 0.016 color #ffca91 points "0.27,1.31,0 0.27,1.57,0"
+
+liquid "Water" at 0 0.25 0 height 0.77 radius 1.693 sides 128 color #79e0ea opacity 0.91 heading 16 slosh 0.22 ripple 0.12 damping 0.32 meniscus 0.045

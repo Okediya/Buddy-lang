@@ -1,4 +1,5 @@
 import { patch, patches } from './patch.js'
+import { liquid } from './liquid.js'
 import { shell, strands } from './living.js'
 import { surface } from './surface.js'
 import * as T from 'three'
@@ -287,12 +288,13 @@ export function build(g, n) {
       return block(g, c, 0, 0, 0, w, h, d, 0.126)
     case 'joint':
       return
+    case 'liquid':
     case 'shell':
     case 'loft':
     case 'tube':
     case 'lathe':
     case 'strands': {
-      const rig = patches.includes(kind) ? patch(n) : kind === 'shell' ? shell(n) : strands(n)
+      const rig = patches.includes(kind) ? patch(n) : { shell, strands, liquid }[kind](n)
       const data = rig.geometry
       const geo = new T.BufferGeometry()
       geo.setIndex(new T.BufferAttribute(data.indices, 1))

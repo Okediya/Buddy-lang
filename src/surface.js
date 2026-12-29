@@ -6,7 +6,25 @@ export { backdrop } from './optics.js'
 // The glTF-compatible base remains a standard PBR material. Film detail is
 // procedural and evaluated at the surface for every view, including the back.
 export function surface(n) {
-  const dynamic = patches.includes(n.kind) || n.kind === 'shell' || n.kind === 'strands'
+  if (n.kind === 'liquid' && n.finish === 'glass') {
+    return new T.MeshPhysicalMaterial({
+      color: n.color,
+      roughness: n.roughness,
+      ior: n.ior,
+      transmission: 0.94,
+      thickness: n.height,
+      attenuationDistance: n.radius * 2,
+      attenuationColor: n.color,
+      transparent: n.opacity < 1,
+      opacity: n.opacity,
+      side: T.DoubleSide,
+      depthWrite: n.opacity >= 1,
+      emissive: n.color,
+      emissiveIntensity: n.glow,
+    })
+  }
+  const dynamic =
+    n.kind === 'liquid' || patches.includes(n.kind) || n.kind === 'shell' || n.kind === 'strands'
   const material = new T.MeshStandardMaterial({
     color: n.color,
     roughness: n.roughness,

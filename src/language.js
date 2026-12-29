@@ -25,6 +25,7 @@ export const kinds = [
   'joint',
   'shell',
   'strands',
+  'liquid',
   ...patches,
 ]
 const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0, ior: 1.52, grain: 0 }
@@ -91,6 +92,22 @@ export const defaults = {
   loft: { ...skin, points: '0,0,0 1,0,0|0,1,0 1,1,0' },
   tube: { ...skin, radius: 0.02, sides: 10 },
   lathe: { ...skin, sides: 80, points: '-0.5,0 -0.5,0.4 0.5,0.4 0.5,0', smooth: false, steps: 1 },
+  liquid: {
+    ...surface,
+    finish: 'glass',
+    color: '#dbfaff',
+    ior: 1.333,
+    roughness: 0,
+    opacity: 0.58,
+    radius: 1,
+    height: 1,
+    sides: 96,
+    slosh: 0.2,
+    ripple: 0.04,
+    heading: 0,
+    damping: 0.6,
+    meniscus: 0.025,
+  },
   shell: {
     ...surface,
     ...rhythm,
@@ -144,6 +161,11 @@ export const enums = {
 }
 export const ranges = {
   current: [-20, 20],
+  slosh: [0, 0.4],
+  ripple: [0, 0.2],
+  heading: [-360, 360],
+  damping: [0, 8],
+  meniscus: [0, 0.1],
   aperture: [0, 1],
   sunDirection: [-10, 10],
   sunRadius: [0, 15],
@@ -189,6 +211,11 @@ export const ranges = {
   aspect: [0.5, 3],
   fov: [10, 90],
 }
+export function boundsFor(kind, key) {
+  if (kind === 'liquid' && key === 'radius') return [0.01, 15]
+  if (kind === 'liquid' && key === 'sides') return [12, 192]
+  return ranges[key]
+}
 export function props(node) {
   return { ...(node.kind === 'world' ? {} : shared), ...defaults[node.kind], ...node }
 }
@@ -217,6 +244,7 @@ export function parse(source, diagnostics) {
   const joints = new Map()
   let vertices = 0,
     shells = 0,
+    liquids = 0,
     chains = 0
   let letters = 0,
     player = false
@@ -256,7 +284,7 @@ export function parse(source, diagnostics) {
         if (Array.isArray(schema[key]))
           node[key] = Array.from({ length: 3 }, () => number(key, ...ranges[key]))
         else if (typeof schema[key] === 'number')
-          node[key] = number(key, ...ranges[key], integers.has(key))
+          node[key] = number(key, ...boundsFor(kind, key), integers.has(key))
         else if (typeof schema[key] === 'boolean') node[key] = choice(key, ['on', 'off']) === 'on'
         else if (key === 'color' || key === 'background') {
           if (!/^#[a-fA-F0-9]{6}$/.test(peek()))
@@ -327,6 +355,8 @@ export function parse(source, diagnostics) {
           undefined,
           start,
         )
+      if (kind === 'liquid' && liquids >= 12)
+        fail('E_LIMIT', 'Use up to 12 liquids per world', undefined, start)
       if (kind === 'shell' && shells >= 24)
         fail('E_LIMIT', 'Use up to 24 shells per world', undefined, start)
       if (kind === 'strands' && chains + (node.count ?? defaults.strands.count) > 192)
@@ -361,6 +391,7 @@ export function parse(source, diagnostics) {
       if (node.action === 'player') player = true
       if (kind === 'joint') joints.set(node.label, 1 + (joints.get(node.parent) ?? 0))
       if (kind === 'shell') shells++
+      if (kind === 'liquid') liquids++
       if (kind === 'strands') chains += node.count ?? defaults.strands.count
       scene.push(node)
     },

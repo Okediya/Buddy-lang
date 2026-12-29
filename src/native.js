@@ -4,6 +4,7 @@ import { gallery, galleryShader } from './gallery.js'
 import { parse, props } from './language.js'
 import { frames } from './timeline.js'
 import { pose } from './pose.js'
+import { liquid } from './liquid.js'
 import { shell, strands } from './living.js'
 import { transform, product, rad, Point } from './spatial.js'
 import { noise, finishShader, backdrop, dustVertex, dustFragment, seeds } from './optics.js'
@@ -37,6 +38,28 @@ const srgb = `
    c=max(c,vec3(0.));
    return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
  }`
+const refracting = (n) => n.kind === 'liquid' && n.finish === 'glass'
+// Interactive approximation. Reproject a transmitted eye ray through a short
+// layer of liquid, sampling the opaque pass. Offline rendering traces the
+// actual exit surface and further intersections instead.
+const waterShader = `
+ uniform sampler2D sceneColor;
+ uniform mat4 projectionMatrix;
+ uniform float ior, pathLength;
+ vec4 water(vec3 n,vec3 view,vec3 incident){
+    vec3 transmitted=refract(incident,n,1./ior);
+    vec3 eye=mat3(modelViewMatrix)*transmitted;
+    vec4 clip=projectionMatrix*vec4(-vViewPosition+pathLength*eye,1.);
+    vec2 tc=clamp(.5+.5*clip.xy/max(.001,clip.w),vec2(.001),vec2(.999));
+    vec3 scene=pow(texture(sceneColor,tc).rgb,vec3(2.2));
+    vec3 reflected=lightroom(reflect(incident,n),vWorld,roughness)*light;
+    float f=(ior-1.)/(ior+1.);
+    float fresnel=f*f+(1.-f*f)*pow(1.-clamp(dot(n,view),0.,1.),5.);
+    vec3 tint=pow(max(diffuse,vec3(.001)),vec3(pathLength));
+    vec3 color=scene*tint+diffuse*vec3(.013,.035,.042);
+    vec3 lightColor=mix(color,reflected,fresnel)+diffuse*glow;
+    return vec4(displayRGB(lightColor),opacity);
+ }`
 const fragment = (n, studio) => `
  in vec2 buddyUV;
  in vec3 vViewPosition,eyeNormal,worldNormal;
@@ -46,6 +69,7 @@ const fragment = (n, studio) => `
  ${srgb}
  ${noise}
  ${studio ? galleryShader : ''}
+ ${refracting(n) ? waterShader : ''}
  void main(){
    ${studio ? `if(mode==2.){pixel=vec4(exp(-max(0.,vWorld.y)*2.2),0.,0.,1.);return;}` : ''}
    if(wire>1.5){pixel=vec4(.006,.025,.06,1.);return;}
@@ -58,6 +82,7 @@ const fragment = (n, studio) => `
    vec3 view=normalize(transpose(mat3(modelViewMatrix))*vViewPosition);
    N=normalize(worldNormal);
    if(dot(view,N)<0.)N=-N;
+   ${refracting(n) ? 'if(mode==0.){pixel=water(N,view,-view);return;}' : ''}
    vec3 value=shadeStudio(N,view,vWorld,buddyUV,diffuse,roughness,style.x);
    pixel=vec4(displayRGB(value),opacity);
    return;
@@ -144,8 +169,8 @@ function pipeline(gl, vs, fs, resources) {
 }
 
 function shape(gl, n, geo, resources, studio) {
-  const { buffer, bind, set } = pipeline(gl, vertex, fragment(n, studio), resources)
-  const dynamic = ['shell', 'strands'].includes(n.kind)
+  const { buffer, bind, set, sampler } = pipeline(gl, vertex, fragment(n, studio), resources)
+  const dynamic = ['liquid', 'shell', 'strands'].includes(n.kind)
   const points = buffer(geo.positions, 'position', 3, dynamic)
   const normals = buffer(geo.normals, 'orientation', 3, dynamic)
   buffer(geo.uv, 'uv', 2)
@@ -153,17 +178,23 @@ function shape(gl, n, geo, resources, studio) {
   // Each quad contributes its top, left and diagonal. Neighboring quads supply
   // the other edges. Close the last row of each independent tube or shell.
   const lineIndices = []
-  for (let i = 0; i < idx.length; i += 6) {
-    const a = idx[i],
-      b = idx[i + 1],
-      c = idx[i + 2]
-    lineIndices.push(a, b, a, c, b, c)
-    if (geo.uv[2 * c + 1] === 1) lineIndices.push(c, idx[i + 5])
-  }
+  if (n.kind === 'liquid') {
+    // A liquid has triangle fans at the axis, not a rectangular grid.
+    for (let i = 0; i < idx.length; i += 3)
+      lineIndices.push(idx[i], idx[i + 1], idx[i + 1], idx[i + 2], idx[i + 2], idx[i])
+  } else
+    for (let i = 0; i < idx.length; i += 6) {
+      const a = idx[i],
+        b = idx[i + 1],
+        c = idx[i + 2]
+      lineIndices.push(a, b, a, c, b, c)
+      if (geo.uv[2 * c + 1] === 1) lineIndices.push(c, idx[i + 5])
+    }
   const edges = new Uint16Array(lineIndices)
   const lines = buffer(edges),
     faces = buffer(idx)
   bind()
+  if (refracting(n)) sampler('sceneColor', 2)
   const material = {
     style: [['standard', ...finishes, 'light'].indexOf(n.finish === 'metal' ? 'alloy' : n.finish), 0, 0],
     diffuse: rgb(n.color),
@@ -182,6 +213,11 @@ function shape(gl, n, geo, resources, studio) {
     }
     model.set(matrix)
     set({ ...material, ...camera, model, wire: +wire })
+    if (refracting(n))
+      set({
+        ior: n.ior,
+        pathLength: Math.min(n.height, n.radius) * Math.hypot(model[0], model[1], model[2]) * 0.62,
+      })
     if (wire === true) {
       lines()
       gl.drawElements(gl.LINES, edges.length, gl.UNSIGNED_SHORT, 0)
@@ -238,6 +274,29 @@ function environment(gl, w, resources) {
     },
   }
 }
+function captureOpaque(gl, resources) {
+  const tex = gl.createTexture()
+  resources.push(() => gl.deleteTexture(tex))
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, null)
+  gl.activeTexture(gl.TEXTURE0)
+  let lastWidth = 1,
+    lastHeight = 1
+  return (width, height) => {
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    if (width !== lastWidth || height !== lastHeight) {
+      gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, width, height, 0)
+      lastWidth = width
+      lastHeight = height
+    } else gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
+    gl.activeTexture(gl.TEXTURE0)
+  }
+}
+
 function scene(gl, source, resources) {
   const [header, ...nodes] = parse(source)
   const world = props(header)
@@ -248,22 +307,24 @@ function scene(gl, source, resources) {
     )
   const items = nodes.map((node, i) => {
     const n = props(node)
-    if (!['joint', 'shell', 'strands', ...patches].includes(n.kind) || n.action !== 'none')
+    if (!['joint', 'shell', 'strands', 'liquid', ...patches].includes(n.kind) || n.action !== 'none')
       throw Error(
         'Object ' +
           (i + 1) +
-          ' needs the full Buddy editor. This renderer supports joints, shells, strands, lofts, tubes and lathes without game actions.',
+          ' needs the full Buddy editor. This renderer supports joints, shells, strands, liquids, lofts, tubes and lathes without game actions.',
       )
     const rig = patches.includes(n.kind)
       ? patch(n)
-      : n.kind === 'shell'
-        ? shell(n)
-        : n.kind === 'strands'
-          ? strands(n)
-          : null
+      : n.kind === 'joint'
+        ? null
+        : { shell, strands, liquid }[n.kind](n)
     const parent = joints.get(n.parent)
     const radius =
-      n.kind === 'shell' ? Math.max(...n.profile.split('|').map((p) => Number(p.split(',')[1]))) : 0
+      n.kind === 'liquid'
+        ? n.radius
+        : n.kind === 'shell'
+          ? Math.max(...n.profile.split('|').map((p) => Number(p.split(',')[1])))
+          : 0
     const item = {
       n,
       parent,
@@ -285,7 +346,8 @@ function scene(gl, source, resources) {
     return item
   })
   const env = environment(gl, world, resources)
-  return { world, items, env, resources }
+  const capture = items.some((item) => refracting(item.n)) ? captureOpaque(gl, resources) : null
+  return { world, items, env, resources, capture }
 }
 
 export class NativeStage {
@@ -424,7 +486,7 @@ export class NativeStage {
     const translucent = []
     for (const item of this.items) {
       if (!item.visible || !item.draw) continue
-      if (!wire && item.n.opacity === 1) item.draw(camera, item.matrix, false)
+      if (!wire && item.n.opacity === 1 && !refracting(item.n)) item.draw(camera, item.matrix, false)
       else {
         const m = item.matrix,
           v = modelViewMatrix
@@ -436,6 +498,7 @@ export class NativeStage {
         translucent.push({ item, depth: depth + r, cull: gl.BACK })
       }
     }
+    if (!wire) this.capture?.(width, height)
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)

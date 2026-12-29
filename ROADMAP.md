@@ -25,8 +25,9 @@ The next milestones toward independent photorealistic rendering each need a repr
 
 1. [ROVE GT](examples/rove-gt.buddy) models a hard-surface vehicle with procedural curves, lofts and revolved profiles. Inspect its topology in wireframe. Next, add automatic bevels and test panel continuity at mixed resolutions.
 2. [Water](examples/water.buddy) tests an [offline CPU path tracer](LANGUAGE.md#offline-cpu-rendering) with glass, absorption and focused sunlight. Run `npm run test:trace` to check optical calculations and changing illumination. Next, match camera and lighting measurements from a photographed glass, quantify image differences and check how reflections hold up across frames.
-3. Add colliders, skeletons and weighted skinning. Verify joint limits, foot contact and deformation under motion.
-4. Extend the direct renderer to more object types and shadow maps. Compare frames, timing and memory with the full editor on multiple GPUs. Publish a compatibility table for both rendering paths.
+3. [Ripple](examples/ripple.buddy) and [the moving glass](examples/slosh.buddy) share a volume-preserving wave model for a circular tank. Test how a moving vessel drives the water next. Pouring, splashes and arbitrary containers remain open.
+4. Add colliders, skeletons and weighted skinning. Verify joint limits, foot contact and deformation under motion.
+5. Extend the direct renderer to more object types and shadow maps. Compare frames, timing and memory with the full editor on multiple GPUs. Publish a compatibility table for both rendering paths.
 
 ## Before 1.0
 

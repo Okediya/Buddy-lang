@@ -46,8 +46,8 @@ class Caustics {
         const float area = w * h / budget;
         const Vec reach = all.hi - all.lo;
         const float distance = std::sqrt(dot(reach, reach)) + 1;
-        RNG rng{93751};
         for (int i = 0; i < budget; i++) {
+            RNG rng = RNG::sample(93751u + i);
             // Aim the beam at the projected bounds of the transmitting objects.
             Vec aim = center + plane.x * ((rng.next() - .5f) * w) + plane.y * ((rng.next() - .5f) * h);
             Vec dir = unit(sun + plane.disk(rng) * radius);

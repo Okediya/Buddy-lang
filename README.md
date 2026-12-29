@@ -71,6 +71,14 @@ npm run test:trace
 
 This feature is experimental and separate from the 0.3.0 npm release and browser preview.
 
+## Moving water in the development build
+
+[Watch the short glass study](docs/slosh.mp4) or read [its Buddy source](examples/slosh.buddy). The copper straw holds still while the water moves around it. Change `gravity`, `height` or `radius` to see how the oscillation period changes.
+
+For a live example, build [Ripple](examples/ripple.buddy) with `npm ci` and `npm run ripple`. Open `offline/Ripple.html` in a WebGL 2 browser. Tap the basin, orbit by dragging, switch on **Mesh**, or adjust gravity and damping. **Code** edits the scene. **Save .buddy** downloads it.
+
+The [liquid reference](LANGUAGE.md#liquid-in-a-round-container) covers the wave model, its limits, and how to render a PNG sequence offline. The preview runs on WebGL. The clip uses the CPU path tracer. For browser tests, run `npm run offline`, then `npm run ripple`, then `npm run test:ripple`.
+
 ## ROVE GT in the development build
 
 [ROVE GT](examples/rove-gt.buddy) describes a sports coupe in Buddy Lang. It uses [lofts, tubes and lathes](LANGUAGE.md#curved-panels-and-turned-parts). The geometry, paint, lighting, shadows and wheel animation are generated locally. This build adds language features beyond the published 0.3.0 package.

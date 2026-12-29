@@ -151,7 +151,12 @@ export function gallery(gl, w, resources, pipeline, tint) {
       if (!cached) {
         projected(() => draw({ ...camera, mode: 2, area }))
         cached = !items.some(
-          (i) => i.keys || i.n.motion !== 'none' || i.n.pulse || i.n.kind === 'strands',
+          (i) =>
+            i.keys ||
+            i.n.motion !== 'none' ||
+            i.n.pulse ||
+            i.n.kind === 'strands' ||
+            i.n.kind === 'liquid',
         )
       }
       gl.activeTexture(gl.TEXTURE0)

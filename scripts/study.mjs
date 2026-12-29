@@ -1,7 +1,8 @@
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync as read, writeFileSync } from 'node:fs'
 const gt = process.argv.includes('--gt')
-const entry = gt ? 'studio/gt' : 'studio/index'
+const ripple = process.argv.includes('--ripple')
+const entry = gt ? 'studio/gt' : ripple ? 'studio/ripple' : 'studio/index'
 const result = await build({
   metafile: true,
   entryPoints: [entry + '.js'],
@@ -27,4 +28,4 @@ const page = read(entry + '.html', 'utf8')
   )
   .replace('STUDIOJS', () => script.replace(/<\/script/gi, '<\\/script'))
 mkdirSync('offline', { recursive: true })
-writeFileSync(gt ? 'offline/ROVE-GT.html' : 'offline/Medusa.html', page)
+writeFileSync(gt ? 'offline/ROVE-GT.html' : ripple ? 'offline/Ripple.html' : 'offline/Medusa.html', page)

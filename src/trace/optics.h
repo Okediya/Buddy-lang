@@ -5,6 +5,13 @@ namespace buddy {
 constexpr int maxDepth = 20;
 struct RNG {
     uint32_t state;
+    // Independent streams keep a changing path length from reshuffling all
+    // subsequent samples and making stationary areas flicker between frames.
+    static RNG sample(uint32_t index) {
+        uint32_t v = (index + 1u) * 0x7feb352du;
+        v = (v ^ (v >> 16)) * 0x846ca68bu;
+        return {v ^ (v >> 15)};
+    }
     uint32_t bits() {
         state ^= state << 13;
         state ^= state >> 17;

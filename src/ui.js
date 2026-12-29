@@ -37,6 +37,7 @@ import {
   EyeOff,
   Circle,
   Cylinder,
+  Droplets,
   PanelTop,
   RectangleHorizontal,
   CircleDot,
@@ -64,7 +65,7 @@ import {
   Ellipsis,
   CircleHelp,
 } from 'lucide'
-import { kinds, props, motions, actions, enums, ranges, integers } from './language.js'
+import { kinds, props, motions, actions, enums, boundsFor, integers } from './language.js'
 const icons = {
   select: MousePointer2,
   code: CodeXml,
@@ -103,6 +104,7 @@ const icons = {
   hidden: EyeOff,
   sphere: Circle,
   shell: Orbit,
+  liquid: Droplets,
   loft: Orbit,
   tube: Orbit,
   lathe: Orbit,
@@ -347,7 +349,14 @@ export function properties(node) {
       vector('step', n)
   if (n.profile) content += text('profile', 'Profile (height,radius | …)')
   if (n.finish) content += dropdown('finish', 'Finish', n, enums.finish, 'lighting')
+  if (n.kind === 'liquid' && n.finish === 'glass')
+    content += range('ior', 'Refraction index', n, 1, 3, 0.001)
   for (const p of [
+    'slosh',
+    'ripple',
+    'heading',
+    'damping',
+    'meniscus',
     'steps',
     'sides',
     'copies',
@@ -375,8 +384,8 @@ export function properties(node) {
         p,
         cap(p),
         n,
-        ...ranges[p],
-        integers.has(p) || p === 'phase' || p === 'twist'
+        ...boundsFor(n.kind, p),
+        integers.has(p) || p === 'phase' || p === 'twist' || p === 'heading'
           ? 1
           : p === 'thickness' || p === 'radius'
             ? 0.001

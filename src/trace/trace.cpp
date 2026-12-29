@@ -197,9 +197,10 @@ int render() {
             int y = row.fetch_add(1);
             if (y >= w.height) return;
             for (int x = 0; x < w.width; x++) {
-                RNG rng{uint32_t(y * w.width + x + 1) * 2654435761u};
+                const int offset = (y * w.width + x) * w.samples;
                 auto &pixel = result[y * w.width + x];
                 for (int i = 0; i < w.samples; i++) {
+                    RNG rng = RNG::sample(offset + i);
                     const Ray ray = w.camera(x, y, rng);
                     Vec normal;
                     float pigment = 1;
