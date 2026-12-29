@@ -15,6 +15,8 @@
     "./language": "./src/language.js",
     "./trace": "./src/trace/index.js",
     "./native": "./src/native.js",
+    "./picture": "./src/picture.js",
+    "./photo-stage": "./src/photo-stage.js",
     "./painting": "./src/painting.js",
     "./web": "./src/web.js",
     "./network": "./src/network.js"
@@ -32,6 +34,7 @@
     "scripts/painting/fit.mjs",
     "scripts/painting/replay.mjs",
     "PAINTING.md",
+    "BUDDY3D.md",
     "!python/**/__pycache__",
     "!python/**/*.pyc",
     "CONTRIBUTING.md",
@@ -63,6 +66,8 @@
     "test:api": "node tests/api.mjs && node examples/apps/host.mjs",
     "test:python": "python python/test_backend.py && python python/media.py",
     "site": "node launch/build.js",
+    "buddy3d": "node buddy3d/build.mjs",
+    "test:buddy3d": "node tests/buddy3d.mjs",
     "test:site": "node tests/site.mjs"
   },
   "dependencies": {

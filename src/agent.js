@@ -15,6 +15,7 @@ import { caps, activations, parseModel, formatModel, plan, modelRanges } from '.
 import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
 import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
+import { parsePhoto, photoLine } from './photo.js'
 
 export { BuddyError }
 function program(source) {
@@ -29,6 +30,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'photo':
+      return [parsePhoto(source)]
     case 'painting':
       return parsePainting(source)
     case 'app': {
@@ -56,7 +59,10 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'painting') {
+    if (kind === 'photo') {
+      const { label, depth, focus } = parsePhoto(source)
+      summary = { title: label, depth, focus }
+    } else if (kind === 'painting') {
       const nodes = parsePainting(source)
       const { label, width, height } = nodes[0]
       const layers = nodes.filter((n) => n.kind === 'layer').length
@@ -133,6 +139,8 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'photo')
+    return [node('photo', { label: string(96), depth: number(0, 1), focus: number(0, 1) }, ['label'])]
   if (kind === 'painting')
     return [
       node('painting', {
@@ -166,7 +174,8 @@ function contracts(kind) {
         node(op, Object.fromEntries(fields.map((f) => [f, int(1, bounds[f])]))),
       ),
     ]
-  if (kind !== 'model') throw new BuddyError('E_KIND', 'Choose world, painting, app, model or network')
+  if (kind !== 'model')
+    throw new BuddyError('E_KIND', 'Choose world, painting, photo, app, model or network')
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
   )
@@ -191,17 +200,19 @@ export function schema(kind = 'world') {
     type: 'array',
     minItems: kind === 'network' ? 2 : 1,
     maxItems:
-      kind === 'painting'
-        ? paintNodes
-        : kind === 'world'
-          ? 181
-          : kind === 'network'
-            ? 33
-            : kind === 'app'
-              ? 32768
-              : 8550,
+      kind === 'photo'
+        ? 1
+        : kind === 'painting'
+          ? paintNodes
+          : kind === 'world'
+            ? 181
+            : kind === 'network'
+              ? 33
+              : kind === 'app'
+                ? 32768
+                : 8550,
     prefixItems: [head],
-    items: { oneOf: tail },
+    items: tail.length ? { oneOf: tail } : false,
   }
 }
 function matches(v, s) {
@@ -251,6 +262,7 @@ export function emit(nodes) {
         i === 0
           ? 'app ' + JSON.stringify(n.label) + ' description ' + JSON.stringify(n.description) + '\n'
           : n.line + '\n'
+    else if (kind === 'photo') source += photoLine(n)
     else if (kind === 'painting') source += paintLine(n) + '\n'
     else if (kind === 'network' && i === 0) source = formatNetwork([n])
     else if (kind === 'network')

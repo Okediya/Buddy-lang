@@ -11,7 +11,7 @@ const tools = [
   [
     'buddy_schema',
     'Get JSON Schema for a Buddy node array.',
-    { kind: { type: 'string', enum: ['world', 'painting', 'model', 'network', 'app'] } },
+    { kind: { type: 'string', enum: ['world', 'painting', 'photo', 'model', 'network', 'app'] } },
   ],
   ['buddy_parse', 'Convert source to typed JSON nodes.', source],
   [

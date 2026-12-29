@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Buddy3D — Turn photos into 3D</title>
+    <meta name="theme-color" content="#f7f8fb" />
+    <meta
+      name="description"
+      content="Create a 3D photo on your device. Drag or tilt your phone to explore depth, then save the original and the 3D view in one Buddy3D file."
+    />
+    <link rel="canonical" href="https://getbuddyai.app/buddy3d/" />
+    <meta property="og:title" content="Explore a 3D picture with Buddy3D" />
+    <meta
+      property="og:description"
+      content="Drag or tilt your phone. Turn your own photos into 3D with Buddy Lang."
+    />
+    <meta property="og:image" content="https://getbuddyai.app/buddy3d/cover.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="studio.css" />
+    <script type="module" src="studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="./" aria-label="Buddy3D home"
+          ><img src="mark.svg" alt="" />Buddy<span>3D</span></a
+        >
+        <button id="help"><i data-icon="CircleHelp"></i>How it works</button>
+        <a class="language" href="/buddy-lang/">Buddy Lang <i data-icon="ArrowUpRight"></i></a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Turn photos into <em>3D</em></h1>
+        <p>Choose a photo, then drag or tilt to explore it.</p>
+      </div>
+      <section class="workspace" aria-label="3D photo studio">
+        <div id="viewer">
+          <div
+            id="stage"
+            tabindex="0"
+            role="group"
+            aria-label="3D preview. Drag or use the arrow keys to move. Press Home to reset."
+          ></div>
+          <div class="toolbar">
+            <div class="switch" id="compare">
+              <button id="view3d" aria-pressed="true"><i data-icon="Box"></i>3D</button>
+              <button id="original" aria-pressed="false">Original</button>
+            </div>
+            <span class="tag" id="worldTag" hidden><i data-icon="Box"></i>360° scene</span>
+            <div class="spacer"></div>
+            <button id="reset" aria-label="Reset view" title="Reset view">
+              <i data-icon="RotateCcw"></i>
+            </button>
+            <button id="expand" aria-label="Expand preview" title="Expand preview" aria-pressed="false">
+              <i data-icon="Maximize"></i>
+            </button>
+          </div>
+          <div id="hint"><i data-icon="Move"></i><span>Drag to explore</span></div>
+          <div id="busy" role="status" hidden>
+            <div class="spinner"></div>
+            <strong id="progress">Opening picture…</strong><span id="detail"></span
+            ><button id="cancel">Cancel</button>
+          </div>
+        </div>
+        <aside>
+          <input
+            hidden
+            id="file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.buddy3d"
+          />
+          <button id="choose">
+            <span class="upload"><i data-icon="ImagePlus"></i></span>
+            <span><strong>Choose a photo</strong><span class="droptext"> or drop it here</span></span>
+            <small>JPG, PNG or WebP <b>·</b> Up to 16 MB</small>
+          </button>
+          <button id="open"><i data-icon="FolderOpen"></i> Open a .buddy3d file</button>
+          <div class="line"></div>
+          <div class="setting">
+            <label for="depth" id="strength"
+              ><i data-icon="Layers"></i><span>Depth strength</span
+              ><output id="percent" for="depth">65%</output></label
+            >
+            <input type="range" id="depth" min="0" max="100" value="65" />
+          </div>
+          <div class="setting">
+            <strong>View mode</strong>
+            <div id="modes" role="group" aria-label="View mode">
+              <button id="drag" aria-pressed="true"><i data-icon="Hand"></i>Drag</button>
+              <button id="auto" aria-pressed="false"><i data-icon="Orbit"></i>Auto</button>
+              <button id="tilt" aria-pressed="false"><i data-icon="Smartphone"></i>Tilt</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="download" disabled><i data-icon="Download"></i>Download .buddy3d</button>
+            <button id="share" title="Share file" aria-label="Share file" hidden>
+              <i data-icon="Share"></i>
+            </button>
+          </div>
+          <p class="secure"><i data-icon="LockKeyhole"></i>Your photos stay on this device</p>
+        </aside>
+        <div id="message" hidden role="alert"></div>
+        <div class="under">
+          <div class="samples" aria-label="Examples">
+            <strong>Try an example</strong>
+            <button data-id="lake" aria-label="Moraine Lake" title="Moraine Lake">
+              <img src="lake.webp" alt="" />
+            </button>
+            <button data-id="portrait" aria-label="Mona Lisa" title="Mona Lisa">
+              <img src="portrait.webp" alt="" />
+            </button>
+            <button data-id="rove-gt" aria-label="ROVE GT, full 360 degree scene" title="ROVE GT · 360°">
+              <img src="rove-gt.webp" alt="" />
+            </button>
+          </div>
+          <button id="extract" hidden>
+            <i data-icon="ArrowDownToLine"></i><span>Save original</span>
+          </button>
+        </div>
+      </section>
+      <noscript>Enable JavaScript to create and open 3D pictures.</noscript>
+      <footer>
+        <span>Built with <a href="/buddy-lang/">Buddy Lang</a></span
+        ><a href="credits.txt">Credits</a
+        ><a href="https://github.com/Okediya/Buddy-lang/blob/main/BUDDY3D.md"
+          >File format <i data-icon="ArrowUpRight"></i
+        ></a>
+      </footer>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <button title="Close" aria-label="Close"><i data-icon="X"></i></button>
+      </form>
+      <h2 id="guide-title">How Buddy3D works</h2>
+      <h3>1. Choose a picture</h3>
+      <p>
+        Use a still JPG, PNG or WebP up to 16 MB and 50 megapixels. The first conversion downloads about
+        38 MB of tools. Your browser estimates depth locally. Your photo never leaves this device unless
+        you share it.
+      </p>
+      <h3>2. Look around</h3>
+      <p>
+        Drag, choose Auto, or tap Tilt on a phone and allow motion access. Reset centers the view. A
+        photo reveals a little depth as you move. Hidden surfaces are unknown, so edges may stretch. The
+        ROVE GT example is a full Buddy Lang scene you can spin 360°.
+      </p>
+      <h3>3. Save and reopen</h3>
+      <p>
+        Download the .buddy3d file to Files or Downloads. On any supported phone, visit
+        <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open a .buddy3d file</strong> and select
+        it. A saved picture already includes depth. Standard photo galleries need a compatible viewer.
+      </p>
+      <p>
+        The file keeps the original image, including any location metadata. Remove sensitive metadata
+        before conversion if you plan to share it.
+      </p>
+    </dialog>
+    <dialog id="saved" aria-labelledby="saved-title">
+      <form method="dialog">
+        <button title="Close" aria-label="Close"><i data-icon="X"></i></button>
+      </form>
+      <h2 id="saved-title">Open it on your phone</h2>
+      <p>
+        Save <strong id="filename"></strong> to Files or Downloads. Send the file to your phone if
+        needed.
+      </p>
+      <p>
+        Visit <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open a .buddy3d file</strong> and
+        select your download. Use Drag or Tilt to explore it.
+      </p>
+      <p id="privacy">
+        The original photo is included with any location metadata it contains. Share with care.
+      </p>
+      <button id="copy"><i data-icon="Link"></i>Copy viewer link</button>
+    </dialog>
+  </body>
+</html>

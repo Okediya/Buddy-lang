@@ -7,6 +7,7 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | Header | Task | Example |
 |---|---|---|
 | `world` | 3D objects, UI, games and keyframes | [Scene reference](LANGUAGE.md) |
+| `photo` | A depth picture with an embedded original | [Buddy3D](BUDDY3D.md) |
 | `painting` | Layered brush marks, replay and PNG output | [Painting reference](PAINTING.md) |
 | `app` | Components, typed functions, state and workflows | [App reference](APPS.md) |
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |

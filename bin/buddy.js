@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs'
+import { packPicture, readPicture, pictureLimit, posterLimit } from '../src/picture.js'
 import { once } from 'node:events'
 import { BuddyError, check, parseProgram, emit, schema } from '../src/agent.js'
 import { train, predict } from '../src/ml.js'
@@ -8,8 +9,10 @@ import { isPainting, paintLimit } from '../src/painting.js'
 
 const help = `Buddy Lang 0.4.0
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
+  buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
+  buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|painting|app|model|network print JSON Schema
+  buddy schema world|painting|photo|app|model|network print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
@@ -18,13 +21,13 @@ const help = `Buddy Lang 0.4.0
   buddy build FILE [assets.json]   write a standalone app or painting as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
-Use - for stdin. Results and errors are JSON except render, build, emit and help.`
+Use - for stdin. Results and errors are JSON except render, picture, extract, build, emit and help.`
 
 async function write(value) {
   if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
     await once(process.stdout, 'drain')
 }
-async function read(path, limit) {
+async function readBytes(path, limit) {
   const chunks = []
   let length = 0
   for await (const chunk of path === '-' ? process.stdin : createReadStream(path)) {
@@ -32,8 +35,12 @@ async function read(path, limit) {
     if (length > limit) throw new BuddyError('E_LIMIT', 'Input exceeds ' + limit + ' bytes')
     chunks.push(chunk)
   }
+  return Buffer.concat(chunks)
+}
+async function read(path, limit) {
+  const bytes = await readBytes(path, limit)
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
     throw new BuddyError('E_UTF8', 'Input must be UTF-8')
   }
@@ -74,6 +81,15 @@ async function serve(bridge) {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === 'picture' && file && !rest.length) {
+    if (file === '-' && input === '-') throw new BuddyError('E_ARGUMENT', 'Use stdin for one file only')
+    const source = await read(file, 262144)
+    const poster = input ? await readBytes(input, posterLimit) : undefined
+    if (!process.stdout.write(packPicture(source, { poster }))) await once(process.stdout, 'drain')
+    return
+  }
+  if (command === 'extract' && file && !input)
+    return write(readPicture(await readBytes(file, pictureLimit)).source)
   if (command === 'render' && file && rest.length <= 2) {
     const { render } = await import('../src/trace/index.js')
     const [width, samples, time] = [input, ...rest].map((x) => (x === undefined ? undefined : Number(x)))

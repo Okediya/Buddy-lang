@@ -1,0 +1,11 @@
+Buddy3D
+https://github.com/Okediya/Buddy-lang
+Buddy Lang, ROVE GT and the Mona Lisa painting program — see Buddy-LICENSE.txt.
+Moraine Lake, Gorgo, public domain — https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg
+Inter — Inter-LICENSE.txt
+Lucide — Lucide-LICENSE.txt
+
+Depth Anything V2 Small, browser inference
+https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d
+Apache-2.0.txt. The quantized ONNX weights are split into two parts and reassembled byte for byte in the worker.
+ONNX Runtime Web 1.22.0 — Microsoft. See ORT-LICENSE.txt and ORT-NOTICES.txt.

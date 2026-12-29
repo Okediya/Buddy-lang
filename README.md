@@ -6,6 +6,8 @@ Buddy Lang is an open-source language for 2D paintings, 3D scenes, interactive w
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
+[Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a downloadable depth picture in your browser. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world from this checkout.
+
 ## Get started
 
 Try **3D scene**, **2D art**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.

@@ -1,0 +1,106 @@
+# Buddy3D
+
+[Make a 3D photo](https://getbuddyai.app/buddy3d/) · [Try a portrait](https://getbuddyai.app/buddy3d/#portrait) · [Turn a 360° car](https://getbuddyai.app/buddy3d/#rove-gt)
+
+Buddy3D is an experimental, open picture format. A `.buddy3d` file holds a Buddy Lang program and its picture data. You can reopen it on a different computer or phone.
+
+## Create and share a photo
+
+1. Choose a still JPG, PNG or WebP in the [viewer](https://getbuddyai.app/buddy3d/). Photos are limited to 16 MiB, 50 megapixels and 12,288 pixels per side.
+2. For the first conversion the browser fetches about 38 MB of model and runtime assets from the same site. A worker on your device estimates depth. It sees a small copy of the pixels. There is no upload endpoint or account requirement.
+3. Drag, select Auto, or select Tilt and allow motion access on a phone. Arrow keys move the view. Home resets it. Compare with Original or adjust Depth strength.
+4. Select **Download .buddy3d**. Send the file and the viewer address to the recipient. **The original file travels with your depth map, including any location metadata.** Remove sensitive metadata before creating a picture you will share.
+5. On a phone, visit [getbuddyai.app/buddy3d/](https://getbuddyai.app/buddy3d/), tap **Open a .buddy3d file** and select the file in Files or Downloads. No model is required to reopen it. Use **Save original** to recover the original bytes.
+
+Current browsers need WebGL 2. Conversion also needs WebAssembly SIMD. Tilt requires a motion sensor, a secure site and permission. A regular photo gallery or social feed needs a compatible viewer for this file type. Copying the viewer link alone does not share your photo.
+
+Depth is estimated from one viewpoint. The renderer projects the original colors onto a grid and moves a virtual camera. This produces parallax with no generated background. Thin objects, reflections and edges may stretch, and hidden sides are unknown. Original mode uses the original browser image. The animated texture is limited to 3,072 pixels on its long edge to save GPU memory.
+
+## Write a photo program
+
+The commands and APIs below are available from this checkout. Use Node 22.13 or newer. The published 0.4.0 package predates Buddy3D.
+
+```buddy
+photo "Moraine Lake" depth 0.65 focus 0.5
+```
+
+The entire program is a single declaration. Give it a quoted name of up to 96 printable characters. Both settings are optional numbers from 0 to 1. The example shows the defaults. A depth of 0 leaves the image still. Focus chooses the plane that stays in place, from 0 for distant scenery to 1 for the nearest surface. The file supplies the original image and an 8-bit grid of relative inverse depths. Photo source has no file paths, network references or executable code.
+
+```sh
+node bin/buddy.js schema photo
+node bin/buddy.js check examples/photos/lake.buddy
+node bin/buddy.js extract lake.buddy3d > lake.buddy
+```
+
+You can also supply your own depth samples. Run this from the repository root with Node in module mode.
+
+```js
+import { readFile, writeFile } from 'node:fs/promises'
+import { packPhoto, readPicture } from './src/picture.js'
+
+const source = await readFile('examples/photos/lake.buddy', 'utf8')
+const image = await readFile('buddy3d/examples/lake.jpg')
+const grid = await readFile('buddy3d/examples/lake.depth')
+const photo = packPhoto(source, image, {
+  width: grid.readUInt16LE(0),
+  height: grid.readUInt16LE(2),
+  map: grid.subarray(4),
+})
+await writeFile('lake.buddy3d', photo)
+const picture = readPicture(photo)
+await writeFile('original.jpg', picture.image)
+```
+
+## Package a world
+
+For an object you can inspect from every angle, provide real 3D geometry. The browser viewer uses the direct Buddy Lang WebGL 2 renderer. Use `grid off shadows off` with its supported objects, including lofts, tubes, lathes, shells, strands and liquids. See [ROVE GT](examples/rove-gt.buddy). The full editor supports additional object types. The format stores the source and initial camera. It does not record viewer gestures.
+
+```sh
+node bin/buddy.js picture examples/rove-gt.buddy buddy3d/examples/rove-gt.png > ROVE-GT.buddy3d
+node bin/buddy.js extract ROVE-GT.buddy3d > restored.buddy
+```
+
+The poster is optional. Use `packPicture(source, {poster, angle, pitch, zoom})` in JavaScript. Angles default to the world values and zoom defaults to 1. When sharing to a service without a Buddy3D player, link to the hosted example or post a rendered clip.
+
+## Version 1 wire format
+
+Use the extension `.buddy3d` and transfer as `application/octet-stream`. All multibyte numbers use little-endian byte order.
+
+| Offset | Type | Meaning |
+| --- | --- | --- |
+| 0 | 8 bytes | ASCII BUDDY3D followed by LF |
+| 8 | uint16 | Version 1 |
+| 10 | uint16 | Kind 0 for world, 1 for photo |
+| 12 | uint32 | Payload byte count P |
+| 16 | uint32 | Image byte count I |
+| 20, 24, 28 | float32 each | Angle, pitch in degrees and zoom |
+| 32 | P bytes | Program payload |
+| 32 + P | I bytes | Image |
+| 32 + P + I | uint32 | CRC-32/ISO-HDLC of all preceding bytes |
+
+World payloads contain a UTF-8 Buddy world. The image can be empty or a single PNG poster up to 16 MiB, 16,777,216 pixels and 8,192 pixels per side. Angles range from −180 to 180 and zoom ranges from 0.125 to 12.
+
+Photo payloads start with uint16 width and uint16 height, both from 2 to 512, followed by width × height unsigned bytes in top-to-bottom row-major order, then the UTF-8 photo source. Sample 0 is farthest and 255 nearest. The grid spans the upright image after applying EXIF orientation. The image section holds the unchanged JPEG, PNG or WebP. The camera fields must be 0, 0 and 1.
+
+Reject unknown kinds and versions, truncated sections, extra bytes, invalid checksums and invalid source. Each source is bounded by 65,536 UTF-16 code units. CRC detects accidental damage and provides no authentication. Decode image bytes as data and validate dimensions before allocating textures. Never evaluate a file as script. See [reader](src/picture.js), [photo stage](src/photo-stage.js) and [tests](tests/picture.test.js).
+
+## Build the static viewer
+
+Run once from a checkout on a computer with curl and tar. The build verifies SHA-256 digests for the model and runtime. The browser receives the pinned quantized weights in two parts to fit individual static asset size limits.
+
+```sh
+npm ci
+mkdir -p test-output/buddy-depth
+(
+  cd test-output/buddy-depth
+  curl -fsSL https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx -o model.onnx
+  curl -fsSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.22.0.tgz -o runtime.tgz
+  tar -xzf runtime.tgz package/dist/ort.wasm.min.js package/dist/ort-wasm-simd-threaded.mjs package/dist/ort-wasm-simd-threaded.wasm
+  curl -fsSL https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE -o ORT-LICENSE.txt
+  curl -fsSL https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/ThirdPartyNotices.txt -o ORT-NOTICES.txt
+)
+npm run buddy3d
+npm run test:buddy3d
+```
+
+Set CHROMIUM to override /usr/bin/chromium. Set BUDDY3D_ASSETS to use an existing asset directory. Serve the contents of site-dist/buddy3d over HTTPS or localhost. Serve .mjs as JavaScript and .wasm as application/wasm. Allow self-hosted scripts, workers, fonts and requests and blob images on the page. The depth.js worker needs script-src 'self' 'wasm-unsafe-eval' and connect-src 'self'. The rest of the site needs no added WebAssembly permissions. See [credits and licenses](buddy3d/credits.txt).
