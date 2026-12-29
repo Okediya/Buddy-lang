@@ -37,6 +37,27 @@ In the browser, select **Models**, choose **Iris classifier** and press **Train 
 
 ![Buddy model lab with local training and a prediction](docs/model-lab.png)
 
+## Living worlds in the development build
+
+Open [Medusa](examples/medusa.buddy) from the scene menu in the full editor, or build the standalone study below. Use this source checkout for these features. The published 0.3.0 package predates them.
+
+```sh
+npm ci
+node bin/buddy.js check examples/medusa.buddy
+npm run offline
+npm run study
+npm run test:living
+npm run capture -- examples/medusa.buddy medusa.mp4 12 --native
+```
+
+Open `offline/Medusa.html` in Chrome with WebGL 2 enabled. Drag to orbit, click near the tentacles, reverse **Current** and toggle **Wireframe**. Select **Edit source**, change `count 40` to `count 12` in Threads and press **Run**. Save the updated Buddy file with the download button. Choose **Try the rocket** for [Ignition](examples/ignition.buddy). Its side boosters use two moving pivots attached to the ship. You can switch between the two scenes without losing edits during the session. The editor preserves the last valid scene on a syntax error.
+
+Medusa draws directly with WebGL 2. The [direct renderer](LANGUAGE.md#direct-webgl-2-renderer) supports joints, shells, strands and their motion. The browser test verifies the edited file and the GLB and HTML exports. A separate module test checks that the renderer bundles using only Buddy source. Run it with `node tests/living.test.js`.
+
+The full editor is in `offline/Buddy-Lang.html`. Open the scene menu, select **Medusa · living 3D**, then **Preview**. Use **Shapes** to add a joint, shell or strand bundle. See the [language guide](LANGUAGE.md#living-worlds) for a four-line example.
+
+The offline build recreates the output folder, so build the study afterward. Browser tests and MP4 capture use Chromium at `/usr/bin/chromium` or the path in `CHROMIUM`. Capture also requires FFmpeg with libx264. Use `--native` for the direct WebGL path or omit it to use the full editor renderer. Capture records at 1920 × 1080, 24 fps, without sound, for up to 600 seconds. Choose a new filename for each take.
+
 ## Pick a starting point
 
 | First line | What it does | Run it |
@@ -52,7 +73,7 @@ The full editor includes 3D editing and the model lab. The hosted playground als
 
 ![Buddy Lang editor showing the Wildwood starter](docs/playground.png)
 
-This is a prototype. The renderer and editor are JavaScript using Three.js. An optional Blood program turns visitor counts into the bundled dashboard. The optional neural network backend uses PyTorch through Python.
+This is a prototype. The editor uses JavaScript and Three.js. The [direct renderer](LANGUAGE.md#direct-webgl-2-renderer) uses JavaScript and WebGL 2 for a subset of world programs. An optional Blood program turns visitor counts into the bundled dashboard. The optional neural network backend uses PyTorch through Python.
 
 [Download the six-second sample video](docs/Bubble-Pop.mp4?raw=1) · [Language reference](LANGUAGE.md) · [Contributing](CONTRIBUTING.md)
 

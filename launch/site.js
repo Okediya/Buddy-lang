@@ -33,6 +33,7 @@ import { mountApp, escapeHTML } from '../src/web.js'
 import { connect } from './connect.js'
 import { mountRove } from './rove.js'
 import rove from '../examples/rove-01.buddy'
+import medusa from '../examples/medusa.buddy'
 import grove from '../examples/grove.buddy'
 import coral from '../examples/coral.buddy'
 import lilac from '../examples/lilac.buddy'
@@ -89,7 +90,7 @@ bush at -2.3 0 1
 mushroom at 2.3 0 1
 coin at 1.65 1.25 1 motion spin action collect`
 const starters = {
-  world: { hello, 'rove-01': rove, grove, game, coral, lilac, motion, dashboard },
+  world: { hello, 'rove-01': rove, medusa, grove, game, coral, lilac, motion, dashboard },
   app: { counter, gallery },
   model: { xor, line, iris },
   network: { digits, tokens },
@@ -275,7 +276,17 @@ async function scene(canvas, src, rev, main = false) {
     stage.controls.enablePan = false
     stage.controls.enableZoom = false
     if (!gl) canvas.style.background = stage.world.background
-    const animated = stage.nodes.some((n) => n.action || n.motion || n.track)
+    const animated = stage.nodes.some(
+      (n) =>
+        n.action ||
+        n.motion ||
+        n.track ||
+        n.orbit ||
+        n.particles ||
+        n.pulse ||
+        n.medium === 'water' ||
+        n.kind === 'strands',
+    )
     if (main) {
       stage.onEvent = ({ message, score, total, player }) => {
         if (message) hint(message)

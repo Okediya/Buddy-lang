@@ -1,3 +1,5 @@
+import { shell, strands } from './living.js'
+import { surface } from './surface.js'
 import * as T from 'three'
 import { block, extrude, group, lathe, letters, mesh, oval, shade, slab } from './geometry.js'
 const white = '#fff8e9',
@@ -274,13 +276,39 @@ function card(g, n) {
   }
 }
 export function build(g, n) {
-  const { kind, color: c, width: w, height: h, depth: d } = n
+  const { kind, width: w, height: h, depth: d } = n
+  const c = n.finish ? surface(n) : n.color
   switch (kind) {
     case 'text':
       return letters(g, n.label, c, 0, 0, 0, 1, d, n.font, Infinity, true)
     case 'panel':
     case 'box':
       return block(g, c, 0, 0, 0, w, h, d, 0.126)
+    case 'joint':
+      return
+    case 'shell':
+    case 'strands': {
+      const rig = kind === 'shell' ? shell(n) : strands(n)
+      const data = rig.geometry
+      const geo = new T.BufferGeometry()
+      geo.setIndex(new T.BufferAttribute(data.indices, 1))
+      geo.setAttribute('uv', new T.BufferAttribute(data.uv, 2))
+      geo.setAttribute('position', new T.BufferAttribute(data.positions, 3).setUsage(T.DynamicDrawUsage))
+      geo.setAttribute('normal', new T.BufferAttribute(data.normals, 3).setUsage(T.DynamicDrawUsage))
+      const m = mesh(g, geo, c)
+      if (n.opacity < 1) m.castShadow = false
+      g.deform = (t, world, matrix, reset) => {
+        const version = data.version
+        rig.update(t, world, matrix.elements, reset)
+        if (version === data.version) return
+        geo.attributes.position.needsUpdate = true
+        geo.attributes.normal.needsUpdate = true
+        geo.computeBoundingSphere()
+        if (geo.boundingBox) geo.computeBoundingBox()
+      }
+      g.impulse = rig.impulse
+      return m
+    }
     case 'cylinder':
       return lathe(g, c, 0, 0, 0, [
         [0, -0.5],

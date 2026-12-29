@@ -9,9 +9,10 @@ import { $, icon, btn, sep, esc, cap, properties, layers, axes, docs } from './u
 import game from '../examples/game.buddy?raw'
 import app from '../examples/dashboard.buddy?raw'
 import motion from '../examples/motion.buddy?raw'
+import medusa from '../examples/medusa.buddy?raw'
 import blank from '../examples/blank.buddy?raw'
 
-const starters = { game, app, motion, blank }
+const starters = { game, app, motion, blank, medusa }
 const get = (k) => {
   try {
     return localStorage.getItem('buddy-lang01-' + k) ?? localStorage.getItem('strata01-' + k)
@@ -196,11 +197,21 @@ function historyStep(from, to) {
 function update(i, node, renderFields = true) {
   // Retain unrelated lines, inline comments and whitespace on visual edits.
   const lines = lastValid.split('\n')
+  const original = nodes[i]
+  const rename = original.kind === 'joint' && node && node.label !== original.label
   let count = -1
-  const line = lines.findIndex((l) => l.trim() && !l.trim().startsWith('//') && ++count === i)
-  const comment = lines[line].match(/"(?:[^"\\]|\\.)*"|\/\/.*$/g)?.find((x) => x.startsWith('//'))
-  if (node) lines[line] = format([node]).trim() + (comment ? ' ' + comment : '')
-  else lines.splice(line, 1)
+  for (const [line, text] of lines.entries()) {
+    if (!text.trim() || text.trim().startsWith('//')) continue
+    const current = nodes[++count]
+    if (count !== i && (!rename || current.parent !== original.label)) continue
+    const replacement = count === i ? node : { ...current, parent: node.label }
+    if (!replacement) {
+      lines.splice(line, 1)
+      break
+    }
+    const comment = text.match(/"(?:[^"\\]|\\.)*"|\/\/.*$/g)?.find((x) => x.startsWith('//'))
+    lines[line] = format([replacement]).trim() + (comment ? ' ' + comment : '')
+  }
   return apply(lines.join('\n'), { id: node ? selected : 0, renderFields })
 }
 function add(kind, dup = false) {
@@ -218,6 +229,12 @@ function add(kind, dup = false) {
     if (['button', 'text', 'table', 'chart'].includes(kind)) n.label = cap(kind)
     if (['tree', 'flower', 'mushroom', 'fox', 'island', 'rock', 'bush'].includes(kind)) n.at[1] = 0
     if (kind === 'text') n.size = 0.87
+  }
+  if (n.kind === 'joint') {
+    let id = nodes.length
+    do {
+      n.label = 'Joint ' + id++
+    } while (nodes.some((o) => o.kind === 'joint' && o.label === n.label))
   }
   tool = 'select'
   const i = nodes.length
@@ -252,8 +269,8 @@ function propChange(input, final) {
     node[p][+axis] = v
   } else if (
     v === '' &&
-    (['group', 'target'].includes(p) ||
-      (p === 'label' && !['text', 'button', 'world'].includes(node.kind)))
+    (['group', 'target', 'parent'].includes(p) ||
+      (p === 'label' && !['text', 'button', 'world', 'joint'].includes(node.kind)))
   )
     delete node[p]
   else node[p] = v
@@ -349,7 +366,7 @@ async function exportFile(ext) {
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js')
     const scene = new T.Scene()
     for (const item of stage.items) {
-      if (!item.visible) continue
+      if (!item.visible || item.parent !== stage.scene) continue
       const copy = item.clone(),
         shades = []
       copy.name = item.userData.n.label || item.userData.n.kind
@@ -426,6 +443,7 @@ async function act(cmd, el) {
           btn('import', 'Open source', 'Open .buddy file') +
           btn('save-buddy', 'Save source', 'Save source', '', 'source') +
           '<hr>' +
+          btn('medusa', 'Open Medusa', 'Medusa · living 3D', '', 'shell') +
           btn('restore', 'Reset example', 'Reset example'),
       )
       break
@@ -471,13 +489,13 @@ async function act(cmd, el) {
       tools()
       break
     case 'shapes':
-      openTools(el, kinds.slice(1, 5))
+      openTools(el, [...kinds.slice(1, 5), 'joint', 'shell', 'strands'])
       break
     case 'components':
       openTools(el, ['panel', 'button', 'chart', 'table'])
       break
     case 'library':
-      openTools(el, kinds.slice(9))
+      openTools(el, kinds.slice(9, -3))
       break
     case 'reset':
       stage.reset()
@@ -611,12 +629,12 @@ canvas.addEventListener(
     const obj = stage.items[i - 1]
     const plane = new T.Plane().setFromNormalAndCoplanarPoint(
       stage.camera.getWorldDirection(new T.Vector3()),
-      obj.position,
+      obj.getWorldPosition(new T.Vector3()),
     )
     drag = {
       i,
       plane,
-      from: stage.ray(e).ray.intersectPlane(plane, new T.Vector3()),
+      from: obj.parent.worldToLocal(stage.ray(e).ray.intersectPlane(plane, new T.Vector3())),
       start: obj.position.clone(),
       x: e.clientX,
       y: e.clientY,
@@ -630,8 +648,9 @@ canvas.addEventListener('pointermove', (e) => {
   const point = stage.ray(e).ray.intersectPlane(drag.plane, new T.Vector3())
   if (!point) return
   const item = stage.items[drag.i - 1]
-  item.position.copy(point.sub(drag.from).add(drag.start))
+  item.position.copy(item.parent.worldToLocal(point).sub(drag.from).add(drag.start))
   drag.at = item.position.toArray().map((v) => +v.toFixed(2))
+  stage.deform(0, true)
   stage.select(drag.i)
 })
 function release() {

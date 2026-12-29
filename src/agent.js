@@ -1,5 +1,5 @@
 import { createApp, parseApp } from './app.js'
-import { parse, format, kinds, props, labels, enums, ranges, limits } from './language.js'
+import { parse, format, kinds, props, labels, enums, ranges, limits, integers } from './language.js'
 import { caps, activations, parseModel, formatModel, plan, modelRanges } from './model-language.js'
 import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
@@ -101,7 +101,7 @@ function sceneNode(kind) {
     properties[key] = Array.isArray(v)
       ? array(number(...ranges[key]), 3, 3)
       : typeof v === 'number'
-        ? number(...ranges[key])
+        ? (integers.has(key) ? int : number)(...ranges[key])
         : typeof v === 'boolean'
           ? { type: 'boolean' }
           : enums[key]

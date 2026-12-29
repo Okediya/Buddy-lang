@@ -43,6 +43,12 @@ try {
   }
   await page.click('.actions a')
   await page.screenshot({ path: 'test-output/pg.png' })
+  if (!live) {
+    await page.selectOption('#example', 'medusa')
+    await page.waitForSelector('#output canvas')
+    assert.equal(await page.inputValue('#code'), await readFile('examples/medusa.buddy', 'utf8'))
+    await page.screenshot({ path: 'test-output/site-medusa.png' })
+  }
   const rove = await readFile('examples/rove-01.buddy', 'utf8')
   await page.click('#open-rove')
   await page.waitForSelector('.rove-panel')

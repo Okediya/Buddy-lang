@@ -1,0 +1,30 @@
+world "Ignition" medium space background #03091b grid off shadows off frame 8.4 pitch -12 angle -25 orbit 18 focus -0.1 light 1.5 sun cool particles 0.92 current -5 -15 0 gravity 4 impulse 6
+// The flight path carries the entire vehicle. Each side engine tilts on its own pivot.
+joint "Ship" at 0 0.48 0 turn -4 0 -21 track "0,0,0,0,0,0,0,1|2,0.22,0.23,0,5,9,6,1|4,0,0,0,0,0,0,1" ease smooth repeat loop
+shell "Hull" parent "Ship" profile "-1.77,0|-1.76,0.4|-1.52,0.57|-0.92,0.59|0.88,0.59|1.28,0.56|1.67,0.49|2.16,0.32|2.51,0.09|2.55,0" color #ecf2ff roughness 0.25
+shell "Nose" parent "Ship" profile "1.67,0.50|1.9,0.435|2.16,0.33|2.51,0.095|2.565,0" color #ff4515 roughness 0.18
+shell "Band" parent "Ship" profile "0.42,0.60|0.45,0.605|0.64,0.605|0.67,0.60" color #202836 finish metal
+shell "Stripe" parent "Ship" profile "0.29,0.60|0.34,0.60" color #ff4409
+shell "Porthole" parent "Ship" at 0 1.11 0.56 turn 90 0 0 profile "-0.07,0.235|0,0.26|0.05,0.23|0.055,0.18" finish metal color #a6bcc8 roughness 0.16
+shell "Glass" parent "Ship" at 0 1.11 0.56 turn 90 0 0 profile "0,0.204|0.05,0.19|0.088,0" finish metal color #1442ae roughness 0.03
+shell "Skirt" parent "Ship" profile "-1.81,0.45|-1.54,0.57|-1,0.595|-0.98,0.595" color #677389 finish metal lobes 38 flute 0.05
+shell "Nozzle" parent "Ship" profile "-2.22,0.403|-2.2,0.413|-1.87,0.27|-1.81,0.28|-1.74,0.41" finish metal color #94a1b4
+shell "Core" parent "Ship" at 0 -2.22 0 profile "-1.12,0|-0.69,0.13|-0.47,0.23|0,0.33" finish light color #87ddff glow 3 pulse 0.20 rate 5
+shell "Halo" parent "Ship" at 0 -2.2 0 profile "-1.5,0|-0.55,0.35|-0.12,0.42|0,0.38" finish light color #267dff opacity 0.28 pulse 0.12 rate 4
+strands "Sparks" parent "Ship" at 0 -2.21 0 count 22 radius 0.32 length 1.51 variation 0.74 drag 8 thickness 0.012 flutter 6 color #bdeeff finish light glow 2
+
+joint "Port" parent "Ship" at -0.825 -0.58 0 track "0,0,0,0,0,0,0,1|1.4,0,0,0,0,0,-4,1" repeat pingpong ease smooth
+shell parent "Port" profile "-1.36,0|-1.32,0.19|-1.14,0.28|0.86,0.28|1.23,0.2|1.52,0" color #eeeef3 roughness 0.24
+shell parent "Port" profile "0.85,0.29|1.23,0.21|1.525,0" color #202638 finish metal
+shell parent "Port" profile "0.64,0.307|0.774,0.298" color #fc4d0b
+shell parent "Port" profile "-1.5,0.226|-1.39,0.19|-1.36,0.18|-1.13,0.29|-1.09,0.29" finish metal color #546381
+shell parent "Port" at 0 -1.49 0 profile "-1.06,0|-0.47,0.146|0,0.193" finish light color #489eff glow 2 pulse 0.22 rate 5 phase -30
+shell parent "Port" at 0 -1.48 0 profile "-1.32,0|-0.43,0.228|0,0.2" finish light color #226aff opacity 0.26 pulse 0.11 rate 6
+
+joint "Starboard" parent "Ship" at 0.825 -0.58 0 track "0,0,0,0,0,0,0,1|1.4,0,0,0,0,0,4,1" repeat pingpong ease smooth
+shell parent "Starboard" profile "-1.36,0|-1.32,0.19|-1.14,0.28|0.86,0.28|1.23,0.2|1.52,0" color #eeeef3 roughness 0.24
+shell parent "Starboard" profile "0.85,0.29|1.23,0.21|1.525,0" color #202638 finish metal
+shell parent "Starboard" profile "0.64,0.307|0.774,0.298" color #fc4d0b
+shell parent "Starboard" profile "-1.5,0.226|-1.39,0.19|-1.36,0.18|-1.13,0.29|-1.09,0.29" finish metal color #546381
+shell parent "Starboard" at 0 -1.49 0 profile "-1.06,0|-0.47,0.146|0,0.193" finish light color #489eff glow 2 pulse 0.22 rate 5 phase 30
+shell parent "Starboard" at 0 -1.48 0 profile "-1.32,0|-0.43,0.228|0,0.2" finish light color #226aff opacity 0.26 pulse 0.11 rate 6

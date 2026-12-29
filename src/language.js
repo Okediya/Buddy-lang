@@ -21,11 +21,24 @@ export const kinds = [
   'flower',
   'mushroom',
   'bush',
+  'joint',
+  'shell',
+  'strands',
 ]
+const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0 }
+const solid = { ...surface, roughness: 0.68 }
+const rhythm = { pulse: 0, rate: 0.5, phase: 0 }
+export const integers = new Set(['count', 'lobes'])
 export const defaults = {
   world: {
     background: '#e6ebf6',
     grid: true,
+    medium: 'air',
+    current: [0, 0, 0],
+    gravity: 9.81,
+    particles: 0,
+    impulse: 0,
+    orbit: 0,
     shadows: true,
     light: 1.2,
     sun: 'studio',
@@ -38,10 +51,10 @@ export const defaults = {
     aspect: 1.2,
   },
   text: { color: '#8665ff', depth: 0.26, font: 'round' },
-  box: { color: '#9174ff', width: 1, height: 1, depth: 1 },
-  sphere: { color: '#ff875e' },
-  ring: { color: '#ffb144' },
-  cylinder: { color: '#53c4a4' },
+  box: { ...solid, color: '#9174ff', width: 1, height: 1, depth: 1 },
+  sphere: { ...solid, color: '#ff875e' },
+  ring: { ...solid, color: '#ffb144' },
+  cylinder: { ...solid, color: '#53c4a4' },
   panel: { color: '#ffffff', width: 4, height: 2.5, depth: 0.2 },
   table: { color: '#ffffff', rows: 'Name,Score|Alex,42|Mia,38|Sam,25', width: 5 },
   chart: { color: '#775aff', values: '30,70,40,55,80,60', width: 5 },
@@ -56,6 +69,30 @@ export const defaults = {
   flower: { color: '#fffef7' },
   mushroom: { color: '#f84834' },
   bush: { color: '#51b942' },
+  joint: {},
+  shell: {
+    ...surface,
+    ...rhythm,
+    color: '#62cfff',
+    profile: '0,0.85|0.45,0.69|0.68,0.43|0.8,0',
+    lobes: 8,
+    flute: 0,
+    twist: 0,
+  },
+  strands: {
+    ...surface,
+    ...rhythm,
+    color: '#95d7ff',
+    count: 8,
+    radius: 0.75,
+    length: 2,
+    thickness: 0.026,
+    drag: 2,
+    variation: 0,
+    frill: 0,
+    flutter: 0,
+    taper: 0.76,
+  },
 }
 export const motions = ['none', 'float', 'spin', 'bounce', 'pulse', 'sway']
 export const actions = ['none', 'count', 'collect', 'toggle', 'player']
@@ -71,8 +108,11 @@ export const shared = {
   hidden: false,
   group: '',
   target: '',
+  parent: '',
 }
 export const enums = {
+  medium: ['air', 'water', 'space'],
+  finish: ['standard', 'metal', 'pearl', 'membrane', 'light'],
   motion: motions,
   ease: ['linear', 'smooth', 'step'],
   repeat: ['once', 'loop', 'pingpong'],
@@ -82,6 +122,29 @@ export const enums = {
   sun: ['studio', 'sunset', 'cool'],
 }
 export const ranges = {
+  current: [-20, 20],
+  orbit: [-360, 360],
+  impulse: [0, 15],
+  gravity: [-40, 40],
+  particles: [0, 1],
+  opacity: [0, 1],
+  roughness: [0, 1],
+  glow: [0, 4],
+  pulse: [0, 0.8],
+  rate: [0, 8],
+  phase: [-360, 360],
+  lobes: [1, 40],
+  flute: [0, 0.7],
+  twist: [-720, 720],
+  count: [1, 64],
+  radius: [0, 15],
+  length: [0.1, 24],
+  thickness: [0.002, 2],
+  drag: [0, 20],
+  variation: [0, 0.8],
+  frill: [0, 1],
+  flutter: [0, 20],
+  taper: [0, 1],
   at: [-100, 100],
   turn: [-360, 360],
   size: [0.05, 20],
@@ -99,7 +162,7 @@ export const ranges = {
 export function props(node) {
   return { ...(node.kind === 'world' ? {} : shared), ...defaults[node.kind], ...node }
 }
-export const labels = ['text', 'world', 'button']
+export const labels = ['text', 'world', 'button', 'joint']
 export const limits = {
   objects: 180,
   track: 1200,
@@ -107,6 +170,8 @@ export const limits = {
   label: 80,
   group: 36,
   target: 36,
+  profile: 320,
+  parent: 80,
   rows: 320,
   values: 320,
 }
@@ -118,6 +183,9 @@ const schemas = Object.fromEntries(
 )
 export function parse(source, diagnostics) {
   const scene = []
+  const joints = new Map()
+  let shells = 0,
+    chains = 0
   let letters = 0,
     player = false
   lines(
@@ -155,7 +223,8 @@ export function parse(source, diagnostics) {
         const valueAt = here()
         if (Array.isArray(schema[key]))
           node[key] = Array.from({ length: 3 }, () => number(key, ...ranges[key]))
-        else if (typeof schema[key] === 'number') node[key] = number(key, ...ranges[key])
+        else if (typeof schema[key] === 'number')
+          node[key] = number(key, ...ranges[key], integers.has(key))
         else if (typeof schema[key] === 'boolean') node[key] = choice(key, ['on', 'off']) === 'on'
         else if (key === 'color' || key === 'background') {
           if (!/^#[a-fA-F0-9]{6}$/.test(peek()))
@@ -170,6 +239,27 @@ export function parse(source, diagnostics) {
               undefined,
               valueAt,
             )
+          if (key === 'profile') {
+            const pairs = node.profile.split('|').map((p) => p.split(','))
+            if (
+              pairs.length < 2 ||
+              pairs.length > 20 ||
+              pairs.some(
+                (row, i) =>
+                  row.length !== 2 ||
+                  row.some((v) => !v.trim() || !Number.isFinite(+v) || Math.abs(+v) > 20) ||
+                  +row[1] < 0 ||
+                  (i > 0 && +row[0] <= +pairs[i - 1][0]),
+              ) ||
+              !pairs.some((row) => +row[1] > 0)
+            )
+              fail(
+                'E_PROFILE',
+                'Use 2–20 increasing height,radius pairs within ±20 with nonnegative radii and some width',
+                undefined,
+                valueAt,
+              )
+          }
           if (key === 'values') {
             const values = node[key].split(',')
             if (values.length > 20 || values.some((v) => !v.trim() || !Number.isFinite(+v) || +v < 0))
@@ -190,10 +280,30 @@ export function parse(source, diagnostics) {
       }
       if (node.track && (node.action === 'player' || (node.motion && node.motion !== 'none')))
         fail('E_TRACK', 'Choose one of track, motion or player control', undefined, start)
+      if (node.parent && !joints.has(node.parent))
+        fail('E_PARENT', 'Declare the parent joint before its children', undefined, start)
+      if (kind === 'joint' && joints.has(node.label))
+        fail('E_JOINT', 'Joint names must be unique', undefined, start)
+      if (kind === 'joint' && (joints.get(node.parent) ?? 0) >= 8)
+        fail('E_LIMIT', 'Use at most eight nested joints', undefined, start)
+      if ((node.parent || kind === 'joint') && ['player', 'collect'].includes(node.action))
+        fail(
+          'E_ACTION',
+          'Keep players and collectibles at the world root, outside joint hierarchies',
+          undefined,
+          start,
+        )
+      if (kind === 'shell' && shells >= 24)
+        fail('E_LIMIT', 'Use up to 24 shells per world', undefined, start)
+      if (kind === 'strands' && chains + (node.count ?? defaults.strands.count) > 192)
+        fail('E_LIMIT', 'Use up to 192 individual strands per world', undefined, start)
       if (letters + length > limits.letters)
         fail('E_LIMIT', 'Scene text exceeds 1800 characters', undefined, start)
       letters += length
       if (node.action === 'player') player = true
+      if (kind === 'joint') joints.set(node.label, 1 + (joints.get(node.parent) ?? 0))
+      if (kind === 'shell') shells++
+      if (kind === 'strands') chains += node.count ?? defaults.strands.count
       scene.push(node)
     },
     diagnostics,
@@ -218,7 +328,7 @@ export function format(nodes) {
                   ? v
                     ? 'on'
                     : 'off'
-                  : ['rows', 'values', 'target', 'group', 'track'].includes(k)
+                  : ['rows', 'values', 'target', 'group', 'track', 'profile', 'parent'].includes(k)
                     ? JSON.stringify(v)
                     : v
               return k + ' ' + out

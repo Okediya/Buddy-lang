@@ -64,7 +64,7 @@ import {
   Ellipsis,
   CircleHelp,
 } from 'lucide'
-import { kinds, props, motions, actions } from './language.js'
+import { kinds, props, motions, actions, enums, ranges, integers } from './language.js'
 const icons = {
   select: MousePointer2,
   code: CodeXml,
@@ -102,6 +102,9 @@ const icons = {
   eye: Eye,
   hidden: EyeOff,
   sphere: Circle,
+  shell: Orbit,
+  joint: Move3d,
+  strands: Trees,
   cylinder: Cylinder,
   panel: PanelTop,
   button: RectangleHorizontal,
@@ -244,12 +247,12 @@ const vector = (p, n) =>
         '">' +
         'XYZ'[i] +
         '</b><input aria-label="' +
-        (p === 'at' ? 'Position ' : 'Rotation ') +
+        (p === 'at' ? 'Position ' : p === 'current' ? 'Current ' : 'Rotation ') +
         'XYZ'[i] +
         '" data-prop="' +
         p +
         '" type="number" step="' +
-        (p === 'at' ? 0.1 : 1) +
+        (p === 'turn' ? 1 : 0.1) +
         '" data-axis="' +
         i +
         '" value="' +
@@ -275,7 +278,14 @@ export function properties(node) {
       section(
         'world',
         'Environment',
-        color('background', 'Background', n) + check('grid', 'Show grid', n),
+        color('background', 'Background', n) +
+          check('grid', 'Show grid', n) +
+          dropdown('medium', 'Medium', n, enums.medium, 'world') +
+          range('particles', 'Particles', n, 0, 1, 0.01) +
+          'Current' +
+          vector('current', n) +
+          range('gravity', 'Gravity', n, -40, 40, 0.01) +
+          range('impulse', 'Touch force', n, 0, 15, 0.1),
       ) +
       section(
         'lighting',
@@ -297,6 +307,7 @@ export function properties(node) {
           (n.view === 'ortho'
             ? range('frame', 'Frame height', n, 2, 60, 0.1)
             : range('fov', 'Field of view', n, 10, 90, 1, '°')) +
+          range('orbit', 'Orbit °/s', n, -360, 360) +
           btn('reset', 'Reset camera', 'Reset camera', 'outline full', 'restore'),
       )
     )
@@ -306,7 +317,7 @@ export function properties(node) {
       '<input type="text" data-prop="' +
         p +
         '" maxlength="' +
-        (p === 'label' ? 80 : 320) +
+        (['label', 'parent'].includes(p) ? 80 : 320) +
         '" value="' +
         esc(n[p] || '') +
         '">',
@@ -315,7 +326,39 @@ export function properties(node) {
   if (n.font) content += dropdown('font', 'Typeface', n, ['round', 'sans'], 'text')
   if (n.rows) content += text('rows', 'Rows (|) and columns (,)')
   if (n.values) content += text('values', 'Values separated by commas')
-  content += color('color', 'Color', n)
+  if (n.color) content += color('color', 'Color', n)
+  content += text('parent', 'Parent joint')
+  if (n.profile) content += text('profile', 'Profile (height,radius | …)')
+  if (n.finish) content += dropdown('finish', 'Finish', n, enums.finish, 'lighting')
+  for (const p of [
+    'opacity',
+    'roughness',
+    'glow',
+    'pulse',
+    'rate',
+    'phase',
+    'lobes',
+    'flute',
+    'twist',
+    'count',
+    'radius',
+    'length',
+    'thickness',
+    'drag',
+    'variation',
+    'frill',
+    'flutter',
+    'taper',
+  ]) {
+    if (n[p] != null)
+      content += range(
+        p,
+        cap(p),
+        n,
+        ...ranges[p],
+        integers.has(p) || p === 'phase' || p === 'twist' ? 1 : p === 'thickness' ? 0.001 : 0.01,
+      )
+  }
   for (const k of ['width', 'height', 'depth'])
     if (n[k] != null)
       content += range(
@@ -409,7 +452,7 @@ export const docs = () =>
   btn('dismiss', 'Close guide', '', '', 'close') +
   `
 <h2>Design with Buddy Lang</h2>
-<p>Start with a game, dashboard, motion scene or a blank world. Edits save in this browser. Export a .buddy file to keep your own copy. You can also open older .strata files.</p>
+<p>Start with a game, dashboard, motion scene or a blank world. Choose Medusa from the scene menu to edit a pulsing jellyfish with simulated tentacles. Edits save in this browser. Export a .buddy file to keep your own copy. You can also open older .strata files.</p>
 <h3>Move around</h3><p>Drag the background to orbit, scroll or pinch to zoom, and use the hand to pan. Click an object to inspect it. Drag to move it, or edit X, Y and Z precisely. The axes reset the camera. Use Layers to find hidden objects.</p>
 <h3>Write a scene</h3>
 <p>Open Code. Each line describes one object. The first line names the world. Copy this example to try it.</p>

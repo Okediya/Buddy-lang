@@ -11,6 +11,8 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
 
+For a procedural animated scene, start with [Medusa](examples/medusa.buddy) and the [living worlds reference](LANGUAGE.md#living-worlds). Use the checkout CLI for this development syntax. When targeting the direct WebGL 2 player, use `grid off shadows off` with `joint`, `shell` and `strands` only. Declare each named joint before referencing it. The full editor supports other objects and game actions.
+
 ## Generate, validate, repair
 
 1. Read the relevant reference or request `node bin/buddy.js schema model`. Each schema describes an array of nodes in JSON Schema Draft 2020-12. Each node has a literal `kind`. App bodies use one `statement` node per physical line. Prefer source text for scripts.

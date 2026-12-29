@@ -58,7 +58,12 @@ export class CanvasRenderer {
       this.cache.set(obj, cached)
     }
     const { coords, projected: v } = cached
-    if (!cached.matrix.equals(obj.matrixWorld) || this.sunPower !== cached.power) {
+    if (
+      position.version !== cached.version ||
+      !cached.matrix.equals(obj.matrixWorld) ||
+      this.sunPower !== cached.power
+    ) {
+      cached.version = position.version
       cached.power = this.sunPower
       cached.matrix.copy(obj.matrixWorld)
       this.normalMatrix.getNormalMatrix(obj.matrixWorld)

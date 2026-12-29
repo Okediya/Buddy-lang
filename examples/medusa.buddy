@@ -1,0 +1,16 @@
+world "Medusa" medium water background #011120 frame 6.95 focus 0.13 pitch 7 angle 19 orbit 30 fov 32 grid off sun cool light 0.63 shadows off gravity 3.5 current 1.4 0 -0.35 particles 0.78 impulse 5.8
+
+// Change the track to steer the whole animal. The trailing parts keep their momentum.
+joint "Swimmer" at -0.28 1.5 0 turn 0 0 13 track "0,0,0,0,0,0,0,1|1.2,-0.19,0.43,0.06,3,14,-5,1|2.5,0,0,0,0,0,0,1" repeat loop ease smooth
+
+// Height and radius pairs rotate around the local Y axis.
+shell "Mantle" parent "Swimmer" profile "0,1.19|0.12,1.28|0.29,1.27|0.54,1.12|0.78,0.87|0.92,0.56|1,0" lobes 20 flute 0.067 pulse 0.32 rate 0.4 color #51a5ff finish membrane opacity 0.47 roughness 0.21 glow 0.14
+shell "Rim" parent "Swimmer" profile "-0.09,1.21|-0.055,1.24|0,1.21|0.05,1.23" lobes 40 flute 0.071 color #7cddff finish membrane opacity 0.82 pulse 0.32 rate 0.4 glow 0.62
+shell "Canopy" parent "Swimmer" profile "0.05,1.14|0.28,1.13|0.47,0.98|0.72,0.71|0.88,0" lobes 8 flute 0.09 pulse 0.32 rate 0.4 color #503ec6 finish membrane opacity 0.34 glow 0.21
+shell "Stomach" parent "Swimmer" profile "-0.32,0.27|0,0.5|0.3,0.64|0.56,0.45|0.62,0" lobes 4 flute 0.32 pulse 0.31 rate 0.4 color #fe8154 finish membrane opacity 0.84 glow 0.55
+shell "Gills" parent "Swimmer" profile "-0.43,0.19|-0.22,0.48|0.14,0.72|0.34,0.51" lobes 16 flute 0.26 twist 20 color #ffceb1 finish membrane opacity 0.55 pulse 0.22 rate 0.4
+// Four frilled arms, a fringe and two rings of fine stinging filaments.
+strands "Arms" parent "Swimmer" count 4 at 0 -0.15 0 radius 0.32 length 3.35 variation 0.34 thickness 0.192 taper 0.86 frill 1 flutter 1.65 drag 3 pulse 0.2 rate 0.4 color #ffa385 finish membrane opacity 0.73
+strands "Inner silk" parent "Swimmer" count 12 radius 0.72 length 4.32 variation 0.55 thickness 0.024 frill 0.58 flutter 2.7 drag 3.9 pulse 0.31 rate 0.4 color #e1baff finish pearl opacity 0.68
+strands "Threads" parent "Swimmer" count 40 radius 1.19 length 4.15 variation 0.69 thickness 0.009 taper 0.74 flutter 2.2 drag 3.5 pulse 0.32 rate 0.4 color #86dfff finish light opacity 0.61
+strands "Fringe" parent "Swimmer" count 60 radius 1.19 length 0.46 variation 0.79 thickness 0.012 flutter 1.2 drag 3 pulse 0.32 rate 0.4 color #4abaff finish pearl

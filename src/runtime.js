@@ -1,6 +1,7 @@
 import { frames, sampleTrack } from './timeline.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { backdrop, particles } from './surface.js'
 import { build } from './models.js'
 import { ready, group } from './geometry.js'
 import { parse, props } from './language.js'
@@ -52,16 +53,11 @@ export class Stage {
     this.sky = new T.Mesh(
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
-        uniforms: { tint: { value: new T.Color() } },
+        uniforms: { tint: { value: new T.Color() }, mode: { value: 0 }, clock: { value: 0 } },
         depthTest: false,
         depthWrite: false,
         vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
-        fragmentShader: `uniform vec3 tint;varying vec2 v;
-      void main(){
-        float fade=1.-smoothstep(.02,.75,length((v-vec2(.49,.53))*vec2(.86,1.)));
-        gl_FragColor=vec4(mix(tint,vec3(1.),fade*.34)*(.975+.03*v.y),1.);
-        #include <colorspace_fragment>
-      }`,
+        fragmentShader: backdrop,
       }),
     )
     this.sky.frustumCulled = false
@@ -178,6 +174,11 @@ export class Stage {
     const old = this.world
     const w = (this.world = props(nodes[0]))
     this.sky.material.uniforms.tint.value.set(w.background)
+    this.sky.material.uniforms.mode.value = { air: 0, water: 1, space: 2 }[w.medium]
+    this.sky.material.uniforms.clock.value = 0
+    if (this.dust) dispose(this.dust)
+    this.dust = w.particles ? particles(w) : null
+    if (this.dust) this.scene.add(this.dust)
     this.grid.visible = w.grid
     this.grid.position.y = Math.min(-2, w.focus - w.frame * 0.4)
     this.sun.color.set({ studio: '#fff6e6', sunset: '#ffb073', cool: '#bbdcff' }[w.sun])
@@ -187,6 +188,9 @@ export class Stage {
     this.rim.intensity = w.light * 1.22
     this.sun.castShadow = w.shadows
     const previous = this.items
+    // Detach first so a parent rebuild cannot dispose a surviving child's mesh.
+    for (const item of previous) if (item.parent !== this.scene) item.removeFromParent()
+    const joints = new Map()
     this.items = nodes.slice(1).map((node, i) => {
       const n = props(node)
       const { at, turn, size, action, motion, hidden, track, ease, repeat, ...shape } = n
@@ -197,6 +201,9 @@ export class Stage {
         g = group(this.scene)
         build(g, n)
       }
+      const parent = n.parent ? joints.get(n.parent) : this.scene
+      if (g.parent !== parent) parent.add(g)
+      if (n.kind === 'joint') joints.set(n.label, g)
       g.userData = { n, signature, id: i + 1 }
       if (track) {
         g.userData.keys = frames(track)
@@ -213,6 +220,7 @@ export class Stage {
     })
     previous.slice(this.items.length).forEach(dispose)
     this.nodes = nodes
+    this.deform(0, true)
     if (
       reset ||
       !old ||
@@ -244,6 +252,7 @@ export class Stage {
       item.traverse((o) => {
         if (o.isMesh && !o.userData.shade) bounds.expandByObject(o)
       })
+      if (bounds.isEmpty()) return this.draw()
       this.selection = new T.Box3Helper(bounds.expandByScalar(0.045), 0x7451ff)
       this.selection.material.depthTest = false
       this.selection.renderOrder = 10
@@ -261,18 +270,34 @@ export class Stage {
     return ray
   }
   pick(e) {
-    const hit = this.ray(e).intersectObjects(
-      this.items.filter((x) => x.visible),
-      true,
-    )[0]
-    if (!hit) return 0
-    let m = hit.object
-    while (m.parent !== this.scene) m = m.parent
-    return m.userData.id
+    const objects = this.items.filter((o) => o.parent === this.scene && o.visible)
+    for (const hit of this.ray(e).intersectObjects(objects, true)) {
+      let item,
+        visible = true
+      for (let m = hit.object; m !== this.scene; m = m.parent) {
+        if (!m.visible) visible = false
+        if (!item && m.userData.n) item = m
+      }
+      if (visible && item) return item.userData.id
+    }
+    return 0
+  }
+  deform(t, reset = false) {
+    this.sky.material.uniforms.clock.value = t
+    if (this.dust) {
+      this.dust.material.uniforms.clock.value = t
+      this.dust.material.uniforms.flow.value.fromArray(this.world.current)
+    }
+    for (const o of this.items) {
+      if (!o.deform) continue
+      o.updateWorldMatrix(true, false)
+      o.deform(t, this.world, o.matrixWorld, reset)
+    }
   }
   play(manual = false) {
     if (this.playing) return
     this.select(0)
+    this.orbitTime = 0
     this.playing = true
     this.player = this.items.find((o) => o.visible && o.userData.n.action === 'player')
     this.island = this.items.find((o) => o.visible && o.userData.n.kind === 'island')
@@ -305,9 +330,29 @@ export class Stage {
     this.points++
     this.report()
   }
+  disturb(point, strength = this.world.impulse) {
+    for (const item of this.items) if (item.visible) item.impulse?.(point, strength)
+  }
+  setWireframe(value) {
+    for (const item of this.items) {
+      if (item.parent !== this.scene) continue
+      item.traverse((o) => {
+        if (o.isMesh && !o.userData.shade) for (const m of [o.material].flat()) m.wireframe = !!value
+      })
+    }
+    this.draw()
+  }
   activate(e) {
     const o = this.items[this.pick(e) - 1]
     const n = o?.userData.n
+    if (this.world.impulse && !this.player && (!n || n.action === 'none')) {
+      const plane = new T.Plane().setFromNormalAndCoplanarPoint(
+        this.camera.getWorldDirection(new T.Vector3()),
+        this.controls.target,
+      )
+      const point = this.ray(e).ray.intersectPlane(plane, new T.Vector3())
+      if (point) this.disturb(point)
+    }
     if (n?.action === 'collect' && !this.player) return this.collect(o)
     if (['count', 'toggle'].includes(n?.action)) {
       const state = o.userData
@@ -331,6 +376,12 @@ export class Stage {
     }
   }
   tick(t, dt) {
+    if (this.world.orbit) {
+      const delta = (t - (this.orbitTime ?? 0)) * this.world.orbit * rad
+      this.camera.position.sub(this.controls.target).applyAxisAngle(up, delta).add(this.controls.target)
+      this.controls.update()
+      this.orbitTime = t
+    }
     const player = this.player
     if (player) {
       const p = player.position
@@ -389,12 +440,13 @@ export class Stage {
       )
         this.collect(o)
     }
+    this.deform(t)
   }
   stop() {
     cancelAnimationFrame(this.raf)
     this.playing = false
     this.keys.clear()
-    this.load(this.nodes, false)
+    this.load(this.nodes, !!this.world.orbit)
     this.resize()
   }
   destroy() {

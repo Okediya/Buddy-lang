@@ -17,6 +17,17 @@ The preview is for experiments and small projects. Priorities can change with fe
 | Acceleration | PyTorch can select CUDA or MPS. The development checks ran on CPU. | Verify actual GPU runs and report hardware, warm-up, memory and speed. Native Buddy GPU kernels remain exploratory. |
 | AI and automation | MCP tools, optional local pairing, provider drafts, manual review and one-time source sharing | Test more clients, interrupted sessions and provider compatibility. Maintain explicit control of code execution. |
 
+## Living worlds in development
+
+The [Medusa study](examples/medusa.buddy) tests a first set of reusable features on both the full editor and a [direct WebGL 2 renderer](LANGUAGE.md#direct-webgl-2-renderer). Buddy source defines a joint hierarchy, five deforming surfaces, four bundles of simulated strands, materials, lighting and camera movement. Changing the code changes the generated geometry. The study uses no imported images or models.
+
+The next milestones toward independent photorealistic rendering each need a reproducible scene.
+
+1. Model a hard-surface vehicle from curves, lofts and bevels. Rotate the camera through a full turn and inspect its topology.
+2. Render the same materials under changing light. Measure reflection, transmission and shadow behavior against reference scenes.
+3. Add colliders, skeletons and weighted skinning. Verify joint limits, foot contact and deformation under motion.
+4. Extend the direct renderer to more object types and shadow maps. Compare frames, timing and memory with the full editor on multiple GPUs. Publish a compatibility table for both rendering paths.
+
 ## Before 1.0
 
 - Define syntax and artifact compatibility, with migration tests for saved projects.

@@ -13,6 +13,7 @@
     "./ml": "./src/ml.js",
     "./app": "./src/app.js",
     "./language": "./src/language.js",
+    "./native": "./src/native.js",
     "./web": "./src/web.js",
     "./network": "./src/network.js"
   },
@@ -38,6 +39,9 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "offline": "vite build --mode offline && node scripts/offline.js",
+    "study": "node scripts/study.mjs",
+    "capture": "node scripts/capture.mjs",
+    "test:living": "node tests/living.mjs",
     "test:editor": "node tests/editor.mjs",
     "test:game": "node tests/game.mjs",
     "test:compatibility": "node tests/compatibility.mjs",
