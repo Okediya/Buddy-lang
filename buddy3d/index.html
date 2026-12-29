@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#f7f8fb" />
     <meta
       name="description"
-      content="Create a 3D photo on your device. Drag or tilt your phone to explore depth, then save the original and the 3D view in one Buddy3D file."
+      content="Make a 360° model on your device. Export editable Buddy Lang geometry or an animated GLB file."
     />
     <link rel="canonical" href="https://getbuddyai.app/buddy3d/" />
     <meta property="og:title" content="Explore a 3D picture with Buddy3D" />
@@ -34,8 +34,8 @@
     </header>
     <main>
       <div class="intro">
-        <h1>Turn photos into <em>3D</em></h1>
-        <p>Choose a photo, then drag or tilt to explore it.</p>
+        <h1>Turn photos into <em>3D assets</em></h1>
+        <p>Build a 360° model in Buddy Lang. Hidden sides are estimated from your photo.</p>
       </div>
       <section class="workspace" aria-label="3D photo studio">
         <div id="viewer">
@@ -52,6 +52,9 @@
             </div>
             <span class="tag" id="worldTag" hidden><i data-icon="Box"></i>360° scene</span>
             <div class="spacer"></div>
+            <button id="wire" hidden title="Show wireframe" aria-pressed="false" aria-label="Wireframe">
+              <i data-icon="Grid3X3"></i>
+            </button>
             <button id="reset" aria-label="Reset view" title="Reset view">
               <i data-icon="RotateCcw"></i>
             </button>
@@ -78,8 +81,19 @@
             <span><strong>Choose a photo</strong><span class="droptext"> or drop it here</span></span>
             <small>JPG, PNG or WebP <b>·</b> Up to 16 MB</small>
           </button>
-          <button id="open"><i data-icon="FolderOpen"></i> Open a .buddy3d file</button>
+          <button id="open"><i data-icon="FolderOpen"></i> Open .buddy3d or .buddy</button>
           <div class="line"></div>
+          <div id="solidMode" hidden role="group" aria-label="Output type">
+            <button id="solid" aria-pressed="false">360° asset</button>
+            <button id="flat" aria-pressed="false">Depth photo</button>
+          </div>
+          <div id="rearTools" hidden>
+            <input type="file" hidden id="rearFile" accept="image/png,image/jpeg,image/webp" />
+            <button id="rear" title="Choose the same subject from behind at a similar angle">
+              Add rear photo
+            </button>
+            <button id="whole">Use full frame</button>
+          </div>
           <div class="setting">
             <label for="depth" id="strength"
               ><i data-icon="Layers"></i><span>Depth strength</span
@@ -101,12 +115,21 @@
               <i data-icon="Share"></i>
             </button>
           </div>
+          <button id="glb" hidden><i data-icon="Box"></i>Export animated GLB</button>
           <p class="secure"><i data-icon="LockKeyhole"></i>Your photos stay on this device</p>
         </aside>
         <div id="message" hidden role="alert"></div>
         <div class="under">
+          <div id="assetTools" hidden><span id="stats"></span><span id="method"></span></div>
           <div class="samples" aria-label="Examples">
             <strong>Try an example</strong>
+            <button
+              data-id="apple"
+              aria-label="Red apple, estimated 360 degree asset"
+              title="Red apple · reconstructed"
+            >
+              <img src="apple.webp" alt="" />
+            </button>
             <button data-id="lake" aria-label="Moraine Lake" title="Moraine Lake">
               <img src="lake.webp" alt="" />
             </button>
@@ -139,24 +162,27 @@
       <h3>1. Choose a picture</h3>
       <p>
         Use a still JPG, PNG or WebP up to 16 MB and 50 megapixels. The first conversion downloads about
-        38 MB of tools. Your browser estimates depth locally. Your photo never leaves this device unless
-        you share it.
+        43 MB of tools for 360° assets. Use a single subject against a plain background or a transparent
+        PNG. Your browser estimates depth locally. Your photo never leaves this device unless you share
+        it.
       </p>
       <h3>2. Look around</h3>
       <p>
-        Drag, choose Auto, or tap Tilt on a phone and allow motion access. Reset centers the view. A
-        photo reveals a little depth as you move. Hidden surfaces are unknown, so edges may stretch. The
-        ROVE GT example is a full Buddy Lang scene you can spin 360°.
+        Drag, choose Auto, or tap Tilt on a phone and allow motion access. Reset centers the view. A 360°
+        asset has a colored mesh. One photo leaves the sides and back uncertain. Add a rear photo at a
+        similar height to fit its details to the front outline. Use full frame if subject detection
+        misses part of the image. Depth photo keeps the original with a limited range of movement.
       </p>
       <h3>3. Save and reopen</h3>
       <p>
         Download the .buddy3d file to Files or Downloads. On any supported phone, visit
-        <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open a .buddy3d file</strong> and select
+        <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open .buddy3d or .buddy</strong> and select
         it. A saved picture already includes depth. Standard photo galleries need a compatible viewer.
       </p>
       <p>
-        The file keeps the original image, including any location metadata. Remove sensitive metadata
-        before conversion if you plan to share it.
+        Save .buddy code to edit a scene, or export GLB for a mesh with an eight-second rotation. A 360°
+        asset contains geometry and vertex colors. Depth photo files include the original and any
+        location metadata. Share with care.
       </p>
     </dialog>
     <dialog id="saved" aria-labelledby="saved-title">
@@ -169,7 +195,7 @@
         needed.
       </p>
       <p>
-        Visit <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open a .buddy3d file</strong> and
+        Visit <strong>getbuddyai.app/buddy3d/</strong>, tap <strong>Open .buddy3d or .buddy</strong> and
         select your download. Use Drag or Tilt to explore it.
       </p>
       <p id="privacy">

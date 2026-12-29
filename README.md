@@ -6,7 +6,7 @@ Buddy Lang is an open-source language for 2D paintings, 3D scenes, interactive w
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
-[Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a downloadable depth picture in your browser. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world from this checkout.
+[Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a 360° colored mesh in your browser. Download the Buddy code, an animated GLB or a depth picture. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world from this checkout.
 
 ## Get started
 

@@ -15,6 +15,8 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 
 For a painting, try [A window](examples/paintings/light.buddy) first. Use the local CLI for large paintings such as Mona Lisa. MCP and the playground still cap source at 65,536 characters.
 
+For a reusable prop, generate a `sculpt` with [Buddy3D](BUDDY3D.md) and use the native player for movies. Large sculpt bands are supported by the checkout and Buddy3D viewer.
+
 For a procedural animated scene, start with [Medusa](examples/medusa.buddy) and the [living worlds reference](LANGUAGE.md#living-worlds). Use Buddy Lang 0.4.0 or later for these examples. When targeting the direct WebGL 2 player, use `grid off shadows off` with `joint`, `shell`, `strands`, `loft`, `tube` and `lathe`. See the [ROVE GT example](examples/rove-gt.buddy) for mirrored surface modeling. Declare each named joint before referencing it. The full editor supports other objects and game actions.
 
 ## Generate, validate, repair

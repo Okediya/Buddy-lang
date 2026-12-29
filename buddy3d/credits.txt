@@ -9,3 +9,13 @@ Depth Anything V2 Small, browser inference
 https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d
 Apache-2.0.txt. The quantized ONNX weights are split into two parts and reassembled byte for byte in the worker.
 ONNX Runtime Web 1.22.0 — Microsoft. See ORT-LICENSE.txt and ORT-NOTICES.txt.
+
+U²-Net small, Xuebin Qin and coauthors. Apache-2.0.txt.
+https://github.com/xuebinqin/U-2-Net
+Unmodified ONNX conversion distributed by rembg.
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+
+Red Apple by Abhijit Tembhekar, CC BY 2.0.
+https://commons.wikimedia.org/wiki/File:Red_Apple.jpg
+https://creativecommons.org/licenses/by/2.0/
+Cropped thumbnail and 3D reconstruction with estimated hidden surfaces.

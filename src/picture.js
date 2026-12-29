@@ -1,5 +1,6 @@
 // Buddy3D v1. One Buddy world with an optional poster, or a photo with
 // its original image and inverse depth map. All integers and IEEE 754 floats use little endian byte order.
+import { sculptLimit } from './sculpt.js'
 import { parsePhoto } from './photo.js'
 import { parse, props } from './language.js'
 import { BuddyError, sourceLimit } from './syntax.js'
@@ -8,7 +9,7 @@ const signature = new TextEncoder().encode('BUDDY3D\n')
 const header = 32,
   trailer = 4
 export const posterLimit = 16 * 1024 * 1024
-const payloadLimit = 4 + 512 * 512 + sourceLimit * 4
+const payloadLimit = sculptLimit + 3 * sourceLimit
 export const pictureLimit = header + payloadLimit + posterLimit + trailer
 const fail = (message) => {
   throw new BuddyError('E_PICTURE', message)
@@ -131,7 +132,7 @@ export function readPicture(bytes) {
     checkGrid(grid)
     if (view.angle !== 0 || view.pitch !== 0 || view.zoom !== 1) fail('Photos open in the original view')
   }
-  if (header + count - start > sourceLimit * 4) fail('Buddy source is too large')
+  if (grid && header + count - start > sourceLimit * 4) fail('Buddy source is too large')
   let source
   try {
     source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(

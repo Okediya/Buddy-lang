@@ -1,3 +1,4 @@
+import { sculpt } from './sculpt.js'
 import { patch, patches } from './patch.js'
 import { liquid } from './liquid.js'
 import { shell, strands } from './living.js'
@@ -288,6 +289,15 @@ export function build(g, n) {
       return block(g, c, 0, 0, 0, w, h, d, 0.126)
     case 'joint':
       return
+    case 'sculpt': {
+      const data = sculpt(n).geometry
+      const geo = new T.BufferGeometry()
+      geo.setIndex(new T.BufferAttribute(data.indices, 1))
+      geo.setAttribute('position', new T.BufferAttribute(data.positions, 3))
+      geo.setAttribute('normal', new T.BufferAttribute(data.normals, 3))
+      geo.setAttribute('color', new T.BufferAttribute(data.colors, 3))
+      return mesh(g, geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 }))
+    }
     case 'liquid':
     case 'shell':
     case 'loft':

@@ -779,3 +779,126 @@ dialog p {
     text-wrap: pretty;
   }
 }
+#assetTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 10px;
+}
+#stats {
+  font-weight: 580;
+}
+.under {
+  flex-wrap: wrap;
+  row-gap: 19px;
+}
+#solidMode {
+  margin-top: 16px;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f2f4f8;
+}
+#solidMode button {
+  flex: 1;
+  min-height: 37px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+#solidMode button[aria-pressed='true'] {
+  color: var(--blue);
+  background: white;
+  box-shadow: 0 1px 6px #21294c1a;
+}
+#rearTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin-top: 6px;
+}
+#rearTools button {
+  min-height: 34px;
+  color: var(--blue);
+  font-size: 13px;
+}
+#whole {
+  margin-left: auto;
+}
+#glb {
+  margin-top: 10px;
+  background: #edf0ff;
+  color: var(--blue);
+  border-radius: 12px;
+  font-size: 14px;
+  height: 45px;
+}
+#glb:hover {
+  background: #e1e7ff;
+}
+#wire[aria-pressed='true'] {
+  background: var(--blue);
+}
+@media (min-width: 801px) {
+  .intro {
+    padding-top: 32px;
+    padding-bottom: 24px;
+  }
+  #choose {
+    min-height: 116px;
+  }
+  #solidMode:not([hidden]) ~ .setting {
+    margin-top: 12px;
+  }
+  #solidMode:not([hidden]) ~ .actions {
+    margin-top: 18px;
+  }
+  .workspace {
+    row-gap: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .intro p {
+    font-size: 14px;
+  }
+  #assetTools {
+    font-size: 12px;
+  }
+  .samples img {
+    width: 46px;
+    height: 40px;
+  }
+  .under {
+    gap: 10px;
+  }
+  .samples strong {
+    font-size: 12px;
+  }
+  .samples {
+    gap: 7px;
+  }
+  .toolbar > button {
+    width: 34px;
+  }
+  #viewer:not(.large) .tag {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  #viewer:not(.large) .tag svg {
+    display: none;
+  }
+}
+.intro em {
+  white-space: nowrap;
+}
+@media (max-width: 490px) {
+  .intro h1 {
+    text-wrap: balance;
+    font-size: clamp(30px, 8.7vw, 41px);
+  }
+}

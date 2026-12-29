@@ -246,7 +246,7 @@ Use `ease linear` (default), `smooth` or `step`. Use `repeat once` (default), `l
 
 ## Limits and exports
 
-Files allow 65,536 JavaScript string units, 180 objects, 80 characters per label and 1,800 characters across quoted fields except `points`, which has its own length and vertex limits. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
+Files allow 65,536 JavaScript string units outside sculpt bands, 180 objects, 80 characters per label and 1,800 characters across quoted fields except `band` and `points`, which have their own length and vertex limits. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
 
 - **Buddy Lang** preserves editable source and behaviors.
 - **HTML** includes a WebGL player, scene and fonts. All run locally.
@@ -311,3 +311,19 @@ try {
 The renderer samples up to 20 surface interactions and four diffuse hits. It uses Fresnel probabilities, Snell refraction, exponential absorption and a finite photon map for sunlight concentrated by glass. The roughness model, photon density, highlight clamp and noise filter are approximations. Fine features can blur or show noise. Transparent shadows from the sky or emissive objects can be noisy. The original water study keeps the surface fixed. The slosh study uses a moving free surface. Volumetric fluid flow, spectral dispersion, temporal filtering and GPU path tracing remain future work. This example tests the optics of a coded scene. Photographic accuracy would require a measured reference and comparison.
 
 Run `npm run test:trace` for the C++ optics checks and native PNG tests, including the ROVE GT geometry. Run `npm test` for syntax, validation and transform checks.
+
+
+## Colored solids
+
+A `sculpt` object contains geometry and vertex colors in the program itself. Each following `band` specifies one row from left to right, starting at the top of the object. Try the following small solid in the direct player.
+
+```buddy
+world "Tile" grid off shadows off focus 0 frame 4 angle 25 orbit 45
+sculpt "Tile" width 2 height 2 depth 1
+band "300,-200,#fe8033,#4934bc 400,-200,#ffc241,#724fee"
+band "400,-200,#ef4451,#1234ab 300,-200,#ce3549,#5347cc"
+```
+
+Each space-separated cell holds front Z, rear Z, front sRGB and rear sRGB. Use integer coordinates from −1000 through 1000 in thousandths of the object's depth. Front must exceed rear. The first cell above spans Z = −0.2 through 0.3. A dash leaves a hole. Without any bands, the default sculpt is a single solid cell. Explicit bands must include an occupied cell. All rows have equal length, up to 384 cells per row and 384 rows per object. A world has a combined budget of 147,456 cells and 6 MiB of UTF-16 code units including bands. The JSON node stores rows joined by `|` in `bands`. Normal motion, parent, transform and keyframe controls apply to the complete object.
+
+Use [Buddy3D](https://getbuddyai.app/buddy3d/) to generate a sculpt from photos, reopen a large .buddy file or inspect the wireframe. The direct WebGL player and editor support sculpt geometry. For movies, use `npm run capture -- scene.buddy turn.mp4 8 --native`. The C++ still renderer does not yet implement this object.

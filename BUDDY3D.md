@@ -4,13 +4,35 @@
 
 Buddy3D is an experimental, open picture format. A `.buddy3d` file holds a Buddy Lang program and its picture data. You can reopen it on a different computer or phone.
 
-## Create and share a photo
+## Make a 360° animation asset
+
+Open [Buddy3D](https://getbuddyai.app/buddy3d/) and choose a JPG, PNG or WebP. The first 360° conversion fetches about 43 MB of runtime and model files. The photo is processed on your device. A single well-lit subject against a plain background works best. A transparent background lets you provide the silhouette directly.
+
+The default **360° asset** mode writes a [Buddy Lang sculpt](LANGUAGE.md#colored-solids) with separate front and rear surfaces, side walls and per-vertex colors. Spin the model, inspect it with the grid button, or use **Add rear photo** with the same subject viewed from behind at a similar height. Use **Use full frame** to keep the entire scene if the subject selection is incomplete. Select **Depth photo** to keep the original picture instead.
+
+The converter uses Depth Anything V2 Small for relative depth and U²-Net for foreground detection. It combines the estimated surface with a rounded volume fitted to the outline. It samples the visible colors at up to 352 cells on the longest image edge. Without a rear reference, overlapping material samples from the subject supply plausible rear colors. A rear reference contributes colors and depth aligned by row to the front outline. The reconstruction is approximate, especially around fine detail, hidden surfaces, glass, loose hair and complex poses. There is one depth interval per occupied cell. Expect distortions at sharp angles and for overlapping objects. A full-frame scene becomes a closed relief. Neither mode recovers the unseen geometry of an arbitrary subject exactly.
+
+- **Download .buddy3d** saves the world for the phone viewer. Newly generated 360° assets contain no embedded picture, external texture or photo metadata. Visible features and the user-provided file name may still identify a subject.
+- **Save .buddy code** downloads the editable geometry. Change `orbit`, scale the sculpt or add a motion track. Open the file in Buddy3D or the editor from this checkout.
+- **Export animated GLB** writes a standalone indexed mesh with normals, vertex colors and a removable eight-second turntable. In Blender, use File → Import → glTF 2.0, switch to Material Preview and press Play. This is a rigid prop. Character joints and deformation rigs need separate work.
+
+[Explore the apple](https://getbuddyai.app/buddy3d/#apple) · [Code](buddy3d/examples/apple.buddy) · [Animated GLB](https://getbuddyai.app/buddy3d/apple.glb) · [Attribution](buddy3d/credits.txt)
+
+```sh
+node bin/buddy.js check buddy3d/examples/apple.buddy
+node bin/buddy.js glb buddy3d/examples/apple.buddy > apple.glb
+npm run capture -- buddy3d/examples/apple.buddy apple.mp4 8 --native
+```
+
+The GLB command accepts a world containing one sculpt and exports its local geometry with a new rotation track. Use the native capture command to render Buddy scene animation and lighting. It needs FFmpeg, Chromium and the development dependencies.
+
+## Create and share a depth photo
 
 1. Choose a still JPG, PNG or WebP in the [viewer](https://getbuddyai.app/buddy3d/). Photos are limited to 16 MiB, 50 megapixels and 12,288 pixels per side.
-2. For the first conversion the browser fetches about 38 MB of model and runtime assets from the same site. A worker on your device estimates depth. It sees a small copy of the pixels. There is no upload endpoint or account requirement.
+2. Select **Depth photo** after conversion. The depth model and runtime account for about 38 MB of the initial download. A worker on your device estimates depth. It sees a small copy of the pixels. There is no upload endpoint or account requirement.
 3. Drag, select Auto, or select Tilt and allow motion access on a phone. Arrow keys move the view. Home resets it. Compare with Original or adjust Depth strength.
 4. Select **Download .buddy3d**. Send the file and the viewer address to the recipient. **The original file travels with your depth map, including any location metadata.** Remove sensitive metadata before creating a picture you will share.
-5. On a phone, visit [getbuddyai.app/buddy3d/](https://getbuddyai.app/buddy3d/), tap **Open a .buddy3d file** and select the file in Files or Downloads. No model is required to reopen it. Use **Save original** to recover the original bytes.
+5. On a phone, visit [getbuddyai.app/buddy3d/](https://getbuddyai.app/buddy3d/), tap **Open .buddy3d or .buddy** and select the file in Files or Downloads. No model is required to reopen it. Use **Save original** to recover the original bytes.
 
 Current browsers need WebGL 2. Conversion also needs WebAssembly SIMD. Tilt requires a motion sensor, a secure site and permission. A regular photo gallery or social feed needs a compatible viewer for this file type. Copying the viewer link alone does not share your photo.
 
@@ -82,7 +104,7 @@ World payloads contain a UTF-8 Buddy world. The image can be empty or a single P
 
 Photo payloads start with uint16 width and uint16 height, both from 2 to 512, followed by width × height unsigned bytes in top-to-bottom row-major order, then the UTF-8 photo source. Sample 0 is farthest and 255 nearest. The grid spans the upright image after applying EXIF orientation. The image section holds the unchanged JPEG, PNG or WebP. The camera fields must be 0, 0 and 1.
 
-Reject unknown kinds and versions, truncated sections, extra bytes, invalid checksums and invalid source. Each source is bounded by 65,536 UTF-16 code units. CRC detects accidental damage and provides no authentication. Decode image bytes as data and validate dimensions before allocating textures. Never evaluate a file as script. See [reader](src/picture.js), [photo stage](src/photo-stage.js) and [tests](tests/picture.test.js).
+Reject unknown kinds and versions, truncated sections, extra bytes, invalid checksums and invalid source. Source is limited to 65,536 UTF-16 code units outside sculpt bands. Worlds with sculpt bands allow 6,291,456 total code units. Older readers may reject these worlds. CRC detects accidental damage and provides no authentication. Decode image bytes as data and validate dimensions before allocating textures. Never evaluate a file as script. See [reader](src/picture.js), [photo stage](src/photo-stage.js) and [tests](tests/picture.test.js).
 
 ## Build the static viewer
 
@@ -94,6 +116,7 @@ mkdir -p test-output/buddy-depth
 (
   cd test-output/buddy-depth
   curl -fsSL https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx -o model.onnx
+  curl -fsSL https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx -o u2netp.onnx
   curl -fsSL https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.22.0.tgz -o runtime.tgz
   tar -xzf runtime.tgz package/dist/ort.wasm.min.js package/dist/ort-wasm-simd-threaded.mjs package/dist/ort-wasm-simd-threaded.wasm
   curl -fsSL https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE -o ORT-LICENSE.txt

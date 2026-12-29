@@ -201,16 +201,23 @@ function update(i, node, renderFields = true) {
   const rename = original.kind === 'joint' && node && node.label !== original.label
   let count = -1
   for (const [line, text] of lines.entries()) {
-    if (!text.trim() || text.trim().startsWith('//')) continue
+    if (!text.trim() || text.trim().startsWith('//') || /^\s*band\s/.test(text)) continue
     const current = nodes[++count]
     if (count !== i && (!rename || current.parent !== original.label)) continue
     const replacement = count === i ? node : { ...current, parent: node.label }
     if (!replacement) {
+      if (current.kind === 'sculpt') {
+        let end = line + 1
+        while (end < lines.length && /^\s*(band\s|\/\/|$)/.test(lines[end])) {
+          if (/^\s*band\s/.test(lines[end])) lines[end] = ''
+          end++
+        }
+      }
       lines.splice(line, 1)
       break
     }
     const comment = text.match(/"(?:[^"\\]|\\.)*"|\/\/.*$/g)?.find((x) => x.startsWith('//'))
-    lines[line] = format([replacement]).trim() + (comment ? ' ' + comment : '')
+    lines[line] = format([replacement]).split('\n')[0].trim() + (comment ? ' ' + comment : '')
   }
   return apply(lines.join('\n'), { id: node ? selected : 0, renderFields })
 }
@@ -228,6 +235,9 @@ function add(kind, dup = false) {
   } else {
     if (['button', 'text', 'table', 'chart'].includes(kind)) n.label = cap(kind)
     if (['tree', 'flower', 'mushroom', 'fox', 'island', 'rock', 'bush'].includes(kind)) n.at[1] = 0
+    if (kind === 'sculpt')
+      n.bands =
+        '350,-350,#ff8743,#4291fa 350,-350,#ff8743,#4291fa|350,-350,#ffc244,#6b44ff 350,-350,#ffc244,#6b44ff'
     if (kind === 'text') n.size = 0.87
   }
   if (n.kind === 'joint') {
@@ -551,7 +561,7 @@ $('#open').onchange = async (e) => {
   e.target.value = ''
   if (!file) return
   try {
-    if (file.size > 262144) throw Error('File too large')
+    if (file.size > 6500000) throw Error('File too large')
     const text = await file.text()
     if (isModel(text)) return openLab(text)
     parse(text)

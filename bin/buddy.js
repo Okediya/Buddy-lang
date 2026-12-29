@@ -9,6 +9,7 @@ import { isPainting, paintLimit } from '../src/painting.js'
 
 const help = `Buddy Lang 0.4.0
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
+  buddy glb WORLD                  export one sculpt as animated GLB to stdout
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
@@ -21,7 +22,7 @@ const help = `Buddy Lang 0.4.0
   buddy build FILE [assets.json]   write a standalone app or painting as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
-Use - for stdin. Results and errors are JSON except render, picture, extract, build, emit and help.`
+Use - for stdin. Results and errors are JSON except render, glb, picture, extract, build, emit and help.`
 
 async function write(value) {
   if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
@@ -81,9 +82,15 @@ async function serve(bridge) {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === 'glb' && file && !input) {
+    const { sourceGLB } = await import('../src/asset-glb.js')
+    const bytes = sourceGLB(await read(file, paintLimit * 3))
+    if (!process.stdout.write(bytes)) await once(process.stdout, 'drain')
+    return
+  }
   if (command === 'picture' && file && !rest.length) {
     if (file === '-' && input === '-') throw new BuddyError('E_ARGUMENT', 'Use stdin for one file only')
-    const source = await read(file, 262144)
+    const source = await read(file, paintLimit * 3)
     const poster = input ? await readBytes(input, posterLimit) : undefined
     if (!process.stdout.write(packPicture(source, { poster }))) await once(process.stdout, 'drain')
     return

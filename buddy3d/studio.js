@@ -11,6 +11,7 @@ import {
   Layers,
   Link,
   LockKeyhole,
+  Grid3X3,
   Maximize,
   Minimize,
   Move,
@@ -20,7 +21,9 @@ import {
   Smartphone,
   X,
 } from 'lucide'
-import { readPicture, packPhoto, imageType, pictureLimit } from '../src/picture.js'
+import { assetGLB } from '../src/asset-glb.js'
+import { subject, reconstruct } from '../src/reconstruct.js'
+import { readPicture, packPicture, packPhoto, imageType, pictureLimit } from '../src/picture.js'
 import { parsePhoto, photoLine } from '../src/photo.js'
 import { PhotoStage } from '../src/photo-stage.js'
 import { NativeStage } from '../src/native.js'
@@ -37,6 +40,7 @@ const icons = {
   Layers,
   Link,
   LockKeyhole,
+  Grid3X3,
   Maximize,
   Move,
   Orbit,
@@ -61,7 +65,7 @@ for (const i of document.querySelectorAll('[data-icon]')) {
 }
 const container = el('stage'),
   samples = [...document.querySelectorAll('[data-id]')]
-let current, renderer, original, name, savedBytes
+let current, renderer, original, name
 let x = 0,
   y = 0,
   mode = 'drag',
@@ -101,7 +105,7 @@ function animate(time) {
   if (isPhoto()) {
     x = 0.81 * Math.sin(seconds * 0.96)
     y = 0.44 * Math.sin(seconds * 1.92)
-  } else x = seconds * 22
+  } else x = seconds * (renderer.items[0]?.n.kind === 'sculpt' ? 45 : 22)
   draw()
   frame = requestAnimationFrame(animate)
 }
@@ -277,18 +281,19 @@ function stopWorker() {
   worker?.terminate()
   worker = null
 }
-function estimate(image, signal) {
+function estimate(image, signal, mask = false) {
+  signal.throwIfAborted()
   const c = document.createElement('canvas')
   const k = 23 / Math.max(image.naturalWidth, image.naturalHeight)
-  const width = (c.width = Math.max(8, Math.round(image.naturalWidth * k)) * 14)
-  const height = (c.height = Math.max(8, Math.round(image.naturalHeight * k)) * 14)
+  const width = (c.width = mask ? 320 : Math.max(8, Math.round(image.naturalWidth * k)) * 14)
+  const height = (c.height = mask ? 320 : Math.max(8, Math.round(image.naturalHeight * k)) * 14)
   const ctx = c.getContext('2d')
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, width, height)
   ctx.drawImage(image, 0, 0, width, height)
   const pixels = ctx.getImageData(0, 0, width, height).data
   clearTimeout(workerTimer)
-  el('detail').textContent = 'The first conversion downloads about 38 MB.'
+  el('detail').textContent = 'The first 360° conversion downloads about 43 MB.'
   worker ??= new Worker('./depth.js')
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
@@ -321,7 +326,7 @@ function estimate(image, signal) {
       }
       finish(data, data.error)
     }
-    worker.postMessage({ width, height, pixels }, [pixels.buffer])
+    worker.postMessage({ width, height, pixels, mask }, [pixels.buffer])
   })
 }
 function release(stage) {
@@ -344,91 +349,242 @@ async function decode(bytes, type) {
 }
 function loading(active) {
   el('busy').hidden = !active
+  for (const id of ['solid', 'flat', 'rear', 'whole', 'glb', 'wire']) el(id).disabled = active
   el('download').disabled = active || !current
   el('share').disabled = active
   el('extract').disabled = active
   el('detail').textContent = ''
   el('progress').textContent = 'Opening picture…'
 }
-async function open(file, id) {
+let reference
+function readPixels(image) {
+  const canvas = document.createElement('canvas')
+  const k = 352 / Math.max(image.naturalWidth, image.naturalHeight)
+  const width = (canvas.width = Math.max(1, Math.round(image.naturalWidth * k))),
+    height = (canvas.height = Math.max(1, Math.round(image.naturalHeight * k)))
+  const ctx = canvas.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, width, height)
+  const pixels = ctx.getImageData(0, 0, width, height).data
+  let transparent = 0
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] < 32) transparent++
+  return { pixels, width, height, alpha: transparent > width * height * 0.01 }
+}
+async function inputFor(image, depth, signal) {
+  const part = readPixels(image)
+  const mask = part.alpha ? null : await estimate(image, signal, true)
+  signal.throwIfAborted()
+  return { ...part, mask, depth }
+}
+async function makeAsset(ref, signal) {
+  const input = ref.input ?? (await inputFor(ref.image, ref.pic, signal))
+  signal.throwIfAborted()
+  el('progress').textContent = 'Writing geometry and colors in Buddy Lang…'
+  el('detail').textContent = 'Building the front, sides and back.'
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  signal.throwIfAborted()
+  const front = subject(input, ref.whole)
+  const source = reconstruct(front, { label: ref.pic.photo.label, rear: ref.rear, credit: ref.credit })
+  return {
+    ...ref,
+    input,
+    whole: front.full,
+    asset: { kind: 'world', source, view: { angle: 0, pitch: 0, zoom: 1 } },
+  }
+}
+function show(pic, ref, filename, id) {
+  const image = pic.kind === 'photo' ? ref.image : null
+  const canvas = document.createElement('canvas')
+  let stage
+  try {
+    if (image) {
+      image.alt = pic.photo.label
+      stage = new PhotoStage(canvas, image, pic)
+    } else {
+      stage = new NativeStage(canvas)
+      stage.pixelRatio = Math.min(devicePixelRatio, 1.5)
+      stage.load(pic.source)
+    }
+  } catch (error) {
+    release(stage)
+    throw error
+  }
+  release(renderer)
+  reference = ref
+  renderer = stage
+  current = pic
+  original = image
+  name = filename
+  const mesh = !image && stage.items.length === 1 && stage.items[0].n.kind === 'sculpt'
+  const estimated = mesh && pic.source.includes('// Hidden surfaces estimated from one view.')
+  el('viewer').classList.toggle('portrait', !!image && image.naturalHeight > image.naturalWidth)
+  container.replaceChildren(...(image ? [image, canvas] : [canvas]))
+  el('worldTag').hidden = !!image
+  el('worldTag').lastChild.textContent = mesh ? '360° asset' : '360° scene'
+  el('compare').hidden = !image
+  el('strength').querySelector('span').textContent = image ? 'Depth strength' : 'Zoom'
+  el('extract').querySelector('span').textContent = image ? 'Save original' : 'Save .buddy code'
+  el('extract').hidden = false
+  el('assetTools').hidden = !mesh
+  el('solidMode').hidden = !ref
+  el('glb').hidden = !mesh
+  el('rearTools').hidden = !ref || !mesh
+  el('whole').hidden = !!ref?.input?.alpha
+  el('whole').textContent = ref?.whole ? 'Isolate subject' : 'Use full frame'
+  el('rear').textContent = ref?.rear ? 'Remove rear photo' : 'Add rear photo'
+  el('wire').hidden = !mesh
+  pressed('wire', false)
+  pressed('solid', !!mesh)
+  pressed('flat', !!image)
+  if (mesh) {
+    const triangles = stage.items[0].rig.geometry.indices.length / 3
+    el('stats').textContent = triangles.toLocaleString() + ' triangles'
+    el('method').textContent = estimated
+      ? 'Hidden surfaces estimated'
+      : pic.source.includes('// Rear reference fitted')
+        ? 'Rear photo fitted to outline'
+        : 'Buddy Lang geometry'
+    el('wire').title = 'Show wireframe'
+  }
+  Object.assign(
+    el('depth'),
+    image
+      ? { min: 0, max: 100, step: 1, value: pic.photo.depth * 100 }
+      : {
+          min: Math.min(40, pic.view.zoom * 100),
+          max: Math.max(260, pic.view.zoom * 100),
+          step: 0.5,
+          value: pic.view.zoom * 100,
+        },
+  )
+  showRange()
+  if (id !== undefined)
+    for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.id === id))
+  const probe = new File([''], 'sample.buddy3d', { type: 'application/octet-stream' })
+  el('share').hidden = !navigator.canShare?.({ files: [probe] })
+  center()
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setMode('auto')
+  if (container.getBoundingClientRect().top < 0) el('viewer').scrollIntoView({ block: 'start' })
+}
+async function task(run) {
   controller?.abort()
   controller = new AbortController()
   const { signal } = controller
   notify()
   setMode('drag')
   loading(true)
-  let nextStage
   try {
-    if (file && file.size > pictureLimit) throw Error('Choose a photo up to 16 MB.')
-    let data
-    if (id) {
-      const response = await fetch('./' + id + '.buddy3d', { signal })
-      if (!response.ok) throw Error('Could not open the example. Try again or choose your own photo.')
-      data = await response.arrayBuffer()
-    } else data = await file.arrayBuffer()
-    signal.throwIfAborted()
-    const bytes = new Uint8Array(data)
-    let pic, image
-    if (id || /\.buddy3d$/i.test(file.name) || (bytes[0] === 66 && bytes[1] === 85)) {
-      pic = readPicture(bytes)
-      if (pic.kind === 'photo') image = await decode(pic.image, pic.type)
-    } else {
-      const type = imageType(bytes)
-      image = await decode(bytes, type)
-      signal.throwIfAborted()
-      const grid = await estimate(image, signal)
-      const source = photoLine({ label: cleanName(file.name) })
-      pic = { kind: 'photo', image: bytes, type, source, photo: parsePhoto(source), ...grid }
-    }
-    signal.throwIfAborted()
-    const canvas = document.createElement('canvas')
-    if (image) {
-      image.alt = pic.photo.label
-      nextStage = new PhotoStage(canvas, image, pic)
-    } else {
-      nextStage = new NativeStage(canvas)
-      nextStage.pixelRatio = Math.min(devicePixelRatio, 1.5)
-      nextStage.load(pic.source)
-    }
-    release(renderer)
-    renderer = nextStage
-    nextStage = null
-    current = pic
-    savedBytes = image ? null : bytes
-    original = image
-    el('viewer').classList.toggle('portrait', !!image && image.naturalHeight > image.naturalWidth)
-    name = file ? cleanName(file.name) : image ? pic.photo.label : 'ROVE-GT'
-    container.replaceChildren(...(image ? [image, canvas] : [canvas]))
-    el('worldTag').hidden = !!image
-    el('compare').hidden = !image
-    el('strength').querySelector('span').textContent = image ? 'Depth strength' : 'Zoom'
-    el('extract').querySelector('span').textContent = image ? 'Save original' : 'Save Buddy code'
-    el('extract').hidden = false
-    Object.assign(
-      el('depth'),
-      image
-        ? { min: 0, max: 100, step: 1, value: pic.photo.depth * 100 }
-        : {
-            min: Math.min(40, pic.view.zoom * 100),
-            max: Math.max(260, pic.view.zoom * 100),
-            step: 0.5,
-            value: pic.view.zoom * 100,
-          },
-    )
-    showRange()
-    for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.id === id))
-    if (file && location.hash) history.replaceState(null, '', location.pathname)
-    const probe = new File([''], 'sample.buddy3d', { type: 'application/octet-stream' })
-    el('share').hidden = !navigator.canShare?.({ files: [probe] })
-    center()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setMode('auto')
-    if (container.getBoundingClientRect().top < 0) el('viewer').scrollIntoView({ block: 'start' })
+    await run(signal)
   } catch (error) {
-    release(nextStage)
     if (!signal.aborted) notify(error.diagnostic?.message ?? error.message)
   } finally {
     if (!signal.aborted) loading(false)
   }
+}
+function open(file, id) {
+  return task(async (signal) => {
+    if (file && file.size > pictureLimit) throw Error('Choose a photo up to 16 MB.')
+    let data
+    if (id) {
+      const response = await fetch('./' + id + '.buddy3d', { signal })
+      if (!response.ok) throw Error('Could not open this example. Try again or choose your own photo.')
+      data = await response.arrayBuffer()
+    } else data = await file.arrayBuffer()
+    signal.throwIfAborted()
+    const bytes = new Uint8Array(data)
+    const filename = file ? cleanName(file.name) : null
+    let pic, ref
+    if (id || /\.buddy3d$/i.test(file.name) || (bytes[0] === 66 && bytes[1] === 85)) {
+      pic = readPicture(bytes)
+      if (pic.kind === 'photo') {
+        const image = await decode(pic.image, pic.type)
+        ref = { pic, image }
+      } else pic.bytes = bytes
+    } else if (/\.buddy$/i.test(file.name)) {
+      if (bytes.length > 6500000) throw Error('This Buddy scene is too large.')
+      const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      pic = readPicture(packPicture(source))
+    } else {
+      const type = imageType(bytes),
+        image = await decode(bytes, type)
+      signal.throwIfAborted()
+      const grid = await estimate(image, signal)
+      const source = photoLine({ label: filename })
+      pic = { kind: 'photo', image: bytes, type, source, photo: parsePhoto(source), ...grid }
+      ref = { image, pic }
+      try {
+        ref = await makeAsset(ref, signal)
+        pic = ref.asset
+      } catch (e) {
+        signal.throwIfAborted()
+        notify('Showing a depth photo. ' + e.message)
+      }
+    }
+    signal.throwIfAborted()
+    show(
+      pic,
+      ref,
+      filename ?? pic.photo?.label ?? (id === 'apple' ? 'Red Apple' : 'ROVE-GT'),
+      id ?? null,
+    )
+    if (file && location.hash) history.replaceState(null, '', location.pathname)
+  })
+}
+function rebuild(change) {
+  if (!reference) return
+  task(async (signal) => {
+    const ref = { ...reference }
+    await change(ref, signal)
+    signal.throwIfAborted()
+    const result = await makeAsset(ref, signal)
+    show(result.asset, result, name)
+  })
+}
+el('solid').onclick = () => {
+  if (!reference || !isPhoto()) return
+  if (reference.asset) show(reference.asset, reference, name)
+  else rebuild(() => {})
+}
+el('flat').onclick = () => {
+  if (reference && !isPhoto()) show(reference.pic, reference, name)
+}
+el('whole').onclick = () =>
+  rebuild((ref) => {
+    ref.whole = !ref.whole
+  })
+el('rear').onclick = () => {
+  if (reference?.rear)
+    return rebuild((ref) => {
+      ref.rear = null
+    })
+  el('rearFile').value = ''
+  el('rearFile').click()
+}
+el('rearFile').onchange = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  rebuild(async (ref, signal) => {
+    if (file.size > 16 * 1024 * 1024) throw Error('Choose a rear photo up to 16 MB.')
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const image = await decode(bytes, imageType(bytes))
+    signal.throwIfAborted()
+    const depth = await estimate(image, signal)
+    const part = await inputFor(image, depth, signal)
+    ref.rear = subject(part, ref.whole)
+  })
+}
+el('glb').onclick = () => {
+  const item = renderer.items[0]
+  const credit = current.source.startsWith('// Credit: ')
+    ? current.source.split('\n', 1)[0].slice(11, 1000)
+    : ''
+  download(assetGLB(item.rig.geometry, name, credit), 'model/gltf-binary', name + '.glb')
+}
+el('wire').onclick = () => {
+  renderer.wire = !renderer.wire
+  pressed('wire', renderer.wire)
+  el('wire').title = renderer.wire ? 'Show colors' : 'Show wireframe'
+  draw()
 }
 el('cancel').onclick = () => {
   controller?.abort()
@@ -466,7 +622,10 @@ function download(bytes, type, filename) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
-const bundle = () => (isPhoto() ? packPhoto(current.source, current.image, current) : savedBytes)
+const bundle = () =>
+  isPhoto()
+    ? packPhoto(current.source, current.image, current)
+    : (current.bytes ?? packPicture(current.source))
 el('extract').onclick = () => {
   if (isPhoto())
     download(
@@ -509,7 +668,7 @@ el('share').onclick = async () => {
 el('help').onclick = () => el('guide').showModal()
 function example() {
   const selected = samples.find((b) => b.dataset.id === location.hash.slice(1))
-  open(null, selected?.dataset.id ?? 'lake')
+  open(null, selected?.dataset.id ?? 'apple')
 }
 for (const btn of samples)
   btn.onclick = () => {

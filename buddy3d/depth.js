@@ -1,9 +1,9 @@
 // Lazy, single-threaded WASM inference keeps the page responsive and does
 // not require cross-origin isolation. No user data goes into a request.
-let session
+let session, segmenter
 async function load() {
   self.postMessage({ status: 'Loading the depth model…' })
-  importScripts('./ort.wasm.min.js')
+  if (!self.ort) importScripts('./ort.wasm.min.js')
   ort.env.wasm.wasmPaths = new URL('./', self.location.href).href
   ort.env.wasm.numThreads = 1
   ort.env.wasm.proxy = false
@@ -20,8 +20,38 @@ async function load() {
   if (bytes.length !== 27258801) throw Error('Incomplete model')
   return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], enableCpuMemArena: false })
 }
-self.onmessage = async ({ data: { pixels, width, height } }) => {
+async function isolate(pixels) {
+  self.postMessage({ status: 'Finding the subject…' })
+  if (!self.ort) importScripts('./ort.wasm.min.js')
+  ort.env.wasm.wasmPaths = new URL('./', self.location.href).href
+  ort.env.wasm.numThreads = 1
+  ort.env.wasm.proxy = false
+  segmenter ??= await ort.InferenceSession.create('./subject-v1.onnx', {
+    executionProviders: ['wasm'],
+    enableCpuMemArena: false,
+  })
+  const n = 320 * 320,
+    tensor = new Float32Array(n * 3)
+  let peak = 1
+  for (let i = 0; i < n; i++) peak = Math.max(peak, pixels[4 * i], pixels[4 * i + 1], pixels[4 * i + 2])
+  for (let i = 0; i < n; i++) {
+    tensor[i] = (pixels[4 * i] / peak - 0.485) / 0.229
+    tensor[i + n] = (pixels[4 * i + 1] / peak - 0.456) / 0.224
+    tensor[i + n * 2] = (pixels[4 * i + 2] / peak - 0.406) / 0.225
+  }
+  const input = new ort.Tensor('float32', tensor, [1, 3, 320, 320])
+  const result = await segmenter.run({ [segmenter.inputNames[0]]: input })
+  const raw = result[segmenter.outputNames[0]].data
+  const map = new Uint8Array(n)
+  if (raw.length !== n) throw Error('Invalid silhouette size')
+  for (let i = 0; i < n; i++) map[i] = Math.round(255 * Math.max(0, Math.min(1, raw[i])))
+  input.dispose()
+  Object.values(result).forEach((v) => v.dispose())
+  self.postMessage({ map, width: 320, height: 320 }, [map.buffer])
+}
+self.onmessage = async ({ data: { pixels, width, height, mask } }) => {
   try {
+    if (mask) return await isolate(pixels)
     session ??= await load()
     self.postMessage({ status: 'Estimating depth on this device…' })
     const n = width * height,
@@ -52,9 +82,11 @@ self.onmessage = async ({ data: { pixels, width, height } }) => {
   } catch (error) {
     console.error(error)
     self.postMessage({
-      error: session
-        ? 'Could not estimate depth. Try a smaller photo.'
-        : 'Could not load the depth model. Check your connection and try again in a recent browser.',
+      error: mask
+        ? 'Could not isolate the subject. Try a transparent PNG or switch to Depth photo.'
+        : session
+          ? 'Could not estimate depth. Try a smaller photo.'
+          : 'Could not load the depth model. Check your connection and try again in a recent browser.',
     })
   }
 }

@@ -1,6 +1,7 @@
 import { patches, layout, finishes } from './patch.js'
 import { frames } from './timeline.js'
-import { BuddyError, lines, suggest } from './syntax.js'
+import { readBand, sculptLimit, sculptSide } from './sculpt.js'
+import { BuddyError, lines, suggest, sourceLimit } from './syntax.js'
 // A scene is data. Parsing never evaluates user input as JS.
 export const kinds = [
   'text',
@@ -26,6 +27,7 @@ export const kinds = [
   'shell',
   'strands',
   'liquid',
+  'sculpt',
   ...patches,
 ]
 const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0, ior: 1.52, grain: 0 }
@@ -89,6 +91,7 @@ export const defaults = {
   mushroom: { color: '#f84834' },
   bush: { color: '#51b942' },
   joint: {},
+  sculpt: { width: 2, height: 2, depth: 1, bands: '500,-500,#ff8348,#5648ff' },
   loft: { ...skin, points: '0,0,0 1,0,0|0,1,0 1,1,0' },
   tube: { ...skin, radius: 0.02, sides: 10 },
   lathe: { ...skin, sides: 80, points: '-0.5,0 -0.5,0.4 0.5,0.4 0.5,0', smooth: false, steps: 1 },
@@ -222,6 +225,7 @@ export function props(node) {
 export const labels = ['text', 'world', 'button', 'joint']
 export const limits = {
   objects: 180,
+  bands: sculptLimit,
   track: 1200,
   letters: 1800,
   label: 80,
@@ -239,7 +243,24 @@ const schemas = Object.fromEntries(
     return [kind, properties]
   }),
 )
+export function sceneLimit(source) {
+  return typeof source === 'string' && source.length <= sculptLimit && /^[ \t]*band[ \t]+"/m.test(source)
+    ? sculptLimit
+    : sourceLimit
+}
 export function parse(source, diagnostics) {
+  let cells = 0,
+    columns = 0,
+    rowCount = 0,
+    nonempty = false,
+    section,
+    simple = 0
+  function finish() {
+    if (section && !rowCount) scene.at(-1).bands = defaults.sculpt.bands
+    else if (section && !nonempty)
+      throw new BuddyError('E_SCULPT', 'A sculpt needs at least one occupied band', section)
+    section = null
+  }
   const scene = []
   const joints = new Map()
   let vertices = 0,
@@ -253,6 +274,26 @@ export function parse(source, diagnostics) {
     ({ take, peek, here, fail, quoted, number, choice }) => {
       const start = here()
       const kind = take()
+      if (kind === 'band' && section) {
+        const row = quoted(12288)
+        if (peek() !== undefined) fail('E_SCULPT', 'Expected a single quoted band')
+        const width = readBand(row)
+        if (!width || (columns && width !== columns))
+          fail(
+            'E_SCULPT',
+            'Use equal rows of up to 384 front,back,#rrggbb,#rrggbb cells or -',
+            undefined,
+            start,
+          )
+        if (++rowCount > sculptSide || (cells += width) > sculptSide ** 2)
+          fail('E_LIMIT', 'Too many sculpt samples', undefined, start)
+        columns = width
+        const node = scene.at(-1)
+        node.bands += (rowCount === 1 ? '' : '|') + row
+        nonempty ||= row.includes('#')
+        return
+      }
+      finish()
       if (!scene.length && kind !== 'world')
         fail('E_WORLD', 'Start with world "Your title"', undefined, start)
       if (scene.length && !kinds.includes(kind))
@@ -271,7 +312,7 @@ export function parse(source, diagnostics) {
       while (peek() !== undefined) {
         const at = here()
         const key = take()
-        if (!Object.hasOwn(schema, key))
+        if (key === 'bands' || !Object.hasOwn(schema, key))
           fail(
             'E_PROPERTY',
             'Unexpected property ' + key.slice(0, 48),
@@ -393,10 +434,25 @@ export function parse(source, diagnostics) {
       if (kind === 'shell') shells++
       if (kind === 'liquid') liquids++
       if (kind === 'strands') chains += node.count ?? defaults.strands.count
+      if (kind === 'sculpt') {
+        section = start
+        columns = 0
+        rowCount = 0
+        nonempty = false
+        node.bands = ''
+      }
       scene.push(node)
     },
     diagnostics,
+    sceneLimit(source),
   )
+  finish()
+  if (source.length > sourceLimit) {
+    for (const line of source.split('\n'))
+      if (!/^[ \t]*band[ \t]+"/.test(line)) simple += line.length + 1
+    if (!cells || simple > sourceLimit)
+      throw new BuddyError('E_SOURCE', 'Use up to 65536 characters outside sculpt bands')
+  }
   if (!scene.length && !diagnostics?.length)
     throw new BuddyError('E_WORLD', 'Start with world "Your title"')
   return scene
@@ -404,36 +460,43 @@ export function parse(source, diagnostics) {
 export function format(nodes) {
   return (
     nodes
-      .map(({ kind, label, ...values }) =>
-        [
-          kind,
-          label && JSON.stringify(label),
-          ...Object.entries(values)
-            .filter(([, v]) => v !== '')
-            .map(([k, v]) => {
-              const out = Array.isArray(v)
-                ? v.join(' ')
-                : typeof v === 'boolean'
-                  ? v
-                    ? 'on'
-                    : 'off'
-                  : [
-                        'rows',
-                        'values',
-                        'target',
-                        'group',
-                        'track',
-                        'profile',
-                        'parent',
-                        'points',
-                      ].includes(k)
-                    ? JSON.stringify(v)
-                    : v
-              return k + ' ' + out
-            }),
-        ]
-          .filter(Boolean)
-          .join(' '),
+      .map(
+        ({ kind, label, bands, ...values }) =>
+          [
+            kind,
+            label && JSON.stringify(label),
+            ...Object.entries(values)
+              .filter(([, v]) => v !== '')
+              .map(([k, v]) => {
+                const out = Array.isArray(v)
+                  ? v.join(' ')
+                  : typeof v === 'boolean'
+                    ? v
+                      ? 'on'
+                      : 'off'
+                    : [
+                          'rows',
+                          'values',
+                          'target',
+                          'group',
+                          'track',
+                          'profile',
+                          'parent',
+                          'points',
+                        ].includes(k)
+                      ? JSON.stringify(v)
+                      : v
+                return k + ' ' + out
+              }),
+          ]
+            .filter(Boolean)
+            .join(' ') +
+          (bands
+            ? bands
+                .split('|')
+                .map((row) => '\nband ' + JSON.stringify(row))
+                .join('')
+            : ''),
       )
       .join('\n') + '\n'
   )

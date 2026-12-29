@@ -1,3 +1,4 @@
+import { sculpt } from './sculpt.js'
 import { patch, patches, finishes } from './patch.js'
 import { gallery, galleryShader } from './gallery.js'
 // Buddy's direct WebGL 2 path. The host supplies a canvas, source and a clock.
@@ -168,7 +169,66 @@ function pipeline(gl, vs, fs, resources) {
   return { bind, set, buffer, sampler }
 }
 
+// A coded solid uses only geometry and linear vertex colors. No image sampler.
+function solidShape(gl, geo, resources) {
+  const { bind, set, buffer } = pipeline(
+    gl,
+    `
+  uniform mat4 model,modelViewMatrix,projectionMatrix;
+  in vec3 position,orientation,pigment;
+  out vec3 tint,N;
+  void main(){
+    tint=pigment;
+    N=mat3(modelViewMatrix*model)*orientation;
+    gl_Position=projectionMatrix*modelViewMatrix*model*vec4(position,1.);
+  }`,
+    srgb +
+      `
+  in vec3 tint,N;
+  uniform float wire,light,mode;
+  void main(){
+    if(mode==2.){pixel=vec4(0.,0.,0.,1.);return;}
+    if(wire>1.5){pixel=vec4(.01,.02,.05,1.);return;}
+    if(wire>.5){pixel=vec4(.22,.83,1.,1.);return;}
+    vec3 normal=normalize(N);
+    float key=max(0.,dot(normal,normalize(vec3(-.45,.5,.85))));
+    float sheen=pow(max(0.,dot(normal,normalize(vec3(-.26,.3,1.)))),30.);
+    float rim=pow(1.-abs(normal.z),3.);
+    vec3 color=tint*(.72+.29*key)*light+vec3(.012*sheen+.021*rim)*light;
+    pixel=vec4(displayRGB(color),1.);
+  }`,
+    resources,
+  )
+  buffer(geo.positions, 'position')
+  buffer(geo.colors, 'pigment')
+  buffer(geo.normals, 'orientation')
+  const faces = buffer(geo.indices)
+  let lines
+  return (camera, matrix, wire) => {
+    bind()
+    set({ ...camera, model: new Float32Array(matrix), wire: +wire })
+    if (wire === true) {
+      if (!lines) {
+        const edges = new Uint32Array(geo.indices.length * 2)
+        for (let i = 0; i < geo.indices.length; i += 3) {
+          const a = geo.indices[i],
+            b = geo.indices[i + 1],
+            c = geo.indices[i + 2]
+          edges.set([a, b, b, c, c, a], i * 2)
+        }
+        lines = buffer(edges)
+      }
+      lines()
+      gl.drawElements(gl.LINES, geo.indices.length * 2, gl.UNSIGNED_INT, 0)
+    } else {
+      faces()
+      gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0)
+    }
+  }
+}
+
 function shape(gl, n, geo, resources, studio) {
+  if (n.kind === 'sculpt') return solidShape(gl, geo, resources)
   const { buffer, bind, set, sampler } = pipeline(gl, vertex, fragment(n, studio), resources)
   const dynamic = ['liquid', 'shell', 'strands'].includes(n.kind)
   const points = buffer(geo.positions, 'position', 3, dynamic)
@@ -307,17 +367,20 @@ function scene(gl, source, resources) {
     )
   const items = nodes.map((node, i) => {
     const n = props(node)
-    if (!['joint', 'shell', 'strands', 'liquid', ...patches].includes(n.kind) || n.action !== 'none')
+    if (
+      !['joint', 'shell', 'strands', 'liquid', 'sculpt', ...patches].includes(n.kind) ||
+      n.action !== 'none'
+    )
       throw Error(
         'Object ' +
           (i + 1) +
-          ' needs the full Buddy editor. This renderer supports joints, shells, strands, liquids, lofts, tubes and lathes without game actions.',
+          ' needs the full Buddy editor. This renderer supports joints, shells, strands, liquids, sculpts, lofts, tubes and lathes without game actions.',
       )
     const rig = patches.includes(n.kind)
       ? patch(n)
       : n.kind === 'joint'
         ? null
-        : { shell, strands, liquid }[n.kind](n)
+        : { shell, strands, liquid, sculpt }[n.kind](n)
     const parent = joints.get(n.parent)
     const radius =
       n.kind === 'liquid'
@@ -385,7 +448,7 @@ export class NativeStage {
       const { n, parent, keys, rig } = item
       const local = pose(n, keys, time, i)
       item.matrix = parent ? product(parent.matrix, local) : local
-      rig?.update(time, w, item.matrix)
+      rig?.update?.(time, w, item.matrix)
     }
   }
   camera() {
@@ -486,7 +549,8 @@ export class NativeStage {
     const translucent = []
     for (const item of this.items) {
       if (!item.visible || !item.draw) continue
-      if (!wire && item.n.opacity === 1 && !refracting(item.n)) item.draw(camera, item.matrix, false)
+      if (!wire && (item.n.opacity ?? 1) === 1 && !refracting(item.n))
+        item.draw(camera, item.matrix, false)
       else {
         const m = item.matrix,
           v = modelViewMatrix

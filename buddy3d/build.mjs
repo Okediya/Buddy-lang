@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { packPhoto, packPicture } from '../src/picture.js'
+import { sourceGLB } from '../src/asset-glb.js'
 import { photoLine } from '../src/photo.js'
 
 const root = 'site-dist/buddy3d/'
@@ -18,6 +19,10 @@ async function checked(name, digest) {
 const model = await checked(
   'model.onnx',
   'fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d',
+)
+await out(
+  'subject-v1.onnx',
+  await checked('u2netp.onnx', '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8'),
 )
 const split = Math.ceil(model.length / 2)
 await out('depth-v1-a.bin', model.subarray(0, split))
@@ -42,10 +47,15 @@ for (const name of [
   'depth.js',
   'credits.txt',
   'lake.webp',
+  'apple.webp',
   'portrait.webp',
   'rove-gt.webp',
 ])
   await copy('buddy3d/' + name, name)
+const apple = await readFile('buddy3d/examples/apple.buddy', 'utf8')
+await out('apple.buddy', apple)
+await out('apple.buddy3d', packPicture(apple))
+await out('apple.glb', sourceGLB(apple))
 await out(
   'rove-gt.buddy3d',
   packPicture(await readFile('examples/rove-gt.buddy', 'utf8'), {

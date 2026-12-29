@@ -103,6 +103,7 @@ const icons = {
   eye: Eye,
   hidden: EyeOff,
   sphere: Circle,
+  sculpt: Box,
   shell: Orbit,
   liquid: Droplets,
   loft: Orbit,

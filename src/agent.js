@@ -10,6 +10,7 @@ import {
   limits,
   integers,
   boundsFor,
+  sceneLimit,
 } from './language.js'
 import { caps, activations, parseModel, formatModel, plan, modelRanges } from './model-language.js'
 import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
@@ -20,6 +21,13 @@ import { parsePhoto, photoLine } from './photo.js'
 export { BuddyError }
 function program(source) {
   if (typeof source === 'string' && source.length <= paintLimit && isPainting(source)) return 'painting'
+  if (
+    typeof source === 'string' &&
+    source.length > sourceLimit &&
+    source.length <= sceneLimit(source) &&
+    /^(?:[ \t]*\/\/[^\n]*\n)*\s*world\s/.test(source)
+  )
+    return 'world'
   if (typeof source !== 'string' || source.length > sourceLimit)
     throw new BuddyError('E_SOURCE', 'Use up to 65536 characters')
   for (const line of source.split('\n')) {
@@ -136,6 +144,7 @@ function sceneNode(kind) {
               ? string(limits[key])
               : { type: 'string', pattern: '^#[a-fA-F0-9]{6}$' }
   }
+  if (kind === 'sculpt') return node(kind, properties, ['bands'])
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
@@ -268,7 +277,11 @@ export function emit(nodes) {
     else if (kind === 'network')
       source += [n.kind, ...operators[n.kind].map((k) => n[k])].join(' ') + '\n'
     else source += (kind === 'model' ? formatModel : format)([n])
-    if (source.length > (kind === 'painting' ? paintLimit : sourceLimit)) fail(i)
+    if (
+      source.length >
+      (kind === 'painting' ? paintLimit : kind === 'world' ? sceneLimit(source) : sourceLimit)
+    )
+      fail(i)
   }
   if (kind === 'app') createApp(source)
   else parseProgram(source)
