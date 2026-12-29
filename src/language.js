@@ -27,7 +27,7 @@ export const kinds = [
   'strands',
   ...patches,
 ]
-const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0 }
+const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0, ior: 1.52, grain: 0 }
 const skin = {
   ...surface,
   color: '#a1b3c8',
@@ -55,6 +55,11 @@ export const defaults = {
     shadows: true,
     light: 1.2,
     sun: 'studio',
+    aperture: 0,
+    sunDirection: [-1, 1.5, 0.5],
+    sunRadius: 0.27,
+    caustics: true,
+    denoise: true,
     view: 'perspective',
     fov: 32,
     angle: 26,
@@ -139,6 +144,11 @@ export const enums = {
 }
 export const ranges = {
   current: [-20, 20],
+  aperture: [0, 1],
+  sunDirection: [-10, 10],
+  sunRadius: [0, 15],
+  ior: [1, 3],
+  grain: [0, 1],
   steps: [1, 16],
   sides: [3, 192],
   copies: [1, 144],
@@ -300,6 +310,8 @@ export function parse(source, diagnostics) {
         if (key === 'action' && node.action === 'player' && player)
           fail('E_PLAYER', 'One player per world', undefined, valueAt)
       }
+      if (node.sunDirection && Math.hypot(...node.sunDirection) < 1e-6)
+        fail('E_SUN', 'Give the sun a nonzero direction', undefined, start)
       if (node.track && (node.action === 'player' || (node.motion && node.motion !== 'none')))
         fail('E_TRACK', 'Choose one of track, motion or player control', undefined, start)
       if (node.parent && !joints.has(node.parent))

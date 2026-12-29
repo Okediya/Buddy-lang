@@ -58,6 +58,19 @@ The full editor is in `offline/Buddy-Lang.html`. Open the scene menu, select **M
 
 The offline build recreates the output folder, so build the study afterward. Browser tests and MP4 capture use Chromium at `/usr/bin/chromium` or the path in `CHROMIUM`. Capture also requires FFmpeg with libx264. Use `--native` for the direct WebGL path or omit it to use the full editor renderer. Capture records at 1920 × 1080, 24 fps, without sound, for up to 600 seconds. Choose a new filename for each take.
 
+## Render a glass of water from source
+
+The [offline renderer](LANGUAGE.md#offline-cpu-rendering) in this checkout uses a CPU path tracer to render Buddy geometry. In [the water study](examples/water.buddy) a straight copper straw appears to shift where it enters the water. Edit the water level, move a light or change the camera to test what causes the image to change.
+
+With Node.js 22.13+ and a C++17 compiler named `c++`, run
+
+```sh
+node bin/buddy.js render examples/water.buddy 480 12 > water.png
+npm run test:trace
+```
+
+This feature is experimental and separate from the 0.3.0 npm release and browser preview.
+
 ## ROVE GT in the development build
 
 [ROVE GT](examples/rove-gt.buddy) describes a sports coupe in Buddy Lang. It uses [lofts, tubes and lathes](LANGUAGE.md#curved-panels-and-turned-parts). The geometry, paint, lighting, shadows and wheel animation are generated locally. This build adds language features beyond the published 0.3.0 package.

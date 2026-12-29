@@ -24,7 +24,7 @@ The [Medusa study](examples/medusa.buddy) tests a first set of reusable features
 The next milestones toward independent photorealistic rendering each need a reproducible scene.
 
 1. [ROVE GT](examples/rove-gt.buddy) models a hard-surface vehicle with procedural curves, lofts and revolved profiles. Inspect its topology in wireframe. Next, add automatic bevels and test panel continuity at mixed resolutions.
-2. Render the same materials under changing light. Measure reflection, transmission and shadow behavior against reference scenes.
+2. [Water](examples/water.buddy) tests an [offline CPU path tracer](LANGUAGE.md#offline-cpu-rendering) with glass, absorption and focused sunlight. Run `npm run test:trace` to check optical calculations and changing illumination. Next, match camera and lighting measurements from a photographed glass, quantify image differences and check how reflections hold up across frames.
 3. Add colliders, skeletons and weighted skinning. Verify joint limits, foot contact and deformation under motion.
 4. Extend the direct renderer to more object types and shadow maps. Compare frames, timing and memory with the full editor on multiple GPUs. Publish a compatibility table for both rendering paths.
 

@@ -42,6 +42,11 @@ Separate tokens with spaces. Use JSON double quotes and escaping for strings, si
 | particles | 0 | Volume density from 0 to 1, up to 2,400 points |
 | impulse | 0 | Radial tap force from 0 to 15, active during playback without a player |
 | orbit | 0 | Camera rotation around the target, −360 to 360 degrees per second |
+| sunDirection | −1 1.5 0.5 | Offline direction from the scene to the sun, nonzero XYZ vector with components between −10 and 10 |
+| sunRadius | 0.27 | Offline angular radius of the sun in degrees, 0 to 15. A larger disc softens shadows |
+| aperture | 0 | Offline lens radius in scene units, 0 to 1. A pinhole uses 0. Orthographic views ignore it |
+| caustics | on | Trace sunlight through glass onto diffuse surfaces in offline renders |
+| denoise | on | Filter noise using sample variance and surface normals in offline renders with more than one sample per pixel |
 
 ## Common object properties
 
@@ -208,3 +213,61 @@ Files allow 65,536 JavaScript string units, 180 objects, 80 characters per label
 - **GLB** carries visible static geometry and materials. It omits stage lighting, grid, editor overlays and actions.
 - **PNG** captures the current canvas at its rendered resolution.
 - **WebM** captures six seconds of the running canvas without sound, at a fixed 24 fps. Stop ends recording early.
+
+
+## Offline CPU rendering
+
+The development checkout includes a Node-only still renderer. Install Node.js 22.13+ and a C++17 compiler named `c++` on the system path. Tested with GCC on Linux. No third-party renderer, image assets, package installation or GPU are required for this command.
+
+```sh
+node bin/buddy.js check examples/water.buddy
+node bin/buddy.js render examples/water.buddy 480 12 > draft.png
+node bin/buddy.js render examples/water.buddy 1080 40 0 > study.png
+```
+
+`buddy render FILE [width] [samples] [seconds]` writes a binary PNG to standard output. Use a fresh destination file. Errors are JSON on standard error. The default is 720 pixels wide, 12 paths per pixel, at time 0. Height is the width divided by the world's `aspect`, rounded to the nearest pixel. The host chooses the work budget. Width is 16–4096, height at most 4096, samples 1–512, total camera samples at most 536870912, time 0–600 seconds. Large scenes can take minutes. The native worker has a 30-minute timeout per frame. It needs a writable temporary directory that permits execution.
+
+### First experiment
+
+```text
+world "Lens" frame 3 aspect 1.5 focus 0.9 angle 0 pitch 14 grid off sunDirection -1 1 -0.5
+sphere at 0 0.9 0 size 1.8 finish glass color #ffffff ior 1.52 roughness 0
+box at 0 -0.1 0 width 12 height 0.2 depth 10 color #c0b29e grain 0.4
+box at 0.35 1 -1.7 width 0.2 height 2 color #ca321a
+```
+
+Move the red bar or change `ior` to 1. Compare the visible bend in the bar. In [water.buddy](examples/water.buddy), set `hidden on` on the Water lathe and Drops joint to empty the glass. The Copper straw is one straight tube modeled with a hollow lathe. Its apparent displacement comes from the ray paths. Switch `caustics off` to remove the focused sunlight in the shadow. To try a different camera position at one second, add `orbit 5` to the header and supply 1 as the final argument.
+
+### Surfaces and light
+
+- Use `box`, `sphere`, `lathe`, `loft`, `tube` and `joint`. The renderer uses sharp box edges, analytic spheres and the same tessellated patches and motion transforms as the WebGL player. Hidden parents hide their descendants. Unsupported visible kinds fail with `E_RENDER_KIND`. Tracks, motion presets and camera orbit are sampled at the specified time.
+- For a clear solid use `finish glass color #ffffff roughness 0`. Set `ior` from 1 to 3. It defaults to 1.52. Air is approximately 1, water 1.333 and common glass about 1.5. Each color channel specifies transmission over **one world unit** after converting sRGB to linear light. Longer paths absorb more light. Low nonzero roughness perturbs the surface normal. Glass uses volume transmission and ignores partial alpha. Zero opacity hides any shape.
+- Model glass as closed volumes, with the camera outside. Each boundary crossing changes which volume the ray occupies. At overlaps, earlier objects have priority. Let the liquid extend slightly inside the wall of the glass and declare the glass first. Avoid coincident faces. Use separate nodes for overlapping solids. Open surfaces can give incorrect refraction.
+- `finish metal` and `alloy` give tinted reflections. `lacquer` adds a reflective coat. Other opaque finishes use diffuse shading. `grain` from 0 to 1 adds procedural variation in world space to opaque surfaces. The default is 0. `finish light` and `glow` produce emission. Use geometry for a floor, reflectors or light blockers.
+- `sun` sets the key light tint. `light` sets its strength and `background` lights the surrounding sky. Occlusion and shadows are intrinsic. Browser guides, the `shadows` switch, gallery stage, particles, medium presets, controls and game actions do not affect the offline image. The browser keeps its interactive preview shaders. New optical properties apply to offline renders only.
+
+### Rendering several frames
+
+The optional `buddy-lang/trace` entry point exposes synchronous `render(source, options)` and `createRenderer()`. The first returns PNG bytes directly. The second provides a reusable renderer with a synchronous `render` method. It compiles the bundled C++ worker once in a private temporary directory and reuses the binary until closed. It sends only numeric scene data to the worker. The agent checker, MCP and browser do not start a compiler.
+
+```js
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createRenderer } from 'buddy-lang/trace'
+
+const source = readFileSync('examples/water.buddy', 'utf8').replace('angle -3', 'angle -3 orbit 5')
+const renderer = createRenderer()
+try {
+  for (const time of [0, 0.5, 1]) {
+    const png = renderer.render(source, { width: 360, samples: 8, time })
+    writeFileSync('frame-' + time + '.png', png)
+  }
+} finally {
+  renderer.close()
+}
+```
+
+### Current limits
+
+The renderer samples up to 20 surface interactions and four diffuse hits. It uses Fresnel probabilities, Snell refraction, exponential absorption and a finite photon map for sunlight concentrated by glass. The roughness model, photon density, highlight clamp and noise filter are approximations. Fine features can blur or show noise. Transparent shadows from the sky or emissive objects can be noisy. The study models a fixed water surface, including the curve at the rim. Fluid dynamics, spectral dispersion, temporal filtering and GPU rendering remain future work. This example tests the optics of a coded scene. Photographic accuracy would require a measured reference and comparison.
+
+Run `npm run test:trace` for the C++ optics checks and native PNG tests, including the ROVE GT geometry. Run `npm test` for syntax, validation and transform checks.

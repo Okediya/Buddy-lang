@@ -6,6 +6,7 @@ import { train, predict } from '../src/ml.js'
 import { request } from '../src/protocol.js'
 
 const help = `Buddy Lang 0.3
+  buddy render FILE [width] [samples] [seconds]   write an offline PNG to stdout (C++17)
   buddy check FILE                 validate source and report diagnostics
   buddy schema world|app|model|network print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
@@ -16,7 +17,7 @@ const help = `Buddy Lang 0.3
   buddy build FILE [assets.json]   write a standalone app as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
-Use - for stdin. Results and errors are JSON except emit and help.`
+Use - for stdin. Results and errors are JSON except render, build, emit and help.`
 
 async function write(value) {
   if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
@@ -72,6 +73,13 @@ async function serve(bridge) {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === 'render' && file && rest.length <= 2) {
+    const { render } = await import('../src/trace/index.js')
+    const [width, samples, time] = [input, ...rest].map((x) => (x === undefined ? undefined : Number(x)))
+    const png = render(await read(file, 262144), { width, samples, time })
+    if (!process.stdout.write(png)) await once(process.stdout, 'drain')
+    return
+  }
   if (command === 'mcp' && !input && (!file || file === '--playground')) {
     const bridge = file ? await (await import('./playground.js')).playground() : null
     try {
