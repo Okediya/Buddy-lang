@@ -58,6 +58,23 @@ The full editor is in `offline/Buddy-Lang.html`. Open the scene menu, select **M
 
 The offline build recreates the output folder, so build the study afterward. Browser tests and MP4 capture use Chromium at `/usr/bin/chromium` or the path in `CHROMIUM`. Capture also requires FFmpeg with libx264. Use `--native` for the direct WebGL path or omit it to use the full editor renderer. Capture records at 1920 × 1080, 24 fps, without sound, for up to 600 seconds. Choose a new filename for each take.
 
+## ROVE GT in the development build
+
+[ROVE GT](examples/rove-gt.buddy) describes a sports coupe in Buddy Lang. It uses [lofts, tubes and lathes](LANGUAGE.md#curved-panels-and-turned-parts). The geometry, paint, lighting, shadows and wheel animation are generated locally. This build adds language features beyond the published 0.3.0 package.
+
+After `npm ci`, run these commands from the source directory.
+
+```sh
+node bin/buddy.js check examples/rove-gt.buddy
+npm run gt
+npm run test:gt
+npm run still -- examples/rove-gt.buddy ROVE-GT-4K.png 49 10
+```
+
+Open `offline/ROVE-GT.html` in Chrome with WebGL 2. Drag to orbit, scroll to zoom and choose a paint color. Select the play icon for the wheel tracks, the bulb for lights or the cube for wireframe. The camera button saves a PNG. **Buddy code** opens the actual source. To slow the wheels, change both four-second tracks to eight seconds and press **Run**, then play. Save your edits with **Save .buddy** before closing.
+
+The browser test and 4K still exporter use the Chromium executable in `CHROMIUM` or `/usr/bin/chromium`. The still command accepts optional camera angle and pitch values in degrees and writes to a new PNG file. Running `npm run offline` replaces the offline directory, so run `npm run gt` afterward.
+
 ## Pick a starting point
 
 | First line | What it does | Run it |

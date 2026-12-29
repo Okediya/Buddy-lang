@@ -1,3 +1,5 @@
+import { patch, patches, finishes } from './patch.js'
+import { gallery, galleryShader } from './gallery.js'
 // Buddy's direct WebGL 2 path. The host supplies a canvas, source and a clock.
 import { parse, props } from './language.js'
 import { frames, sampleTrack } from './timeline.js'
@@ -18,21 +20,23 @@ const vertex = `
  in vec3 position,orientation;
  in vec2 uv;
  out vec2 buddyUV;
- out vec3 vViewPosition,eyeNormal,worldNormal;
+ out vec3 vViewPosition,eyeNormal,worldNormal,vWorld;
+ uniform float mode,area;
  void main(){
-   vec4 eye=modelViewMatrix*model*vec4(position,1.);
+   vWorld=(model*vec4(position,1.)).xyz;
+   vec4 eye=modelViewMatrix*vec4(vWorld,1.);
    vViewPosition=-eye.xyz;
    worldNormal=mat3(model)*orientation;
    eyeNormal=mat3(modelViewMatrix)*worldNormal;
    buddyUV=uv;
-   gl_Position=projectionMatrix*eye;
+   gl_Position=mode==2.?vec4(vWorld.xz/area,vWorld.y/area,1.):projectionMatrix*eye;
  }`
 const srgb = `
  vec3 displayRGB(vec3 c) {
    c=max(c,vec3(0.));
    return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
  }`
-const fragment = (n) => `
+const fragment = (n, studio) => `
  in vec2 buddyUV;
  in vec3 vViewPosition,eyeNormal,worldNormal;
  uniform vec3 diffuse,sun,sky;
@@ -40,11 +44,25 @@ const fragment = (n) => `
  uniform mat4 modelViewMatrix;
  ${srgb}
  ${noise}
+ ${studio ? galleryShader : ''}
  void main(){
+   ${studio ? `if(mode==2.){pixel=vec4(exp(-max(0.,vWorld.y)*2.2),0.,0.,1.);return;}` : ''}
    if(wire>1.5){pixel=vec4(.006,.025,.06,1.);return;}
    if(wire>0.5){pixel=vec4(.35,.9,1.,.52);return;}
    vec3 normal=normalize(eyeNormal)*(gl_FrontFacing?1.:-1.);
    vec3 N=normalize(worldNormal)*(gl_FrontFacing?1.:-1.);
+   ${
+     studio
+       ? `
+   vec3 view=normalize(transpose(mat3(modelViewMatrix))*vViewPosition);
+   N=normalize(worldNormal);
+   if(dot(view,N)<0.)N=-N;
+   vec3 value=shadeStudio(N,view,vWorld,buddyUV,diffuse,roughness,style.x);
+   pixel=vec4(displayRGB(value),opacity);
+   return;
+   `
+       : ''
+   }
    vec3 L=normalize(vec3(-5.,10.,6.));
    vec3 K=normalize(vec3(4.,6.,-5.));
    vec3 H=normalize(mat3(modelViewMatrix)*L+normalize(vViewPosition));
@@ -55,29 +73,35 @@ const fragment = (n) => `
    vec3 outgoingLight=diffuse*(irradiance*${n.finish === 'metal' ? '.019' : '.31831'}+glow)+
      sun*spec*(1.-roughness)*light*.25;
    vec4 diffuseColor=vec4(diffuse,opacity);
-   ${finishShader(n)}
+   ${studio ? '' : finishShader(n)}
    pixel=vec4(displayRGB(outgoingLight),opacity>=1.?1.:diffuseColor.a);
  }`
 
 // Programs and vertex buffers have the same lifetime as the loaded scene.
 function pipeline(gl, vs, fs, resources) {
-  const program = gl.createProgram()
-  resources.push(() => gl.deleteProgram(program))
-  for (const [kind, code] of [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ]) {
-    const shader = gl.createShader(kind)
-    const prefix = kind === gl.FRAGMENT_SHADER ? 'out vec4 pixel;\n' : ''
-    gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + prefix + code)
-    gl.compileShader(shader)
-    const error = !gl.getShaderParameter(shader, gl.COMPILE_STATUS) && gl.getShaderInfoLog(shader)
-    if (!error) gl.attachShader(program, shader)
-    gl.deleteShader(shader)
-    if (error) throw Error(error)
+  resources.programs ??= new Map()
+  const key = vs + fs
+  let program = resources.programs.get(key)
+  if (!program) {
+    program = gl.createProgram()
+    resources.push(() => gl.deleteProgram(program))
+    for (const [kind, code] of [
+      [gl.VERTEX_SHADER, vs],
+      [gl.FRAGMENT_SHADER, fs],
+    ]) {
+      const shader = gl.createShader(kind)
+      const prefix = kind === gl.FRAGMENT_SHADER ? 'out vec4 pixel;\n' : ''
+      gl.shaderSource(shader, '#version 300 es\nprecision highp float;\n' + prefix + code)
+      gl.compileShader(shader)
+      const error = !gl.getShaderParameter(shader, gl.COMPILE_STATUS) && gl.getShaderInfoLog(shader)
+      if (!error) gl.attachShader(program, shader)
+      gl.deleteShader(shader)
+      if (error) throw Error(error)
+    }
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+    resources.programs.set(key, program)
   }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   const vao = gl.createVertexArray()
   resources.push(() => gl.deleteVertexArray(vao))
   gl.bindVertexArray(vao)
@@ -114,13 +138,15 @@ function pipeline(gl, vs, fs, resources) {
       if (dynamic) gl.bufferSubData(target, 0, data)
     }
   }
-  return { bind, set, buffer }
+  const sampler = (key, slot) => gl.uniform1i(gl.getUniformLocation(program, key), slot)
+  return { bind, set, buffer, sampler }
 }
 
-function shape(gl, n, geo, resources) {
-  const { buffer, bind, set } = pipeline(gl, vertex, fragment(n), resources)
-  const points = buffer(geo.positions, 'position', 3, true)
-  const normals = buffer(geo.normals, 'orientation', 3, true)
+function shape(gl, n, geo, resources, studio) {
+  const { buffer, bind, set } = pipeline(gl, vertex, fragment(n, studio), resources)
+  const dynamic = ['shell', 'strands'].includes(n.kind)
+  const points = buffer(geo.positions, 'position', 3, dynamic)
+  const normals = buffer(geo.normals, 'orientation', 3, dynamic)
   buffer(geo.uv, 'uv', 2)
   const idx = geo.indices
   // Each quad contributes its top, left and diagonal. Neighboring quads supply
@@ -137,12 +163,14 @@ function shape(gl, n, geo, resources) {
   const lines = buffer(edges),
     faces = buffer(idx)
   bind()
-  set({
+  const material = {
+    style: [['standard', ...finishes, 'light'].indexOf(n.finish === 'metal' ? 'alloy' : n.finish), 0, 0],
     diffuse: rgb(n.color),
     opacity: n.opacity,
     roughness: n.roughness,
     glow: n.glow + (n.finish === 'light' ? 1 : 0),
-  })
+  }
+  const model = new Float32Array(16)
   let version = geo.version
   return (camera, matrix, wire, cull) => {
     bind()
@@ -151,7 +179,8 @@ function shape(gl, n, geo, resources) {
       normals()
       version = geo.version
     }
-    set({ ...camera, model: new Float32Array(matrix), wire: +wire })
+    model.set(matrix)
+    set({ ...material, ...camera, model, wire: +wire })
     if (wire === true) {
       lines()
       gl.drawElements(gl.LINES, edges.length, gl.UNSIGNED_SHORT, 0)
@@ -167,6 +196,7 @@ function shape(gl, n, geo, resources) {
   }
 }
 function environment(gl, w, resources) {
+  if (w.medium === 'gallery') return gallery(gl, w, resources, pipeline, rgb)
   const sky = pipeline(
     gl,
     'out vec2 v;void main(){v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.-1.,1.,1.);}',
@@ -217,13 +247,19 @@ function scene(gl, source, resources) {
     )
   const items = nodes.map((node, i) => {
     const n = props(node)
-    if (!['joint', 'shell', 'strands'].includes(n.kind) || n.action !== 'none')
+    if (!['joint', 'shell', 'strands', ...patches].includes(n.kind) || n.action !== 'none')
       throw Error(
         'Object ' +
           (i + 1) +
-          ' needs the full Buddy editor. This renderer supports joints, shells and strands without game actions.',
+          ' needs the full Buddy editor. This renderer supports joints, shells, strands, lofts, tubes and lathes without game actions.',
       )
-    const rig = n.kind === 'shell' ? shell(n) : n.kind === 'strands' ? strands(n) : null
+    const rig = patches.includes(n.kind)
+      ? patch(n)
+      : n.kind === 'shell'
+        ? shell(n)
+        : n.kind === 'strands'
+          ? strands(n)
+          : null
     const parent = joints.get(n.parent)
     const radius =
       n.kind === 'shell' ? Math.max(...n.profile.split('|').map((p) => Number(p.split(',')[1]))) : 0
@@ -234,7 +270,15 @@ function scene(gl, source, resources) {
       radius,
       visible: !n.hidden && (!parent || parent.visible),
       keys: n.track ? frames(n.track) : null,
-      draw: rig ? shape(gl, n, rig.geometry, resources) : null,
+      draw: rig
+        ? shape(
+            gl,
+            n,
+            rig.geometry,
+            resources,
+            world.medium === 'gallery' || finishes.includes(n.finish),
+          )
+        : null,
     }
     if (n.kind === 'joint') joints.set(n.label, item)
     return item
@@ -305,7 +349,10 @@ export class NativeStage {
       height = this.canvas.clientHeight || this.canvas.height
     const aspect = width / height
     const rotation = transform([0, 0, 0], [-this.pitch, this.angle, 0])
-    const half = w.frame * 0.5 * Math.max(1, (w.aspect * (width < 560 ? 0.85 : 1)) / aspect)
+    const half =
+      w.frame *
+      0.5 *
+      Math.max(1, (w.aspect * (width < 560 && w.medium !== 'gallery' ? 0.85 : 1)) / aspect)
     const distance = (w.frame * 0.5) / Math.tan((w.fov * rad) / 2)
     const perspective = w.view === 'perspective'
     const scale = (perspective ? distance : this.zoom) / half
@@ -373,6 +420,8 @@ export class NativeStage {
       modelViewMatrix,
       projectionMatrix,
       light: w.light,
+      mode: 0,
+      lamps: this.lamps === false ? 0 : 1,
       sun: rgb({ studio: '#fff6e6', sunset: '#ffb073', cool: '#bbdcff' }[w.sun]),
       sky: rgb({ studio: '#fffefe', sunset: '#ffd2c2', cool: '#c1d9ff' }[w.sun]),
     }
@@ -380,7 +429,7 @@ export class NativeStage {
     gl.disable(gl.BLEND)
     gl.disable(gl.DEPTH_TEST)
     gl.clear(gl.DEPTH_BUFFER_BIT)
-    this.env.background(this.time)
+    this.env.background(this.time, camera, this.items, width, height)
     gl.enable(gl.DEPTH_TEST)
     // A solid depth pass keeps back-facing and internal wires from washing out the silhouette.
     if (wire) {

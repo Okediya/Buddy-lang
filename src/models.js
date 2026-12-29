@@ -1,3 +1,4 @@
+import { patch, patches } from './patch.js'
 import { shell, strands } from './living.js'
 import { surface } from './surface.js'
 import * as T from 'three'
@@ -287,8 +288,11 @@ export function build(g, n) {
     case 'joint':
       return
     case 'shell':
+    case 'loft':
+    case 'tube':
+    case 'lathe':
     case 'strands': {
-      const rig = kind === 'shell' ? shell(n) : strands(n)
+      const rig = patches.includes(kind) ? patch(n) : kind === 'shell' ? shell(n) : strands(n)
       const data = rig.geometry
       const geo = new T.BufferGeometry()
       geo.setIndex(new T.BufferAttribute(data.indices, 1))
@@ -297,6 +301,7 @@ export function build(g, n) {
       geo.setAttribute('normal', new T.BufferAttribute(data.normals, 3).setUsage(T.DynamicDrawUsage))
       const m = mesh(g, geo, c)
       if (n.opacity < 1) m.castShadow = false
+      if (patches.includes(kind)) return m
       g.deform = (t, world, matrix, reset) => {
         const version = data.version
         rig.update(t, world, matrix.elements, reset)

@@ -1,3 +1,4 @@
+import { patches, layout, finishes } from './patch.js'
 import { frames } from './timeline.js'
 import { BuddyError, lines, suggest } from './syntax.js'
 // A scene is data. Parsing never evaluates user input as JS.
@@ -24,11 +25,23 @@ export const kinds = [
   'joint',
   'shell',
   'strands',
+  ...patches,
 ]
 const surface = { finish: 'standard', opacity: 1, roughness: 0.48, glow: 0 }
+const skin = {
+  ...surface,
+  color: '#a1b3c8',
+  points: '0,0,0 0,1,0',
+  steps: 4,
+  mirror: false,
+  smooth: true,
+  copies: 1,
+  step: [0, 0, 0],
+  radial: false,
+}
 const solid = { ...surface, roughness: 0.68 }
 const rhythm = { pulse: 0, rate: 0.5, phase: 0 }
-export const integers = new Set(['count', 'lobes'])
+export const integers = new Set(['count', 'lobes', 'steps', 'sides', 'copies'])
 export const defaults = {
   world: {
     background: '#e6ebf6',
@@ -70,6 +83,9 @@ export const defaults = {
   mushroom: { color: '#f84834' },
   bush: { color: '#51b942' },
   joint: {},
+  loft: { ...skin, points: '0,0,0 1,0,0|0,1,0 1,1,0' },
+  tube: { ...skin, radius: 0.02, sides: 10 },
+  lathe: { ...skin, sides: 80, points: '-0.5,0 -0.5,0.4 0.5,0.4 0.5,0', smooth: false, steps: 1 },
   shell: {
     ...surface,
     ...rhythm,
@@ -111,8 +127,8 @@ export const shared = {
   parent: '',
 }
 export const enums = {
-  medium: ['air', 'water', 'space'],
-  finish: ['standard', 'metal', 'pearl', 'membrane', 'light'],
+  medium: ['air', 'water', 'space', 'gallery'],
+  finish: ['standard', 'metal', 'pearl', 'membrane', 'light', ...finishes],
   motion: motions,
   ease: ['linear', 'smooth', 'step'],
   repeat: ['once', 'loop', 'pingpong'],
@@ -123,6 +139,10 @@ export const enums = {
 }
 export const ranges = {
   current: [-20, 20],
+  steps: [1, 16],
+  sides: [3, 192],
+  copies: [1, 144],
+  step: [-10, 10],
   orbit: [-360, 360],
   impulse: [0, 15],
   gravity: [-40, 40],
@@ -170,6 +190,7 @@ export const limits = {
   label: 80,
   group: 36,
   target: 36,
+  points: 12288,
   profile: 320,
   parent: 80,
   rows: 320,
@@ -184,7 +205,8 @@ const schemas = Object.fromEntries(
 export function parse(source, diagnostics) {
   const scene = []
   const joints = new Map()
-  let shells = 0,
+  let vertices = 0,
+    shells = 0,
     chains = 0
   let letters = 0,
     player = false
@@ -202,7 +224,7 @@ export function parse(source, diagnostics) {
       let length = 0
       function string(key) {
         const value = quoted(limits[key])
-        length += value.length
+        if (key !== 'points') length += value.length
         return value
       }
       if (peek()?.startsWith('"')) node.label = string('label')
@@ -297,8 +319,32 @@ export function parse(source, diagnostics) {
         fail('E_LIMIT', 'Use up to 24 shells per world', undefined, start)
       if (kind === 'strands' && chains + (node.count ?? defaults.strands.count) > 192)
         fail('E_LIMIT', 'Use up to 192 individual strands per world', undefined, start)
+      let cost = 0
+      if (patches.includes(kind)) {
+        const shape = layout(props(node))
+        if (!shape)
+          fail(
+            'E_POINTS',
+            kind === 'loft'
+              ? 'Use 2–36 equal rows of 2–64 x,y,z points separated by spaces. Separate rows with |'
+              : kind === 'lathe'
+                ? 'Use 2–64 space-separated x,radius pairs with nonnegative radii'
+                : 'Use 2–64 space-separated x,y,z points',
+            undefined,
+            start,
+          )
+        cost = shape.count
+        if (cost > 65535 || vertices + cost > 800000)
+          fail(
+            'E_LIMIT',
+            'Use up to 65535 vertices per patch and 800000 total. Reduce steps, sides or copies.',
+            undefined,
+            start,
+          )
+      }
       if (letters + length > limits.letters)
         fail('E_LIMIT', 'Scene text exceeds 1800 characters', undefined, start)
+      vertices += cost
       letters += length
       if (node.action === 'player') player = true
       if (kind === 'joint') joints.set(node.label, 1 + (joints.get(node.parent) ?? 0))
@@ -328,7 +374,16 @@ export function format(nodes) {
                   ? v
                     ? 'on'
                     : 'off'
-                  : ['rows', 'values', 'target', 'group', 'track', 'profile', 'parent'].includes(k)
+                  : [
+                        'rows',
+                        'values',
+                        'target',
+                        'group',
+                        'track',
+                        'profile',
+                        'parent',
+                        'points',
+                      ].includes(k)
                     ? JSON.stringify(v)
                     : v
               return k + ' ' + out

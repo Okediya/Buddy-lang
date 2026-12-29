@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ROVE GT · Buddy Lang</title>
+<style>
+@font-face{font-family:Inter;src:url(data:font/woff2;base64,INTERDATA)}
+*{box-sizing:border-box}
+:root{font:14px Inter,system-ui,sans-serif;color-scheme:dark;color:#fafbff;background:#0b0e13;--line:#ffffff2b;--glass:#10151cc4}
+body{margin:0;display:flex;height:100dvh;overflow:hidden}
+main{position:relative;flex:1;min-width:0;min-height:0;container-type:size;isolation:isolate}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+button{cursor:pointer;font:inherit;font-size:12px;font-weight:510;transition:background .2s,color .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:inherit;border-radius:24px;border:1px solid transparent;background:transparent;white-space:nowrap;height:38px;padding:0 14px}
+button:hover{background:#ffffff1c}
+button[aria-pressed=true]{color:#141820;background:#fff}
+:focus-visible{outline:2px solid #f89960;outline-offset:3px}
+button svg{width:17px;height:17px;stroke-width:1.7}
+.icon{width:38px;padding:0}
+header,footer,.row,nav,.dock,.brand,#paint{display:flex;align-items:center;gap:8px}
+header,footer{position:absolute;left:3.6%;right:3.6%;justify-content:space-between}
+header{top:clamp(20px,4.6cqh,60px);pointer-events:none}
+header>*{pointer-events:auto}
+h1{display:flex;align-items:center;gap:8px;font-weight:710;font-size:clamp(24px,3.2cqw,52px);letter-spacing:-.065em;line-height:1;margin:0}
+h1 i{font-weight:350;color:#d3d8df;letter-spacing:-.06em;transform:skewX(-12deg)}
+h1 svg{width:1.05em;height:1em;margin-right:6px}
+.brand{font-weight:500;color:#e6eaf2;letter-spacing:-.04em;font-size:15px;gap:7px}
+.brand svg{width:22px;height:22px}
+header .row{gap:10px}
+header button{border-color:var(--line);background:#161a20a6}
+header .brand{margin-right:12px}
+#source{background:#f6f8fb;color:#131720;font-weight:570;padding-inline:18px}
+#source:hover,#run:hover{background:#ced7e0}
+footer{bottom:clamp(23px,5cqh,60px)}
+main:after{content:'';position:absolute;inset:auto 0 0;height:25%;pointer-events:none;background:linear-gradient(transparent,#05080dba)}
+footer,header,#notice{z-index:1}
+#paint{border:0;margin:0;padding:0;gap:11px}
+#paint button{border-radius:50%;width:25px;height:25px;padding:0;background:linear-gradient(150deg,#ffffff88,transparent 47%,#0006),var(--color);border:1px solid #fff4}
+#paint button[aria-pressed=true]{outline:1.5px solid #fff;outline-offset:3px}
+#paint button:hover{transform:scale(1.07)}
+#paintName{font-size:12px;font-weight:490;margin-left:5px;text-shadow:0 2px 8px #111}
+nav,.dock{border:1px solid var(--line);border-radius:40px;background:var(--glass);backdrop-filter:blur(16px);padding:5px;gap:2px}
+nav{position:absolute;left:50%;transform:translateX(-50%)}
+.dock button[aria-pressed=true]{color:white;background:#ffffff32;border:1px solid #fff5}
+#notice{position:absolute;top:18%;left:50%;transform:translateX(-50%);font-size:12px;border-radius:16px;border:1px solid var(--line);background:#161b22eb;padding:8px 16px;text-align:center}
+aside{width:clamp(390px,38vw,720px);background:#0c1016;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:17px;padding:22px}
+aside .row{justify-content:space-between}
+aside .row strong{font:13px monospace;color:#e4e9f1}
+aside .row button{border-color:var(--line)}
+#run{background:#fff;color:#141820;flex:1}
+textarea{padding:14px;background:#121821;border:1px solid var(--line);border-radius:12px;color:#d7e5fa;font:13px/1.65 ui-monospace,monospace;resize:none;flex:1;min-height:66px;white-space:pre;tab-size:2}
+#status{font-size:12px;line-height:1.5;color:#bfc9d6}
+#status.error{color:#ffa886}
+@container(max-width:960px){
+ #paintName{display:none}
+ #paint{gap:9px}
+ #paint button{width:22px;height:22px}
+ nav button{padding-inline:11px}
+}
+@container(max-width:780px){
+ header .brand{display:none}
+ footer{bottom:4.5%;flex-wrap:wrap;gap:15px;justify-content:center}
+ nav{position:static;transform:none;order:2}
+ #paint{order:1;width:100%;justify-content:center;gap:16px}
+ #paint button{width:26px;height:26px}
+ .dock{order:3}
+ #paintName{display:block;min-width:80px}
+}
+@container(max-width:565px){
+ header{top:5%;left:5%;right:5%}
+ header .row{gap:6px}
+ #source{padding-inline:13px}
+ footer{flex-direction:column;gap:12px}
+ .dock{padding:0;background:transparent;backdrop-filter:none;border:none;gap:14px}
+ nav button{padding:0 15px;height:34px}
+ h1{font-size:24px;gap:5px}
+ h1 svg{margin-right:1px}
+ #paint{padding:8px}
+}
+@container(max-height:540px){
+ header{top:14px}
+ footer{bottom:10px;flex-direction:row;gap:8px;justify-content:space-between}
+ #paint{display:none}
+ nav{position:static;transform:none}
+ nav button{height:30px;padding-inline:12px}
+ .dock{gap:3px;padding:0}
+ .brand{display:none}
+}
+@media(max-width:920px){
+ body{flex-direction:column}
+ aside{height:55%;width:100%;padding:14px;gap:10px}
+ body:has(aside:not([hidden])) :is(header,footer){display:none}
+}
+@media(max-height:410px){
+ footer button{height:30px}
+ h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<main>
+<canvas aria-label="ROVE GT in 3D. Drag to orbit. Scroll or pinch to zoom. Use the arrow keys to turn the car." tabindex="0"></canvas>
+<header>
+ <h1><svg viewBox="0 0 50 34" fill="currentColor" aria-hidden="true"><path d="M12 1h29c11 0 11 13-1 17L29 21l9 12H25L12 16l21-4c4-1 5-3 2-3H7zM7 16h1l6 8-5 9H0z"/></svg>ROVE <i>GT</i></h1>
+ <div class="row"><div class="brand">LOGODATA Buddy Lang</div><button id="photo" class="icon" title="Save a render as PNG" aria-label="Save a render as PNG"><i data-lucide="camera"></i></button><button id="source"><i data-lucide="code-xml"></i>Buddy code</button></div>
+</header>
+<div id="notice" role="status" hidden></div>
+<footer>
+ <div id="paint" role="group" aria-label="Body paint"><span id="paintName"></span></div>
+ <nav aria-label="Camera view">
+  <button data-view="hero" aria-pressed="true">Studio</button>
+  <button data-view="front">Front</button>
+  <button data-view="side">Side</button>
+  <button data-view="back">Rear</button>
+ </nav>
+ <div class="dock">
+  <button id="orbit" class="icon" title="Auto orbit" aria-label="Auto orbit"><i data-lucide="orbit"></i></button>
+  <button id="play" class="icon" title="Spin wheels" aria-label="Spin wheels"><i data-lucide="play"></i></button>
+  <button id="lamps" class="icon" title="Lights" aria-label="Lights"><i data-lucide="lightbulb"></i></button>
+  <button id="mesh" class="icon" title="Wireframe" aria-label="Wireframe"><i data-lucide="box"></i></button>
+  <button id="reset" class="icon" title="Reset camera" aria-label="Reset camera"><i data-lucide="scan"></i></button>
+ </div>
+</footer>
+</main>
+<aside hidden>
+ <div class="row"><strong>rove-gt.buddy</strong><button class="icon" id="close" aria-label="Close editor"><i data-lucide="x"></i></button></div>
+ <textarea id="code" aria-label="Buddy Lang source" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+ <div id="status" role="status"></div>
+ <div class="row"><button id="restore">Restore</button><button id="save"><i data-lucide="download"></i>Save .buddy</button><button id="run"><i data-lucide="play"></i>Run</button></div>
+</aside>
+<script>STUDIOJS</script>
+</body>
+</html>

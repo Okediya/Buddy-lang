@@ -11,7 +11,7 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
 
-For a procedural animated scene, start with [Medusa](examples/medusa.buddy) and the [living worlds reference](LANGUAGE.md#living-worlds). Use the checkout CLI for this development syntax. When targeting the direct WebGL 2 player, use `grid off shadows off` with `joint`, `shell` and `strands` only. Declare each named joint before referencing it. The full editor supports other objects and game actions.
+For a procedural animated scene, start with [Medusa](examples/medusa.buddy) and the [living worlds reference](LANGUAGE.md#living-worlds). Use the checkout CLI for this development syntax. When targeting the direct WebGL 2 player, use `grid off shadows off` with `joint`, `shell`, `strands`, `loft`, `tube` and `lathe`. See the [ROVE GT example](examples/rove-gt.buddy) for mirrored surface modeling. Declare each named joint before referencing it. The full editor supports other objects and game actions.
 
 ## Generate, validate, repair
 

@@ -36,7 +36,7 @@ Separate tokens with spaces. Use JSON double quotes and escaping for strings, si
 | focus | 1.35 | Camera target Y, −40 to 40 |
 | frame | 10.8 | Height of the view at the target, 2 to 60 |
 | aspect | 1.2 | Minimum view width as a multiple of frame, 0.5 to 3. Narrow screens reduce this by 15% |
-| medium | air | Background lighting style. Choose air, water or space. Set forces separately |
+| medium | air | Background lighting style. Choose air, water, space or gallery. Set forces separately |
 | gravity | 9.81 | Downward strand acceleration, −40 to 40 |
 | current | 0 0 0 | X, Y, Z strand acceleration and particle drift, each −20 to 20 |
 | particles | 0 | Volume density from 0 to 1, up to 2,400 points |
@@ -74,6 +74,7 @@ A scene uses a right-handed coordinate system. X points right, Y up, and Z towar
 | island | Includes grass, stones and soil | Center at the grass surface |
 | tree, fox, rock, bush, mushroom, flower | Local units measured from ground | Base |
 | joint | Named pivot for child objects | Local origin |
+| loft, tube, lathe | See [curved panels](#curved-panels-and-turned-parts) | Local control points |
 | shell, strands | See [living worlds](#living-worlds) | Local Y axis and strand socket ring |
 | cloud, coin, spark | Use size for scale | Center |
 
@@ -119,13 +120,44 @@ To keep the rim and roots together, match the first shell radius to the socket r
 
 ### Materials
 
-Use `finish` with box, sphere, ring, cylinder, shell and strands. The default is `standard`. Choose `metal` for a reflective surface, `pearl` for a shifting edge tint, `membrane` for fine veins and speckles, or `light` for a self-lit color. The shaders compute these details from surface coordinates, lights and viewing angle. Set `opacity` from 0 to 1 (default 1), `roughness` from 0 to 1 (default 0.48 for shells and strands, 0.68 for solids), and `glow` from 0 to 4 (default 0). Glow brightens the surface itself. Layered transparency and reflections are approximations. GLB captures the base materials and static meshes. Use HTML to keep the shaders, physics and animation.
+Use `finish` with box, sphere, ring, cylinder, shell, strands, loft, tube and lathe. The default is `standard`. Choose `metal` for a reflective surface, `pearl` for a shifting edge tint, `membrane` for fine veins and speckles, or `light` for a self-lit color. The shaders compute these details from surface coordinates, lights and viewing angle. Set `opacity` from 0 to 1 (default 1), `roughness` from 0 to 1 (default 0.48 for shells and strands, 0.68 for solids), and `glow` from 0 to 4 (default 0). Glow brightens the surface itself. Layered transparency and reflections are approximations. GLB captures the base materials and static meshes. Use HTML to keep the shaders, physics and animation.
+
+### Curved panels and turned parts
+
+[ROVE GT](examples/rove-gt.buddy) uses these shapes for its bodywork, glazing, trim, wheels and lamps. To try one panel and a pair of turning parts, paste this example into the ROVE GT code editor and select **Run**.
+
+```text
+world "Axle" medium gallery background #545c68 grid off shadows off frame 3 focus 0.7 angle 46 pitch 12
+loft "Fairing" mirror on points "0,1,0.9 0.5,0.95,0.9 0.78,0.9,0.9|0,1.3,0 0.64,1.22,0 0.85,1.14,0|0,1,-0.9 0.5,0.92,-0.9 0.78,0.9,-0.9" steps 10 finish lacquer color #fe4509
+joint "Axle" at 0 0.42 0 track "0,0,0,0,0,0,0,1|4,0,0,0,360,0,0,1" repeat loop
+lathe parent "Axle" mirror on points "0.63,0.28 0.63,0.39 0.66,0.42 0.84,0.42 0.87,0.39 0.87,0.28 0.63,0.28" finish rubber color #222327
+tube parent "Axle" mirror on points "0.85,0,0 0.87,0.17,0.03 0.85,0.31,0.04" radius 0.02 copies 7 radial on finish alloy color #cee2ee
+```
+
+The `points` property is a quoted list. Separate points with spaces and coordinates with commas. Coordinates are local to the object and range from −100 to 100. A point string can use up to 12,288 characters.
+
+| Command | Input | Result |
+|---|---|---|
+| `loft` | 2–36 rows separated by a vertical bar. Each row has the same number of `x,y,z` points, from 2 to 64 | A panel passing through all stations. The first point in a row connects to the first point of the next row |
+| `tube` | 2–64 `x,y,z` points and a `radius` from 0 to 15, default 0.02 | A round tube following a path. Ends are open |
+| `lathe` | 2–64 `x,radius` pairs. Radii are nonnegative | A section revolved around local X. Return to the first pair to close the section, or use radius zero for the axle center |
+
+Each shape accepts these options.
+
+- `smooth on` interpolates a cubic curve. Use `smooth off` for straight segments. Lofts and tubes default to on, lathes to off.
+- `steps` controls subdivisions per segment in each interpolated direction, from 1 to 16. Default 4 for lofts and tubes, 1 for lathes.
+- `sides` controls subdivisions around a tube or lathe, from 3 to 192. Default 10 for tubes and 80 for lathes.
+- `copies` repeats the object 1–144 times. `radial on` distributes copies around the local X axis. `step x y z` translates each successive copy after rotation. Components range from −10 to 10 and default to zero.
+- `mirror on` adds the opposite half across the local YZ plane, reversing triangle winding. Mirroring and radial copies default to off. Apply a joint to position the whole assembly.
+- Each shape may generate up to 65,535 vertices including all copies. A world may use 800,000 vertices across these shapes. Lower `steps`, `sides` or `copies` if a scene exceeds this budget.
+
+In the direct renderer, `medium gallery` places the ground at Y = 0. The renderer computes a soft contact shadow and a blurred planar reflection from the geometry. Set `grid off shadows off` to disable the editor's separate helpers. The gallery supports `finish lacquer`, `glass`, `rubber`, `alloy` and `carbon`. The studio environment is procedural. Glass is a tinted reflective surface with no optical refraction. The full editor uses the same meshes with simpler base materials.
 
 ### Direct WebGL 2 renderer
 
 The standalone study calls `NativeStage`. Its import graph contains only Buddy source modules. The renderer owns its geometry buffers, pose evaluation, camera projection, lighting, GLSL shaders, transparency passes and draw calls. It runs in the browser with JavaScript and WebGL 2. The surrounding study uses Inter for interface text and Lucide for buttons. The scene has no image, audio, video, external model or texture input.
 
-The direct path currently accepts `world` with `grid off shadows off`, plus `joint`, `shell` and `strands` objects without game actions. It rejects unsupported commands and reports what needs the full editor. The full editor uses Three.js for scene management, rendering and export. Both paths use the Buddy parser, procedural geometry, physics solver and surface effects. Lighting and transparency differ between them.
+The direct path currently accepts `world` with `grid off shadows off`, plus `joint`, `shell`, `strands`, `loft`, `tube` and `lathe` objects without game actions. It rejects unsupported commands and reports what needs the full editor. The full editor uses Three.js for scene management, rendering and export. Both paths use the Buddy parser, procedural geometry, physics solver and surface effects. Lighting and transparency differ between them.
 
 In a browser project using this development build, create a canvas with a CSS width and height. Pass the program text as `source` to the following function.
 
@@ -169,7 +201,7 @@ Use `ease linear` (default), `smooth` or `step`. Use `repeat once` (default), `l
 
 ## Limits and exports
 
-Files allow 65,536 JavaScript string units, 180 objects, 80 characters per label and 1,800 characters across quoted fields. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
+Files allow 65,536 JavaScript string units, 180 objects, 80 characters per label and 1,800 characters across quoted fields except `points`, which has its own length and vertex limits. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
 
 - **Buddy Lang** preserves editable source and behaviors.
 - **HTML** includes a WebGL player, scene and fonts. All run locally.

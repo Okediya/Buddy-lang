@@ -103,6 +103,9 @@ const icons = {
   hidden: EyeOff,
   sphere: Circle,
   shell: Orbit,
+  loft: Orbit,
+  tube: Orbit,
+  lathe: Orbit,
   joint: Move3d,
   strands: Trees,
   cylinder: Cylinder,
@@ -247,7 +250,13 @@ const vector = (p, n) =>
         '">' +
         'XYZ'[i] +
         '</b><input aria-label="' +
-        (p === 'at' ? 'Position ' : p === 'current' ? 'Current ' : 'Rotation ') +
+        (p === 'at'
+          ? 'Position '
+          : p === 'current'
+            ? 'Current '
+            : p === 'step'
+              ? 'Step '
+              : 'Rotation ') +
         'XYZ'[i] +
         '" data-prop="' +
         p +
@@ -317,7 +326,7 @@ export function properties(node) {
       '<input type="text" data-prop="' +
         p +
         '" maxlength="' +
-        (['label', 'parent'].includes(p) ? 80 : 320) +
+        (p === 'points' ? 12288 : ['label', 'parent'].includes(p) ? 80 : 320) +
         '" value="' +
         esc(n[p] || '') +
         '">',
@@ -328,9 +337,20 @@ export function properties(node) {
   if (n.values) content += text('values', 'Values separated by commas')
   if (n.color) content += color('color', 'Color', n)
   content += text('parent', 'Parent joint')
+  if (n.points)
+    content +=
+      text('points', 'Control points') +
+      check('smooth', 'Smooth curves', n) +
+      check('mirror', 'Mirror across X', n) +
+      check('radial', 'Radial copies', n) +
+      'Copy offset' +
+      vector('step', n)
   if (n.profile) content += text('profile', 'Profile (height,radius | …)')
   if (n.finish) content += dropdown('finish', 'Finish', n, enums.finish, 'lighting')
   for (const p of [
+    'steps',
+    'sides',
+    'copies',
     'opacity',
     'roughness',
     'glow',
@@ -356,7 +376,11 @@ export function properties(node) {
         cap(p),
         n,
         ...ranges[p],
-        integers.has(p) || p === 'phase' || p === 'twist' ? 1 : p === 'thickness' ? 0.001 : 0.01,
+        integers.has(p) || p === 'phase' || p === 'twist'
+          ? 1
+          : p === 'thickness' || p === 'radius'
+            ? 0.001
+            : 0.01,
       )
   }
   for (const k of ['width', 'height', 'depth'])

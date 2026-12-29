@@ -1,8 +1,10 @@
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync as read, writeFileSync } from 'node:fs'
+const gt = process.argv.includes('--gt')
+const entry = gt ? 'studio/gt' : 'studio/index'
 const result = await build({
   metafile: true,
-  entryPoints: ['studio/index.js'],
+  entryPoints: [entry + '.js'],
   bundle: true,
   write: false,
   loader: { '.ttf': 'dataurl', '.buddy': 'text' },
@@ -17,7 +19,7 @@ const licenses = [
   .map((p) => read(p, 'utf8'))
   .join('\n')
 const script = '/*\n' + licenses + '\n*/\n' + result.outputFiles[0].text
-const page = read('studio/index.html', 'utf8')
+const page = read(entry + '.html', 'utf8')
   .replace('LOGODATA', () => read('mark.svg', 'utf8'))
   .replace(
     'INTERDATA',
@@ -25,4 +27,4 @@ const page = read('studio/index.html', 'utf8')
   )
   .replace('STUDIOJS', () => script.replace(/<\/script/gi, '<\\/script'))
 mkdirSync('offline', { recursive: true })
-writeFileSync('offline/Medusa.html', page)
+writeFileSync(gt ? 'offline/ROVE-GT.html' : 'offline/Medusa.html', page)

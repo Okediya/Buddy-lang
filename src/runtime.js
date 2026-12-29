@@ -174,7 +174,7 @@ export class Stage {
     const old = this.world
     const w = (this.world = props(nodes[0]))
     this.sky.material.uniforms.tint.value.set(w.background)
-    this.sky.material.uniforms.mode.value = { air: 0, water: 1, space: 2 }[w.medium]
+    this.sky.material.uniforms.mode.value = { air: 0, water: 1, space: 2, gallery: 2 }[w.medium]
     this.sky.material.uniforms.clock.value = 0
     if (this.dust) dispose(this.dust)
     this.dust = w.particles ? particles(w) : null

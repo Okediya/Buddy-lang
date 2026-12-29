@@ -1,3 +1,4 @@
+import { patches, finishes } from './patch.js'
 import * as T from 'three'
 import { noise, finishShader, seeds, dustVertex, dustFragment } from './optics.js'
 export { backdrop } from './optics.js'
@@ -5,7 +6,7 @@ export { backdrop } from './optics.js'
 // The glTF-compatible base remains a standard PBR material. Film detail is
 // procedural and evaluated at the surface for every view, including the back.
 export function surface(n) {
-  const dynamic = n.kind === 'shell' || n.kind === 'strands'
+  const dynamic = patches.includes(n.kind) || n.kind === 'shell' || n.kind === 'strands'
   const material = new T.MeshStandardMaterial({
     color: n.color,
     roughness: n.roughness,
@@ -17,7 +18,7 @@ export function surface(n) {
     emissiveIntensity: n.glow + (n.finish === 'light' ? 1 : 0),
     side: dynamic ? T.DoubleSide : T.FrontSide,
   })
-  if (n.finish === 'standard' || n.finish === 'light') return material
+  if (finishes.includes(n.finish) || n.finish === 'standard' || n.finish === 'light') return material
   const ribs = n.lobes ?? 5
   material.customProgramCacheKey = () => n.finish + ':' + ribs
   material.onBeforeCompile = (shader) => {

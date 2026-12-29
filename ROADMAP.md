@@ -23,7 +23,7 @@ The [Medusa study](examples/medusa.buddy) tests a first set of reusable features
 
 The next milestones toward independent photorealistic rendering each need a reproducible scene.
 
-1. Model a hard-surface vehicle from curves, lofts and bevels. Rotate the camera through a full turn and inspect its topology.
+1. [ROVE GT](examples/rove-gt.buddy) models a hard-surface vehicle with procedural curves, lofts and revolved profiles. Inspect its topology in wireframe. Next, add automatic bevels and test panel continuity at mixed resolutions.
 2. Render the same materials under changing light. Measure reflection, transmission and shadow behavior against reference scenes.
 3. Add colliders, skeletons and weighted skinning. Verify joint limits, foot contact and deformation under motion.
 4. Extend the direct renderer to more object types and shadow maps. Compare frames, timing and memory with the full editor on multiple GPUs. Publish a compatibility table for both rendering paths.
