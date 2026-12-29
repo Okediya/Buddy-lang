@@ -48,6 +48,13 @@ try {
     await page.waitForSelector('#output canvas')
     assert.equal(await page.inputValue('#code'), await readFile('examples/medusa.buddy', 'utf8'))
     await page.screenshot({ path: 'test-output/site-medusa.png' })
+    const painting = await readFile('examples/paintings/light.buddy', 'utf8')
+    await page.fill('#code', painting)
+    await page.click('#run')
+    await page.waitForSelector('#output canvas[aria-label="A window"]')
+    assert.equal(await page.locator('#output canvas').getAttribute('width'), '320')
+    page.once('dialog', (d) => d.accept())
+    await page.click('#reset')
   }
   const rove = await readFile('examples/rove-01.buddy', 'utf8')
   await page.click('#open-rove')

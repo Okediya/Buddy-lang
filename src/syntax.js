@@ -34,9 +34,24 @@ export function suggest(word, choices) {
   }
   if (best) return 'Did you mean ' + best + '?'
 }
-export function lines(source, accept, diagnostics) {
-  if (typeof source !== 'string' || source.length > sourceLimit)
-    throw new BuddyError('E_SOURCE', 'Use a file up to 65536 characters')
+export function lines(source, accept, diagnostics, limit = sourceLimit) {
+  if (typeof source !== 'string' || source.length > limit)
+    throw new BuddyError('E_SOURCE', 'Use a file up to ' + limit + ' characters')
+  // Bound token allocation before splitting larger painting programs.
+  if (limit > sourceLimit) {
+    let line = 1,
+      start = 0
+    for (let i = 0; i <= source.length; i++) {
+      if (i - start > sourceLimit || line > 150000)
+        throw new BuddyError('E_LIMIT', 'Use at most 150000 lines and 65536 characters per line', {
+          line,
+        })
+      if (source[i] === '\n') {
+        start = i + 1
+        line++
+      }
+    }
+  }
   const input = source.split(/\r?\n/)
   for (let i = 0; i < input.length; i++) {
     if (diagnostics?.length >= 12) break

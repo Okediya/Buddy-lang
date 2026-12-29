@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>%title% · Buddy Lang</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #f5f1e7;
+        --muted: #b7b3a8;
+        --gold: #e2c790;
+        --line: #ffffff24;
+        --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      }
+      body {
+        margin: 0;
+        background: #141511;
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        min-height: 100svh;
+        grid-template-columns: minmax(0, 1fr) clamp(420px, 35vw, 550px);
+      }
+      section {
+        display: grid;
+        place-items: center;
+        position: relative;
+        background: radial-gradient(ellipse at 49% 42%, #454435 0%, #292922 56%, #1b1c18 100%);
+        padding: 4.8vh 4vw;
+      }
+      canvas {
+        display: block;
+        object-fit: contain;
+        max-height: 90svh;
+        max-width: 100%;
+        height: auto;
+        box-shadow:
+          0 30px 54px #0008,
+          0 2px 8px #0005;
+        cursor: zoom-in;
+      }
+
+      #mat {
+        display: grid;
+        place-items: center;
+        position: relative;
+        min-width: 0;
+        width: 100%;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 46px clamp(32px, 3.8vw, 72px);
+        border-left: 1px solid #ffffff0e;
+      }
+      header,
+      .line,
+      .buttons,
+      .brand,
+      .control {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      .line {
+        justify-content: space-between;
+      }
+      .brand {
+        font-weight: 550;
+        letter-spacing: -0.035em;
+        font-size: 17px;
+        gap: 9px;
+      }
+      .brand svg {
+        width: 28px;
+        height: 28px;
+        stroke: var(--gold);
+        stroke-width: 1.5;
+      }
+      small,
+      .meta,
+      .index {
+        font: 11px/1.5 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+        color: var(--muted);
+      }
+      h1 {
+        font:
+          italic 400 clamp(54px, 5vw, 100px)/1 Georgia,
+          'Times New Roman',
+          serif;
+        letter-spacing: -0.05em;
+        margin: clamp(34px, 7vh, 86px) 0 14px;
+        overflow-wrap: anywhere;
+      }
+      .meta {
+        letter-spacing: 0.05em;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .meta:before {
+        display: block;
+        content: '';
+        height: 1px;
+        width: 28px;
+        background: var(--gold);
+      }
+      #palette {
+        display: flex;
+        height: 9px;
+        gap: 3px;
+        margin: 32px 0;
+      }
+      #palette i {
+        flex: 1;
+      }
+      .panel {
+        border-block: 1px solid var(--line);
+        padding: 26px 0;
+      }
+      #phase {
+        max-width: 72%;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      #count,
+      #progress {
+        font: 12px var(--mono);
+        color: var(--gold);
+      }
+      .control {
+        margin: 21px 0;
+        gap: 17px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        accent-color: var(--gold);
+      }
+      button {
+        background: transparent;
+        border: 1px solid #ffffff38;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 13px 16px;
+        font-size: 14px;
+        font-weight: 550;
+        transition: background 0.2s;
+      }
+      button:hover {
+        background: #ffffff0e;
+        border-color: var(--muted);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 3px;
+      }
+      button svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #play {
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        padding: 0;
+        background: var(--gold);
+        color: #201d14;
+      }
+      #play:hover,
+      .primary:hover {
+        background: #f5e1b8;
+      }
+      #scrub {
+        min-width: 0;
+        width: 100%;
+        height: 4px;
+        margin: 0;
+        border-radius: 3px;
+        appearance: none;
+        background: linear-gradient(
+          to right,
+          var(--gold) var(--done, 100%),
+          #ffffff24 var(--done, 100%)
+        );
+      }
+      #scrub::-webkit-slider-thumb {
+        appearance: none;
+        background: var(--gold);
+        width: 13px;
+        height: 13px;
+        border-radius: 100%;
+      }
+      #progress {
+        min-width: 4ch;
+        text-align: right;
+      }
+      #count {
+        color: var(--muted);
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      [type='checkbox'] {
+        margin: 0;
+        width: 15px;
+        height: 15px;
+      }
+      .buttons {
+        margin-top: 27px;
+        flex-wrap: wrap;
+      }
+      .buttons button {
+        flex: 1;
+        white-space: nowrap;
+      }
+      .primary {
+        background: var(--ink);
+        color: #1c1c15;
+        border-color: transparent;
+      }
+      #expand {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        border-radius: 50%;
+        padding: 11px;
+        background: #161612b8;
+      }
+      #expand:hover {
+        background: #000b;
+      }
+      body.focus aside {
+        display: none;
+      }
+      body.focus main {
+        display: block;
+      }
+      body.focus section {
+        height: 100svh;
+        padding: 0;
+        background: #090a08;
+        display: block;
+        overflow: auto;
+      }
+      body.focus canvas {
+        height: auto;
+        max-height: 100svh;
+        max-width: 100%;
+        margin: auto;
+        box-shadow: none;
+      }
+      body.focus #expand {
+        position: fixed;
+      }
+      body.focus #mat {
+        min-height: 100svh;
+      }
+      body.detail #mat {
+        width: max-content;
+        min-width: 100%;
+      }
+      body.detail canvas {
+        cursor: zoom-out;
+        max-width: none;
+        max-height: none;
+        width: var(--detail);
+      }
+      dialog {
+        color: var(--ink);
+        background: #171915;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        width: min(875px, 95vw);
+        padding: 22px 25px;
+      }
+      dialog::backdrop {
+        background: #040402cf;
+        backdrop-filter: blur(5px);
+      }
+      select {
+        min-width: 0;
+        max-width: 75%;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #23251f;
+      }
+      #close,
+      #prev,
+      #next {
+        padding: 9px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      pre {
+        font: 13px/1.85 var(--mono);
+        height: 55svh;
+        max-height: 560px;
+        overflow: auto;
+        background: #10120f;
+        padding: 14px;
+        border-radius: 6px;
+        tab-size: 2;
+      }
+      pre b {
+        color: #c0acff;
+      }
+      pre em {
+        font-style: normal;
+        color: #a2dcac;
+      }
+      pre i {
+        font-style: normal;
+        color: #98a3a6;
+      }
+      pre span {
+        color: #ffbf8a;
+      }
+      pre u {
+        color: #96caff;
+        text-decoration: none;
+      }
+      #error {
+        color: #ffba9e;
+      }
+      #pages {
+        font: 12px var(--mono);
+      }
+      @media (max-width: 800px) {
+        main {
+          display: block;
+        }
+        section {
+          padding: 25px 20px;
+        }
+        canvas {
+          max-height: 61svh;
+          max-width: min(100%, var(--mobile));
+        }
+        aside {
+          border: 0;
+          padding: 24px 7vw 36px;
+          max-width: 570px;
+          margin: auto;
+        }
+        h1 {
+          margin: 22px 0 10px;
+          font-size: 52px;
+        }
+        #palette {
+          margin: 20px 0;
+          height: 6px;
+        }
+        .panel {
+          padding: 18px 0;
+        }
+        .control {
+          margin: 14px 0;
+        }
+        .buttons {
+          margin-top: 18px;
+        }
+        dialog {
+          padding: 14px;
+        }
+        button {
+          padding: 12px;
+          font-size: 13px;
+        }
+        #expand {
+          top: 8px;
+          right: 8px;
+        }
+        .meta {
+          font-size: 10px;
+        }
+        .line {
+          gap: 7px;
+        }
+        #pages {
+          font-size: 10px;
+        }
+        #save {
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section aria-label="Painting">
+        <div id="mat"><canvas id="canvas" aria-label="%title%"></canvas></div>
+        <button id="expand" aria-label="View artwork" title="View artwork">
+          <svg viewBox="0 0 24 24"><path d="M15 4h5v5M9 20H4v-5M4 9V4h5M20 15v5h-5" /></svg>
+        </button>
+      </section>
+      <aside>
+        <header>
+          <div class="brand">
+            <svg viewBox="0 0 30 30" fill="none">
+              <path d="M2 9 15 2 28 9 15 16Z" fill="currentColor" style="color: var(--gold)" />
+              <path d="m2 15 13 7 13-7M2 21l13 7 13-7" /></svg
+            >Buddy Lang
+          </div>
+          <small>Painting</small>
+        </header>
+        <h1>%title%</h1>
+        <div id="meta" class="meta"></div>
+        <div id="palette" aria-hidden="true"></div>
+        <div class="panel">
+          <div class="line">
+            <span id="phase">Mixing colors…</span><span id="index" class="index"></span>
+          </div>
+          <div class="control">
+            <button id="play" title="Replay painting" aria-label="Replay painting"></button>
+            <input
+              id="scrub"
+              aria-label="Painting progress"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+            />
+            <span id="progress">100%</span>
+          </div>
+          <div class="line">
+            <span id="count"></span
+            ><label><input id="grain" type="checkbox" checked />Surface grain</label>
+          </div>
+        </div>
+        <div class="buttons">
+          <button id="inspect">
+            <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></svg>View code
+          </button>
+          <button class="primary" id="png">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>Save PNG
+          </button>
+        </div>
+        <div id="error" role="alert"></div>
+      </aside>
+    </main>
+    <dialog id="code" aria-label="Buddy Lang source">
+      <div class="line">
+        <select id="layers" aria-label="Go to layer"></select
+        ><button id="close" aria-label="Close code">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <pre id="text" tabindex="0"></pre>
+      <div class="line">
+        <div class="line">
+          <button id="prev" aria-label="Previous page">←</button><span id="pages"></span
+          ><button id="next" aria-label="Next page">→</button>
+        </div>
+        <button class="primary" id="save">Save .buddy</button>
+      </div>
+    </dialog>
+    <script type="application/json" id="source">
+      %source%
+    </script>
+    <script>
+      /*%license%*/
+      %script%
+    </script>
+  </body>
+</html>

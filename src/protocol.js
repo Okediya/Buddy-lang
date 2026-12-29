@@ -11,7 +11,7 @@ const tools = [
   [
     'buddy_schema',
     'Get JSON Schema for a Buddy node array.',
-    { kind: { type: 'string', enum: ['world', 'model', 'network', 'app'] } },
+    { kind: { type: 'string', enum: ['world', 'painting', 'model', 'network', 'app'] } },
   ],
   ['buddy_parse', 'Convert source to typed JSON nodes.', source],
   [
@@ -45,6 +45,8 @@ function invoke(name, args) {
     !Object.hasOwn(args, tool.inputSchema.required[0])
   )
     throw new BuddyError('E_ARGUMENT', 'Invalid tool name or arguments')
+  if (typeof args.source === 'string' && args.source.length > 65536)
+    throw new BuddyError('E_SOURCE', 'Use the local CLI for programs over 65536 characters')
   switch (name) {
     case 'buddy_check':
       return check(args.source)

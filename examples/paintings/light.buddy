@@ -1,0 +1,8 @@
+painting "A window" size 320 400 ground #282219 grain 3 seed 11
+
+layer "Evening" strength 1
+dab 114 158 radii 220 124 turn 38 tint 128 79 26
+dab 126 166 radii 120 75 turn 38 tint 90 80 43
+
+layer "Shadow" strength 1
+dab 134 220 radii 154 9 turn 69 tint -60 -36 -22

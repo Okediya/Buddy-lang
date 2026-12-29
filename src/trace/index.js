@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { crc32, deflateSync } from 'node:zlib'
 import { BuddyError } from '../syntax.js'
 import { scene } from './scene.js'
+import { isPainting, renderPainting } from '../painting.js'
 
 function uint(n) {
   const b = Buffer.alloc(4)
@@ -36,6 +37,23 @@ export function createRenderer() {
     dir = binary = undefined
   }
   function render(source, options) {
+    if (isPainting(source)) {
+      if (options?.samples !== undefined || options?.time !== undefined)
+        throw new BuddyError('E_ARGUMENT', 'Painting renders accept only a width')
+      const { width, height, data } = renderPainting(source, options?.width)
+      const rows = Buffer.alloc((width * 3 + 1) * height)
+      let p = 0,
+        q = 0
+      for (let y = 0; y < height; y++) {
+        q++ // PNG filter byte: none
+        for (let x = 0; x < width; x++, p += 4) {
+          rows[q++] = data[p]
+          rows[q++] = data[p + 1]
+          rows[q++] = data[p + 2]
+        }
+      }
+      return png(width, height, rows)
+    }
     const { width, height, input } = scene(source, options)
     if (!binary) {
       dir = mkdtempSync(join(tmpdir(), 'buddy-trace-'))

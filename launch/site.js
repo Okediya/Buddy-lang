@@ -32,6 +32,7 @@ import { compile } from '../src/ml.js'
 import { mountApp, escapeHTML } from '../src/web.js'
 import { connect } from './connect.js'
 import { mountRove } from './rove.js'
+import { renderPainting } from '../src/painting.js'
 import rove from '../examples/rove-01.buddy'
 import medusa from '../examples/medusa.buddy'
 import grove from '../examples/grove.buddy'
@@ -398,6 +399,15 @@ async function run() {
           mountRove(s, src, code, notify, () => code.oninput())
         }
       }
+    } else if (result.kind === 'painting') {
+      const { width, height, data } = renderPainting(src)
+      const canvas = document.createElement('canvas')
+      canvas.setAttribute('aria-label', result.summary.title)
+      canvas.width = width
+      canvas.height = height
+      canvas.style.objectFit = 'contain'
+      canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0)
+      output.append(canvas)
     } else if (result.kind === 'app') {
       const root = document.createElement('div')
       root.className = 'app-view'

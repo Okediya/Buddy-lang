@@ -42,19 +42,24 @@ async def main():
                 return json.loads(result.content[0].text)
 
             schemas = {}
-            for kind in ("app", "model", "network", "world"):
+            for kind in ("app", "model", "network", "world", "painting"):
                 schema = await call("schema", kind=kind)
                 Draft202012Validator.check_schema(schema)
                 schemas[kind] = Draft202012Validator(schema)
             for path in Path("examples").rglob("*.buddy"):
                 source = path.read_text()
+                if len(source) > 65536:
+                    # Large panels use the local CLI. Exercise a complete first layer
+                    # through the bounded protocol and round-trip all layers in Node.
+                    assert source.lstrip().startswith(("painting ", "//")) and "painting " in source
+                    source = source[:source.index("\nlayer ",source.index("\nlayer ")+1)]
                 nodes = await call("parse", source=source)
                 schemas[nodes[0]["kind"]].validate(nodes)
                 result = await call("emit", nodes=nodes)
                 assert (await call("check", **result))["ok"]
             trained = await call("train", source=Path("examples/ml/xor.buddy").read_text())
             assert trained["metrics"]["train"]["accuracy"] == 1
-            print("Verified all five Buddy tools and four schemas with MCP", hello.protocolVersion)
+            print("Verified all five Buddy tools and five schemas with MCP", hello.protocolVersion)
 
 
 if __name__ == "__main__":

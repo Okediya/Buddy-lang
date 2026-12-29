@@ -14,9 +14,11 @@ import {
 import { caps, activations, parseModel, formatModel, plan, modelRanges } from './model-language.js'
 import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
+import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
 
 export { BuddyError }
 function program(source) {
+  if (typeof source === 'string' && source.length <= paintLimit && isPainting(source)) return 'painting'
   if (typeof source !== 'string' || source.length > sourceLimit)
     throw new BuddyError('E_SOURCE', 'Use up to 65536 characters')
   for (const line of source.split('\n')) {
@@ -27,6 +29,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'painting':
+      return parsePainting(source)
     case 'app': {
       const { label, description } = parseApp(source)
       const lines = source.split(/\r?\n/)
@@ -52,7 +56,12 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'app') {
+    if (kind === 'painting') {
+      const nodes = parsePainting(source)
+      const { label, width, height } = nodes[0]
+      const layers = nodes.filter((n) => n.kind === 'layer').length
+      summary = { title: label, width, height, layers, dabs: nodes.length - 1 - layers }
+    } else if (kind === 'app') {
       const app = createApp(source)
       summary = {
         title: app.title,
@@ -124,6 +133,24 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'painting')
+    return [
+      node('painting', {
+        label: string(96),
+        width: int(1, 4096),
+        height: int(1, 4096),
+        ground: { type: 'string', pattern: '^#[a-fA-F0-9]{6}$' },
+        grain: number(0, 32),
+        seed: int(0, 2147483647),
+      }),
+      node('layer', { label: string(96), strength: number(0, 2) }),
+      node('dab', {
+        at: array(number(-4096, 8192), 2, 2),
+        radii: array(number(0.5, 4096), 2, 2),
+        turn: number(-360, 360),
+        tint: array(number(-255, 255), 3, 3),
+      }),
+    ]
   if (kind === 'app')
     return [
       node('app', { label, description: string(320) }),
@@ -139,7 +166,7 @@ function contracts(kind) {
         node(op, Object.fromEntries(fields.map((f) => [f, int(1, bounds[f])]))),
       ),
     ]
-  if (kind !== 'model') throw new BuddyError('E_KIND', 'Choose world, app, model or network')
+  if (kind !== 'model') throw new BuddyError('E_KIND', 'Choose world, painting, app, model or network')
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
   )
@@ -163,7 +190,16 @@ export function schema(kind = 'world') {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'array',
     minItems: kind === 'network' ? 2 : 1,
-    maxItems: kind === 'world' ? 181 : kind === 'network' ? 33 : kind === 'app' ? 32768 : 8550,
+    maxItems:
+      kind === 'painting'
+        ? paintNodes
+        : kind === 'world'
+          ? 181
+          : kind === 'network'
+            ? 33
+            : kind === 'app'
+              ? 32768
+              : 8550,
     prefixItems: [head],
     items: { oneOf: tail },
   }
@@ -197,8 +233,9 @@ export function emit(nodes) {
       'Inspect the JSON schema and use typed fields.',
     )
   }
-  if (!Array.isArray(nodes) || !nodes.length || nodes.length > 32768) fail(0)
+  if (!Array.isArray(nodes) || !nodes.length) fail(0)
   const kind = nodes[0]?.kind
+  if (nodes.length > (kind === 'painting' ? paintNodes : 32768)) fail(0)
   const specs = new Map(contracts(kind).map((s) => [s.properties.kind.const, s]))
   let source = ''
   for (let i = 0; i < nodes.length; i++) {
@@ -214,11 +251,12 @@ export function emit(nodes) {
         i === 0
           ? 'app ' + JSON.stringify(n.label) + ' description ' + JSON.stringify(n.description) + '\n'
           : n.line + '\n'
+    else if (kind === 'painting') source += paintLine(n) + '\n'
     else if (kind === 'network' && i === 0) source = formatNetwork([n])
     else if (kind === 'network')
       source += [n.kind, ...operators[n.kind].map((k) => n[k])].join(' ') + '\n'
     else source += (kind === 'model' ? formatModel : format)([n])
-    if (source.length > sourceLimit) fail(i)
+    if (source.length > (kind === 'painting' ? paintLimit : sourceLimit)) fail(i)
   }
   if (kind === 'app') createApp(source)
   else parseProgram(source)

@@ -4,17 +4,18 @@ import { once } from 'node:events'
 import { BuddyError, check, parseProgram, emit, schema } from '../src/agent.js'
 import { train, predict } from '../src/ml.js'
 import { request } from '../src/protocol.js'
+import { isPainting, paintLimit } from '../src/painting.js'
 
 const help = `Buddy Lang 0.3
-  buddy render FILE [width] [samples] [seconds]   write an offline PNG to stdout (C++17)
+  buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|app|model|network print JSON Schema
+  buddy schema world|painting|app|model|network print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
   buddy train FILE                 write a reusable JSON model to stdout
   buddy predict MODEL '[0,1]'      load a saved model and infer
-  buddy build FILE [assets.json]   write a standalone app as HTML
+  buddy build FILE [assets.json]   write a standalone app or painting as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
 Use - for stdin. Results and errors are JSON except render, build, emit and help.`
@@ -76,7 +77,7 @@ async function main([command, file, input, ...rest]) {
   if (command === 'render' && file && rest.length <= 2) {
     const { render } = await import('../src/trace/index.js')
     const [width, samples, time] = [input, ...rest].map((x) => (x === undefined ? undefined : Number(x)))
-    const png = render(await read(file, 262144), { width, samples, time })
+    const png = render(await read(file, paintLimit * 3), { width, samples, time })
     if (!process.stdout.write(png)) await once(process.stdout, 'drain')
     return
   }
@@ -95,20 +96,26 @@ async function main([command, file, input, ...rest]) {
   )
     throw new BuddyError('E_ARGUMENT', 'See buddy --help')
   if (command === 'schema') return write(schema(file))
-  if (command === 'emit') return write(emit(json(await read(file, 1048576))))
+  if (command === 'emit') return write(emit(json(await read(file, 24 * 1024 * 1024))))
   if (command === 'serve') {
     const { listen } = await import('./inference.js')
     const server = await listen(json(await read(file, 4194304)), Number(input ?? 0))
     return write({ url: 'http://127.0.0.1:' + server.address().port })
   }
   if (command === 'build') {
+    const source = await read(file, paintLimit * 3)
+    if (isPainting(source)) {
+      if (input) throw new BuddyError('E_ARGUMENT', 'Painting programs take no assets')
+      const { paintingPage } = await import('./painting.js')
+      return write(await paintingPage(source))
+    }
     const { web } = await import('./web.js')
-    return write(await web(await read(file, 262144), input ? json(await read(input, 1048576)) : {}))
+    return write(await web(source, input ? json(await read(input, 1048576)) : {}))
   }
   if (command === 'predict') return write(predict(json(await read(file, 4194304)), json(input)))
   if (!['run', 'check', 'parse', 'train'].includes(command))
     throw new BuddyError('E_COMMAND', 'See buddy --help')
-  const text = await read(file, 262144)
+  const text = await read(file, ['check', 'parse'].includes(command) ? paintLimit * 3 : 262144)
   if (command === 'parse') return write(parseProgram(text))
   if (command === 'check') {
     const report = check(text)

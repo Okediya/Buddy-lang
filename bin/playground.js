@@ -100,6 +100,8 @@ export async function playground() {
         return session.source === undefined
           ? { shared: false }
           : { shared: true, source: session.source }
+      if (args?.source?.length > 65536)
+        return { error: 'Use the local CLI for programs over 65536 characters' }
       const report = check(args?.source)
       if (!report.ok) return report
       session.proposal = args.source

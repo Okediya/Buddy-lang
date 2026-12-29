@@ -37,6 +37,17 @@ In the browser, select **Models**, choose **Iris classifier** and press **Train 
 
 ![Buddy model lab with local training and a prediction](docs/model-lab.png)
 
+## Paintings in the development build
+
+Buddy can paint [Mona Lisa](examples/paintings/mona-lisa.buddy) from 67,468 editable marks. The example uses strokes fitted to a museum scan. The [painting guide](PAINTING.md) covers the brush math, source credit, and a six-command starter painting. Use this checkout for these features.
+
+```sh
+node bin/buddy.js render examples/paintings/mona-lisa.buddy > portrait.png
+node bin/buddy.js build examples/paintings/mona-lisa.buddy > portrait.html
+```
+
+Open the HTML file offline to replay the layers, inspect the source or export the current frame.
+
 ## Living worlds in the development build
 
 Open [Medusa](examples/medusa.buddy) from the scene menu in the full editor, or build the standalone study below. Use this source checkout for these features. The published 0.3.0 package predates them.

@@ -7,9 +7,12 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | Header | Task | Example |
 |---|---|---|
 | `world` | 3D objects, UI, games and keyframes | [Scene reference](LANGUAGE.md) |
+| `painting` | Layered brush marks, replay and PNG output | [Painting reference](PAINTING.md) |
 | `app` | Components, typed functions, state and workflows | [App reference](APPS.md) |
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
+
+For a painting, try [A window](examples/paintings/light.buddy) first. Use the local CLI for large paintings such as Mona Lisa. MCP and the playground still cap source at 65,536 characters.
 
 For a procedural animated scene, start with [Medusa](examples/medusa.buddy) and the [living worlds reference](LANGUAGE.md#living-worlds). Use the checkout CLI for this development syntax. When targeting the direct WebGL 2 player, use `grid off shadows off` with `joint`, `shell`, `strands`, `loft`, `tube` and `lathe`. See the [ROVE GT example](examples/rove-gt.buddy) for mirrored surface modeling. Declare each named joint before referencing it. The full editor supports other objects and game actions.
 
