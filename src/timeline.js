@@ -25,7 +25,7 @@ export function frames(text) {
 }
 
 export function sampleTrack(keys, time, ease = 'linear', repeat = 'once', out = new Float64Array(7)) {
-  const duration = keys.at(-1)[0]
+  const duration = keys[keys.length - 1][0]
   let t = Math.max(0, time)
   if (repeat === 'loop') t %= duration
   else if (repeat === 'pingpong') t = duration - Math.abs(duration - (t % (duration * 2)))

@@ -26,6 +26,7 @@ import { subject, reconstruct } from '../src/reconstruct.js'
 import { readPicture, packPicture, packPhoto, imageType, pictureLimit } from '../src/picture.js'
 import { parsePhoto, photoLine } from '../src/photo.js'
 import { PhotoStage } from '../src/photo-stage.js'
+import { SoftwareStage, SoftwarePhoto } from './software.js'
 import { NativeStage } from '../src/native.js'
 
 const icons = {
@@ -85,22 +86,126 @@ function compareOriginal(on) {
   pressed('view3d', !on)
   el('hint').style.opacity = on ? 0 : 1
 }
+// Some in-app browsers implement AbortController but lack throwIfAborted.
+function ensureActive(signal) {
+  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
+}
+let software = new URLSearchParams(location.search).get('compat') === '1'
+function makeStage(pic, image) {
+  const canvas = document.createElement('canvas')
+  let stage
+  try {
+    if (image) {
+      image.alt = pic.photo.label
+      stage = software ? new SoftwarePhoto(canvas, image, pic) : new PhotoStage(canvas, image, pic)
+    } else {
+      stage = software ? new SoftwareStage(canvas) : new NativeStage(canvas)
+      stage.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+      stage.load(pic.source)
+    }
+    if (stage.gl) {
+      canvas.addEventListener(
+        'webglcontextlost',
+        () => {
+          if (renderer === stage) recover()
+        },
+        { once: true },
+      )
+    }
+    canvas.dataset.renderer = software ? 'software' : 'webgl2'
+    return stage
+  } catch (error) {
+    release(stage)
+    if (software || error.diagnostic) throw error
+    software = true
+    return makeStage(pic, image)
+  }
+}
+function mount(stage) {
+  const previous = renderer
+  renderer = stage
+  container.replaceChildren(...(original ? [original, stage.canvas] : [stage.canvas]))
+  release(previous)
+  el('compat').hidden = software
+  el('viewer').dataset.renderer = stage.canvas.dataset.renderer
+  el('problem').hidden = true
+}
+function recover() {
+  if (!current) return
+  software = true
+  try {
+    const stage = makeStage(current, original)
+    stage.wire = renderer.wire
+    mount(stage)
+    draw()
+  } catch (error) {
+    showFailure(error)
+  }
+}
+el('compat').onclick = recover
+function showFailure(error) {
+  cancelAnimationFrame(frame)
+  if (original) {
+    original.hidden = false
+    renderer.canvas.hidden = true
+  } else if (current?.poster?.length) {
+    const poster = document.createElement('img')
+    poster.alt = 'Still preview'
+    const url = URL.createObjectURL(new Blob([current.poster], { type: 'image/png' }))
+    poster.onload = poster.onerror = () => URL.revokeObjectURL(url)
+    poster.src = url
+    container.replaceChildren(poster)
+  }
+  el('problem').hidden = false
+  el('problemText').textContent =
+    error.diagnostic?.message || error.message || 'Could not draw this picture.'
+  el('hint').style.opacity = 0
+}
+// Some drivers return a context without ever presenting a usable frame.
+// Check once, while the drawing buffer is still valid. Avoid a readback on
+// each drag or animation tick.
+function blankFrame(gl) {
+  const pixel = new Uint8Array(4)
+  for (const f of [0.5, 0.15, 0.85]) {
+    const u = Math.floor(f * gl.drawingBufferWidth)
+    const v = Math.floor(f * gl.drawingBufferHeight)
+    gl.readPixels(u, v, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    if (pixel[0] || pixel[1] || pixel[2]) return false
+  }
+  return true
+}
 function draw() {
   if (!renderer) return
-  if (isPhoto()) {
-    const still = compare || (x === 0 && y === 0) || current.photo.depth === 0
-    original.hidden = !still
-    renderer.canvas.hidden = still
-    if (!still) renderer.render(x, y, current.photo.depth)
-  } else {
-    renderer.angle = current.view.angle + x
-    renderer.pitch = clamp(current.view.pitch + y, -89, 89)
-    renderer.zoom = Number(el('depth').value) / 100
-    renderer.render()
+  try {
+    if (isPhoto()) {
+      const still = compare || (x === 0 && y === 0) || current.photo.depth === 0
+      original.hidden = !still
+      renderer.canvas.hidden = still
+      if (still) return
+      renderer.render(x, y, current.photo.depth)
+    } else {
+      renderer.angle = current.view.angle + x
+      renderer.pitch = clamp(current.view.pitch + y, -89, 89)
+      renderer.zoom = Number(el('depth').value) / 100
+      renderer.render()
+    }
+    const gl = renderer.gl
+    if (gl && !renderer.checked && renderer.canvas.clientWidth > 0) {
+      renderer.checked = true
+      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR || blankFrame(gl)) recover()
+    }
+  } catch (error) {
+    if (renderer.gl) recover()
+    else showFailure(error)
   }
 }
 function animate(time) {
-  if (mode !== 'auto' || !visible || document.hidden) return
+  if (mode !== 'auto' || !visible || document.hidden || !el('problem').hidden) return
+  if (software && time - (renderer.lastDraw ?? 0) < 1000 / 24) {
+    frame = requestAnimationFrame(animate)
+    return
+  }
+  renderer.lastDraw = time
   const seconds = (time - start) / 1000
   if (isPhoto()) {
     x = 0.81 * Math.sin(seconds * 0.96)
@@ -113,14 +218,17 @@ function resume() {
   cancelAnimationFrame(frame)
   if (mode === 'auto' && visible && !document.hidden) frame = requestAnimationFrame(animate)
 }
-new IntersectionObserver(([entry]) => {
-  visible = entry.isIntersecting
-  resume()
-}).observe(container)
+if ('IntersectionObserver' in window)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    resume()
+  }).observe(container)
 document.addEventListener('visibilitychange', resume)
-new ResizeObserver(() => {
-  if (mode !== 'auto') draw()
-}).observe(container)
+if ('ResizeObserver' in window)
+  new ResizeObserver(() => {
+    if (mode !== 'auto') draw()
+  }).observe(container)
+else window.addEventListener('resize', draw)
 function setMode(value) {
   clearTimeout(tiltTimer)
   window.removeEventListener('deviceorientation', orient)
@@ -282,7 +390,7 @@ function stopWorker() {
   worker = null
 }
 function estimate(image, signal, mask = false) {
-  signal.throwIfAborted()
+  ensureActive(signal)
   const c = document.createElement('canvas')
   const k = 23 / Math.max(image.naturalWidth, image.naturalHeight)
   const width = (c.width = mask ? 320 : Math.max(8, Math.round(image.naturalWidth * k)) * 14)
@@ -332,7 +440,7 @@ function estimate(image, signal, mask = false) {
 function release(stage) {
   if (!stage) return
   stage.destroy()
-  stage.gl.getExtension('WEBGL_lose_context')?.loseContext()
+  if (stage.gl && !stage.gl.isContextLost()) stage.gl.getExtension('WEBGL_lose_context')?.loseContext()
 }
 async function decode(bytes, type) {
   const image = new Image()
@@ -349,10 +457,12 @@ async function decode(bytes, type) {
 }
 function loading(active) {
   el('busy').hidden = !active
+  if (active) el('problem').hidden = true
   for (const id of ['solid', 'flat', 'rear', 'whole', 'glb', 'wire']) el(id).disabled = active
   el('download').disabled = active || !current
   el('share').disabled = active
   el('extract').disabled = active
+  el('compat').disabled = active || !current
   el('detail').textContent = ''
   el('progress').textContent = 'Opening picture…'
 }
@@ -373,16 +483,16 @@ function readPixels(image) {
 async function inputFor(image, depth, signal) {
   const part = readPixels(image)
   const mask = part.alpha ? null : await estimate(image, signal, true)
-  signal.throwIfAborted()
+  ensureActive(signal)
   return { ...part, mask, depth }
 }
 async function makeAsset(ref, signal) {
   const input = ref.input ?? (await inputFor(ref.image, ref.pic, signal))
-  signal.throwIfAborted()
+  ensureActive(signal)
   el('progress').textContent = 'Writing geometry and colors in Buddy Lang…'
   el('detail').textContent = 'Building the front, sides and back.'
   await new Promise((resolve) => setTimeout(resolve, 50))
-  signal.throwIfAborted()
+  ensureActive(signal)
   const front = subject(input, ref.whole)
   const source = reconstruct(front, { label: ref.pic.photo.label, rear: ref.rear, credit: ref.credit })
   return {
@@ -394,31 +504,15 @@ async function makeAsset(ref, signal) {
 }
 function show(pic, ref, filename, id) {
   const image = pic.kind === 'photo' ? ref.image : null
-  const canvas = document.createElement('canvas')
-  let stage
-  try {
-    if (image) {
-      image.alt = pic.photo.label
-      stage = new PhotoStage(canvas, image, pic)
-    } else {
-      stage = new NativeStage(canvas)
-      stage.pixelRatio = Math.min(devicePixelRatio, 1.5)
-      stage.load(pic.source)
-    }
-  } catch (error) {
-    release(stage)
-    throw error
-  }
-  release(renderer)
+  const stage = makeStage(pic, image)
   reference = ref
-  renderer = stage
   current = pic
   original = image
   name = filename
+  mount(stage)
   const mesh = !image && stage.items.length === 1 && stage.items[0].n.kind === 'sculpt'
   const estimated = mesh && pic.source.includes('// Hidden surfaces estimated from one view.')
   el('viewer').classList.toggle('portrait', !!image && image.naturalHeight > image.naturalWidth)
-  container.replaceChildren(...(image ? [image, canvas] : [canvas]))
   el('worldTag').hidden = !!image
   el('worldTag').lastChild.textContent = mesh ? '360° asset' : '360° scene'
   el('compare').hidden = !image
@@ -460,10 +554,14 @@ function show(pic, ref, filename, id) {
   showRange()
   if (id !== undefined)
     for (const sample of samples) sample.setAttribute('aria-pressed', String(sample.dataset.id === id))
-  const probe = new File([''], 'sample.buddy3d', { type: 'application/octet-stream' })
-  el('share').hidden = !navigator.canShare?.({ files: [probe] })
   center()
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setMode('auto')
+  try {
+    const probe = new File([''], 'sample.buddy3d', { type: 'application/octet-stream' })
+    el('share').hidden = !navigator.canShare?.({ files: [probe] })
+  } catch {
+    el('share').hidden = true
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && el('problem').hidden) setMode('auto')
   if (container.getBoundingClientRect().top < 0) el('viewer').scrollIntoView({ block: 'start' })
 }
 async function task(run) {
@@ -476,7 +574,10 @@ async function task(run) {
   try {
     await run(signal)
   } catch (error) {
-    if (!signal.aborted) notify(error.diagnostic?.message ?? error.message)
+    if (!signal.aborted) {
+      if (current) notify(error.diagnostic?.message ?? error.message)
+      else showFailure(error)
+    }
   } finally {
     if (!signal.aborted) loading(false)
   }
@@ -490,7 +591,7 @@ function open(file, id) {
       if (!response.ok) throw Error('Could not open this example. Try again or choose your own photo.')
       data = await response.arrayBuffer()
     } else data = await file.arrayBuffer()
-    signal.throwIfAborted()
+    ensureActive(signal)
     const bytes = new Uint8Array(data)
     const filename = file ? cleanName(file.name) : null
     let pic, ref
@@ -507,7 +608,7 @@ function open(file, id) {
     } else {
       const type = imageType(bytes),
         image = await decode(bytes, type)
-      signal.throwIfAborted()
+      ensureActive(signal)
       const grid = await estimate(image, signal)
       const source = photoLine({ label: filename })
       pic = { kind: 'photo', image: bytes, type, source, photo: parsePhoto(source), ...grid }
@@ -516,18 +617,18 @@ function open(file, id) {
         ref = await makeAsset(ref, signal)
         pic = ref.asset
       } catch (e) {
-        signal.throwIfAborted()
+        ensureActive(signal)
         notify('Showing a depth photo. ' + e.message)
       }
     }
-    signal.throwIfAborted()
+    ensureActive(signal)
     show(
       pic,
       ref,
       filename ?? pic.photo?.label ?? (id === 'apple' ? 'Red Apple' : 'ROVE-GT'),
       id ?? null,
     )
-    if (file && location.hash) history.replaceState(null, '', location.pathname)
+    if (file && location.hash) history.replaceState(null, '', location.pathname + location.search)
   })
 }
 function rebuild(change) {
@@ -535,7 +636,7 @@ function rebuild(change) {
   task(async (signal) => {
     const ref = { ...reference }
     await change(ref, signal)
-    signal.throwIfAborted()
+    ensureActive(signal)
     const result = await makeAsset(ref, signal)
     show(result.asset, result, name)
   })
@@ -567,7 +668,7 @@ el('rearFile').onchange = (e) => {
     if (file.size > 16 * 1024 * 1024) throw Error('Choose a rear photo up to 16 MB.')
     const bytes = new Uint8Array(await file.arrayBuffer())
     const image = await decode(bytes, imageType(bytes))
-    signal.throwIfAborted()
+    ensureActive(signal)
     const depth = await estimate(image, signal)
     const part = await inputFor(image, depth, signal)
     ref.rear = subject(part, ref.whole)
@@ -585,6 +686,10 @@ el('wire').onclick = () => {
   pressed('wire', renderer.wire)
   el('wire').title = renderer.wire ? 'Show colors' : 'Show wireframe'
   draw()
+}
+el('retry').onclick = () => {
+  software = true
+  example()
 }
 el('cancel').onclick = () => {
   controller?.abort()
@@ -672,8 +777,10 @@ function example() {
 }
 for (const btn of samples)
   btn.onclick = () => {
-    history.replaceState(null, '', '#' + btn.dataset.id)
-    example()
+    try {
+      history.replaceState(null, '', '#' + btn.dataset.id)
+    } catch {}
+    open(null, btn.dataset.id)
   }
 window.onhashchange = example
 example()

@@ -44,7 +44,9 @@
             tabindex="0"
             role="group"
             aria-label="3D preview. Drag or use the arrow keys to move. Press Home to reset."
-          ></div>
+          >
+            <img class="preview" alt="Red apple sample preview" src="apple.webp" />
+          </div>
           <div class="toolbar">
             <div class="switch" id="compare">
               <button id="view3d" aria-pressed="true"><i data-icon="Box"></i>3D</button>
@@ -63,6 +65,9 @@
             </button>
           </div>
           <div id="hint"><i data-icon="Move"></i><span>Drag to explore</span></div>
+          <div id="problem" hidden role="alert">
+            <strong id="problemText"></strong><button id="retry">Retry in compatibility mode</button>
+          </div>
           <div id="busy" role="status" hidden>
             <div class="spinner"></div>
             <strong id="progress">Opening picture…</strong><span id="detail"></span
@@ -148,6 +153,8 @@
       <noscript>Enable JavaScript to create and open 3D pictures.</noscript>
       <footer>
         <span>Built with <a href="/buddy-lang/">Buddy Lang</a></span
+        ><button id="compat" title="Switch to software rendering if the picture looks blank">
+          Compatibility mode</button
         ><a href="credits.txt">Credits</a
         ><a href="https://github.com/Okediya/Buddy-lang/blob/main/BUDDY3D.md"
           >File format <i data-icon="ArrowUpRight"></i
@@ -172,6 +179,10 @@
         asset has a colored mesh. One photo leaves the sides and back uncertain. Add a rear photo at a
         similar height to fit its details to the front outline. Use full frame if subject detection
         misses part of the image. Depth photo keeps the original with a limited range of movement.
+      </p>
+      <p>
+        If a picture looks blank, select <strong>Compatibility mode</strong> below the viewer. It uses
+        simpler lighting and works without WebGL. Your file and exports stay the same.
       </p>
       <h3>3. Save and reopen</h3>
       <p>

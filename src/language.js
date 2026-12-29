@@ -256,7 +256,7 @@ export function parse(source, diagnostics) {
     section,
     simple = 0
   function finish() {
-    if (section && !rowCount) scene.at(-1).bands = defaults.sculpt.bands
+    if (section && !rowCount) scene[scene.length - 1].bands = defaults.sculpt.bands
     else if (section && !nonempty)
       throw new BuddyError('E_SCULPT', 'A sculpt needs at least one occupied band', section)
     section = null
@@ -288,7 +288,7 @@ export function parse(source, diagnostics) {
         if (++rowCount > sculptSide || (cells += width) > sculptSide ** 2)
           fail('E_LIMIT', 'Too many sculpt samples', undefined, start)
         columns = width
-        const node = scene.at(-1)
+        const node = scene[scene.length - 1]
         node.bands += (rowCount === 1 ? '' : '|') + row
         nonempty ||= row.includes('#')
         return
@@ -312,14 +312,14 @@ export function parse(source, diagnostics) {
       while (peek() !== undefined) {
         const at = here()
         const key = take()
-        if (key === 'bands' || !Object.hasOwn(schema, key))
+        if (key === 'bands' || !Object.prototype.hasOwnProperty.call(schema, key))
           fail(
             'E_PROPERTY',
             'Unexpected property ' + key.slice(0, 48),
             suggest(key, Object.keys(schema)),
             at,
           )
-        if (Object.hasOwn(node, key))
+        if (Object.prototype.hasOwnProperty.call(node, key))
           fail('E_DUPLICATE', 'Duplicate property ' + key, 'Keep one value per property.', at)
         const valueAt = here()
         if (Array.isArray(schema[key]))
@@ -331,7 +331,7 @@ export function parse(source, diagnostics) {
           if (!/^#[a-fA-F0-9]{6}$/.test(peek()))
             fail('E_COLOR', 'Use a six-digit hex color', 'Example: #ff9900')
           node[key] = take()
-        } else if (Object.hasOwn(limits, key)) {
+        } else if (Object.prototype.hasOwnProperty.call(limits, key)) {
           node[key] = string(key)
           if (key === 'track' && !frames(node.track))
             fail(

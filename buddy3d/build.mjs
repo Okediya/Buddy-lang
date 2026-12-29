@@ -41,7 +41,6 @@ await copy('node_modules/@fontsource-variable/inter/LICENSE', 'Inter-LICENSE.txt
 await copy('node_modules/lucide/LICENSE', 'Lucide-LICENSE.txt')
 await copy('LICENSE', 'Buddy-LICENSE.txt')
 for (const name of [
-  'index.html',
   'mark.svg',
   'studio.css',
   'depth.js',
@@ -80,7 +79,17 @@ await build({
   entryPoints: ['buddy3d/studio.js'],
   bundle: true,
   format: 'esm',
-  target: 'es2021',
+  target: 'es2020',
   minify: true,
   outfile: root + 'studio.js',
 })
+// Keep previously cached scripts and styles from being paired with new markup.
+let page = await readFile('buddy3d/index.html', 'utf8')
+for (const name of ['studio.css', 'studio.js']) {
+  const version = createHash('sha256')
+    .update(await readFile(root + name))
+    .digest('hex')
+    .slice(0, 12)
+  page = page.replace('"' + name + '"', '"' + name + '?v=' + version + '"')
+}
+await out('index.html', page)

@@ -41,7 +41,7 @@ const dir = 'test-output/buddy3d/'
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-  args: ['--enable-unsafe-swiftshader'],
+  args: process.env.BUDDY_CPU === '1' ? ['--disable-webgl'] : ['--enable-unsafe-swiftshader'],
 })
 const errors = []
 async function init(phone) {
@@ -62,6 +62,10 @@ async function init(phone) {
     if (req.method() !== 'GET') errors.push('Unexpected ' + req.method())
   })
   p.setDefaultTimeout(75000)
+  if (process.env.BUDDY_CPU === '1')
+    await p.addInitScript(() => {
+      delete AbortSignal.prototype.throwIfAborted
+    })
   await p.goto(url)
   return p
 }
@@ -82,7 +86,87 @@ async function download(p, id, path) {
   if (id === '#download') await p.locator('#saved form button').click()
   return readFile(path)
 }
+// Check the pixels a visitor actually sees. A canvas with a successful
+// network response and working controls can still be blank.
+async function visibleSamples() {
+  const p = await init(true)
+  await ready(p)
+  await p.addStyleTag({
+    content: '.toolbar,#hint{opacity:0!important} #stage:focus-visible{outline:none!important}',
+  })
+  const stage = p.locator('#stage')
+  const engine = () => p.getAttribute('#viewer', 'data-renderer')
+  async function pixels(label) {
+    const shot = await stage.screenshot({ path: dir + label + '.png' })
+    const range = await p.evaluate(async (data) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const canvas = document.createElement('canvas')
+      canvas.width = 64
+      canvas.height = 64
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(bitmap, 0, 0, 64, 64)
+      bitmap.close()
+      const values = ctx.getImageData(8, 8, 48, 48).data
+      let lo = 255,
+        hi = 0
+      for (let i = 0; i < values.length; i += 4) {
+        const l = (values[i] + values[i + 1] + values[i + 2]) / 3
+        lo = Math.min(lo, l)
+        hi = Math.max(hi, l)
+      }
+      return hi - lo
+    }, shot.toString('base64'))
+    assert(range > 40, label + ' has no visible subject')
+    return shot
+  }
+  if (process.env.BUDDY_CPU === '1') assert.equal(await engine(), 'software')
+  else {
+    assert.equal(await engine(), 'webgl2')
+    await pixels('gpu-apple')
+    await stage.evaluate((s) =>
+      s.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(),
+    )
+    await p.waitForSelector('#viewer[data-renderer="software"]')
+  }
+  for (const id of ['apple', 'lake', 'portrait', 'rove-gt']) {
+    if (id !== 'apple') await p.click('[data-id="' + id + '"]')
+    await ready(p)
+    assert.equal(await engine(), 'software')
+    assert.equal(await p.locator('#problem').isVisible(), false)
+    const initial = await pixels('cpu-' + id)
+    await stage.press('ArrowRight')
+    const moved = await pixels('cpu-' + id + '-moved')
+    assert(!initial.equals(moved), 'The ' + id + ' sample did not respond to input')
+    console.log('Visible and interactive without WebGL:', id)
+  }
+  if (process.env.BUDDY_CPU !== '1') {
+    await p.addInitScript(() => {
+      WebGL2RenderingContext.prototype.readPixels = function (x, y, w, h, format, type, pixels) {
+        pixels.fill(0)
+      }
+    })
+    await p.goto(url)
+    await ready(p)
+    assert.equal(await engine(), 'software')
+    await pixels('black-frame-recovery')
+    console.log('Recovered after a simulated black first frame')
+  }
+  await p.goto(url + '?compat=1')
+  await ready(p)
+  assert.equal(await engine(), 'software')
+  await pixels('compatibility-link')
+  await p.close()
+}
 try {
+  await visibleSamples()
+  if (process.env.BUDDY_VIEW_ONLY !== '1') await fullTest()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  server.close()
+}
+async function fullTest() {
   const p = await init(false)
   await ready(p)
   await p.screenshot({ path: dir + 'desk.png' })
@@ -185,7 +269,4 @@ try {
   assert.match(await mobile.locator('#message').textContent(), /Buddy3D/)
   assert.deepEqual(errors, [])
   console.log('Passed JPEG conversion, scene rotation and invalid file rejection at ' + url)
-} finally {
-  await browser.close()
-  server.close()
 }

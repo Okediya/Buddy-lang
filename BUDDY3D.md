@@ -34,7 +34,7 @@ The GLB command accepts a world containing one sculpt and exports its local geom
 4. Select **Download .buddy3d**. Send the file and the viewer address to the recipient. **The original file travels with your depth map, including any location metadata.** Remove sensitive metadata before creating a picture you will share.
 5. On a phone, visit [getbuddyai.app/buddy3d/](https://getbuddyai.app/buddy3d/), tap **Open .buddy3d or .buddy** and select the file in Files or Downloads. No model is required to reopen it. Use **Save original** to recover the original bytes.
 
-Current browsers need WebGL 2. Conversion also needs WebAssembly SIMD. Tilt requires a motion sensor, a secure site and permission. A regular photo gallery or social feed needs a compatible viewer for this file type. Copying the viewer link alone does not share your photo.
+The viewer tries WebGL 2 first. If it cannot start, the drawing buffer stays black, or graphics access is lost, Buddy3D switches to a software renderer. You can also [open compatibility mode directly](https://getbuddyai.app/buddy3d/?compat=1) or select **Compatibility mode** in the footer. It uses Canvas 2D with simplified lighting and a smaller preview. Rotation, depth movement and full-resolution exports remain available. Converting new photos requires WebAssembly SIMD. Tilt requires a motion sensor, a secure site and permission. A regular photo gallery or social feed needs a compatible viewer for this file type. Copying the viewer link alone does not share your photo.
 
 Depth is estimated from one viewpoint. The renderer projects the original colors onto a grid and moves a virtual camera. This produces parallax with no generated background. Thin objects, reflections and edges may stretch, and hidden sides are unknown. Original mode uses the original browser image. The animated texture is limited to 3,072 pixels on its long edge to save GPU memory.
 
@@ -75,7 +75,7 @@ await writeFile('original.jpg', picture.image)
 
 ## Package a world
 
-For an object you can inspect from every angle, provide real 3D geometry. The browser viewer uses the direct Buddy Lang WebGL 2 renderer. Use `grid off shadows off` with its supported objects, including lofts, tubes, lathes, shells, strands and liquids. See [ROVE GT](examples/rove-gt.buddy). The full editor supports additional object types. The format stores the source and initial camera. It does not record viewer gestures.
+For an object you can inspect from every angle, provide real 3D geometry. Both browser rendering paths share Buddy Lang geometry and camera controls. Use `grid off shadows off` with its supported objects, including lofts, tubes, lathes, shells, strands and liquids. See [ROVE GT](examples/rove-gt.buddy). The full editor supports additional object types. The format stores the source and initial camera. It does not record viewer gestures.
 
 ```sh
 node bin/buddy.js picture examples/rove-gt.buddy buddy3d/examples/rove-gt.png > ROVE-GT.buddy3d

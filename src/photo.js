@@ -11,7 +11,7 @@ export function parsePhoto(source) {
     while (peek()) {
       const key = peek()
       if (key !== 'depth' && key !== 'focus') fail('E_FIELD', 'Expected depth or focus')
-      if (Object.hasOwn(photo, key)) fail('E_DUPLICATE', 'Repeated ' + key)
+      if (Object.prototype.hasOwnProperty.call(photo, key)) fail('E_DUPLICATE', 'Repeated ' + key)
       take()
       photo[key] = number(key, 0, 1)
     }

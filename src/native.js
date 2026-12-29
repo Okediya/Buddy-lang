@@ -395,29 +395,30 @@ function scene(gl, source, resources) {
       radius,
       visible: !n.hidden && (!parent || parent.visible),
       keys: n.track ? frames(n.track) : null,
-      draw: rig
-        ? shape(
-            gl,
-            n,
-            rig.geometry,
-            resources,
-            world.medium === 'gallery' || finishes.includes(n.finish),
-          )
-        : null,
+      draw:
+        rig && gl
+          ? shape(
+              gl,
+              n,
+              rig.geometry,
+              resources,
+              world.medium === 'gallery' || finishes.includes(n.finish),
+            )
+          : null,
     }
     if (n.kind === 'joint') joints.set(n.label, item)
     return item
   })
+  if (!gl) return { world, items, resources }
   const env = environment(gl, world, resources)
   const capture = items.some((item) => refracting(item.n)) ? captureOpaque(gl, resources) : null
   return { world, items, env, resources, capture }
 }
 
-export class NativeStage {
+// Both GPU and software previews use the same validated geometry, poses and camera.
+export class WorldStage {
   constructor(canvas) {
     this.canvas = canvas
-    this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true })
-    if (!this.gl) throw Error('Enable WebGL 2 in this browser.')
     this.pixelRatio = Math.min(globalThis.devicePixelRatio || 1, 2)
     this.wire = false
     this.offset = 0
@@ -514,6 +515,18 @@ export class NativeStage {
     p.y += this.world.focus
     for (const item of this.items) if (item.visible) item.rig?.impulse?.(p, this.world.impulse)
   }
+  destroy() {
+    this.resources.forEach((release) => release())
+    this.resources = []
+  }
+}
+
+export class NativeStage extends WorldStage {
+  constructor(canvas) {
+    super(canvas)
+    this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true })
+    if (!this.gl) throw Error('Enable WebGL 2 in this browser.')
+  }
   render() {
     const { gl, canvas, world: w, wire } = this
     const width = Math.max(1, Math.round(canvas.clientWidth * this.pixelRatio)),
@@ -569,9 +582,5 @@ export class NativeStage {
     for (const { item, cull } of translucent.sort((a, b) => a.depth - b.depth))
       item.draw(camera, item.matrix, wire, cull)
     this.env.volume(camera, this.time)
-  }
-  destroy() {
-    this.resources.forEach((release) => release())
-    this.resources = []
   }
 }

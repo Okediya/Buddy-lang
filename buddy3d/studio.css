@@ -902,3 +902,44 @@ dialog p {
     font-size: clamp(30px, 8.7vw, 41px);
   }
 }
+#stage .preview {
+  background: #edf0f4;
+  object-fit: cover;
+}
+#problem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 22px;
+  color: white;
+  text-align: center;
+  background: #111527bb;
+}
+#retry {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+}
+footer {
+  flex-wrap: wrap;
+}
+#compat {
+  color: #545f73;
+  font-weight: 515;
+}
+#compat:hover {
+  color: var(--blue);
+}
+@media (max-width: 560px) {
+  #compat {
+    order: 1;
+    flex-basis: 100%;
+    padding: 9px;
+  }
+}
