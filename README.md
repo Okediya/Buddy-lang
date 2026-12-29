@@ -1,20 +1,21 @@
 # Buddy Lang
 
-Buddy Lang is an open-source language for 3D scenes, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
+Buddy Lang is an open-source language for 2D paintings, 3D scenes, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
 
-**0.3.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [3D reference](LANGUAGE.md)
+**0.4.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
 ## Get started
 
-Try **3D scene**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.
+Try **3D scene**, **2D art**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.
 
 With Node.js 22.13 or newer, install the CLI and try a bundled example.
 
 ```sh
 npm install buddy-lang
 npx buddy --help
+npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy
 ```
 
@@ -37,9 +38,9 @@ In the browser, select **Models**, choose **Iris classifier** and press **Train 
 
 ![Buddy model lab with local training and a prediction](docs/model-lab.png)
 
-## Paintings in the development build
+## Paintings
 
-Buddy can paint [Mona Lisa](examples/paintings/mona-lisa.buddy) from 67,468 editable marks. The example uses strokes fitted to a museum scan. The [painting guide](PAINTING.md) covers the brush math, source credit, and a six-command starter painting. Use this checkout for these features.
+Buddy can paint [Mona Lisa](examples/paintings/mona-lisa.buddy) from 67,468 editable marks. [Replay the portrait in your browser](https://getbuddyai.app/buddy-lang/mona-lisa/) or [edit a sunset](https://getbuddyai.app/buddy-lang/#painting). The example uses strokes fitted to a museum scan. The [painting guide](PAINTING.md) covers the brush math, source credit, and a six-command starter painting. For the examples below, run the commands from a checkout after `npm ci`.
 
 ```sh
 node bin/buddy.js render examples/paintings/mona-lisa.buddy > portrait.png
@@ -48,9 +49,9 @@ node bin/buddy.js build examples/paintings/mona-lisa.buddy > portrait.html
 
 Open the HTML file offline to replay the layers, inspect the source or export the current frame.
 
-## Living worlds in the development build
+## Living worlds
 
-Open [Medusa](examples/medusa.buddy) from the scene menu in the full editor, or build the standalone study below. Use this source checkout for these features. The published 0.3.0 package predates them.
+Open [Medusa](examples/medusa.buddy) from the scene menu in the full editor, or build the standalone study below.
 
 ```sh
 npm ci
@@ -80,9 +81,9 @@ node bin/buddy.js render examples/water.buddy 480 12 > water.png
 npm run test:trace
 ```
 
-This feature is experimental and separate from the 0.3.0 npm release and browser preview.
+The CPU path tracer is experimental and runs locally through the CLI. The browser uses real-time rendering.
 
-## Moving water in the development build
+## Moving water
 
 [Watch the short glass study](docs/slosh.mp4) or read [its Buddy source](examples/slosh.buddy). The copper straw holds still while the water moves around it. Change `gravity`, `height` or `radius` to see how the oscillation period changes.
 
@@ -90,9 +91,9 @@ For a live example, build [Ripple](examples/ripple.buddy) with `npm ci` and `npm
 
 The [liquid reference](LANGUAGE.md#liquid-in-a-round-container) covers the wave model, its limits, and how to render a PNG sequence offline. The preview runs on WebGL. The clip uses the CPU path tracer. For browser tests, run `npm run offline`, then `npm run ripple`, then `npm run test:ripple`.
 
-## ROVE GT in the development build
+## ROVE GT
 
-[ROVE GT](examples/rove-gt.buddy) describes a sports coupe in Buddy Lang. It uses [lofts, tubes and lathes](LANGUAGE.md#curved-panels-and-turned-parts). The geometry, paint, lighting, shadows and wheel animation are generated locally. This build adds language features beyond the published 0.3.0 package.
+[ROVE GT](examples/rove-gt.buddy) describes a sports coupe in Buddy Lang. It uses [lofts, tubes and lathes](LANGUAGE.md#curved-panels-and-turned-parts). The geometry, paint, lighting, shadows and wheel animation are generated locally.
 
 After `npm ci`, run these commands from the source directory.
 
@@ -111,12 +112,13 @@ The browser test and 4K still exporter use the Chromium executable in `CHROMIUM`
 
 | First line | What it does | Run it |
 |---|---|---|
+| `painting "A window" size 320 400 ground #282219 grain 3 seed 11` | Layered brush marks and PNG export | [Open the painting playground](https://getbuddyai.app/buddy-lang/#painting) |
 | `world "Garden"` | Real 3D text, games, charts, buttons and motion tracks | Open [timeline.buddy](examples/timeline.buddy) in the editor |
 | `app "Shop" description "A small shop"` | Typed scripts, components, accessible HTML, state and host-granted actions | `node bin/buddy.js build examples/apps/counter.buddy > app.html` |
 | `model "Iris" inputs 4 classes 3` | Dense classification and regression on CPU | `node bin/buddy.js run examples/ml/iris.buddy` |
 | `network "Vision" shape 1 8 8` | Declarative CNNs and causal transformers with optional PyTorch | [Python setup and tests](AI.md#pytorch) |
 
-The full editor includes 3D editing and the model lab. The hosted playground also previews apps and checks network declarations. [Agent instructions](AGENTS.md) cover JSON Schema, the JavaScript SDK and MCP configuration.
+The full editor includes 3D editing and the model lab. The hosted playground also renders small paintings, previews apps and checks network declarations. [Agent instructions](AGENTS.md) cover JSON Schema, the JavaScript SDK and MCP configuration.
 
 ## Full 3D editor
 
@@ -202,8 +204,8 @@ The runtime uses Vite asset URL imports for two local fonts. To distribute a sce
 
 ## Scope of this version
 
-Buddy supports small projects. Typed app scripts can call explicitly granted host functions and reference images by name. Scene tracks use code. The editor has no physics engine, visual keyframe editor, arbitrary 3D file importer or multiplayer synchronization. The optional Python examples demonstrate training patterns on small datasets. They do not include pretrained general-purpose models or production-scale distributed serving. Text geometry covers the bundled Latin glyphs. WebM export requires lossy WebP canvas encoding. Slower GPUs take longer to render each frame. Camera orbit, pan and zoom are temporary viewing controls. Set the world properties in Code for the initial viewpoint of a saved scene.
+Buddy supports small projects. Typed app scripts can call explicitly granted host functions and reference images by name. Scene tracks use code. Water supports a bounded circular wave simulation. The editor has no general-purpose physics engine, visual keyframe editor, arbitrary 3D file importer or multiplayer synchronization. The optional Python examples demonstrate training patterns on small datasets. They do not include pretrained general-purpose models or production-scale distributed serving. Text geometry covers the bundled Latin glyphs. WebM export requires lossy WebP canvas encoding. Slower GPUs take longer to render each frame. Camera orbit, pan and zoom are temporary viewing controls. Set the world properties in Code for the initial viewpoint of a saved scene.
 
 ## License
 
-The code and original examples are MIT licensed. The [Iris data](examples/ml/iris.buddy) is attributed separately under CC BY 4.0. See [LICENSE](LICENSE). Fredoka and Inter are distributed under the SIL Open Font License. See src/fonts for their notices. The web build and HTML exports include applicable dependency notices. See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved.
+The code and original examples are MIT licensed. See the [portrait study](PAINTING.md#how-the-mona-lisa-program-was-made) for the public-domain scan credit. The [Iris data](examples/ml/iris.buddy) is attributed separately under CC BY 4.0. See [LICENSE](LICENSE). Fredoka and Inter are distributed under the SIL Open Font License. See src/fonts for their notices. The web build and HTML exports include applicable dependency notices. See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved.

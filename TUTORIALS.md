@@ -1,4 +1,4 @@
-# Your first three Buddy programs
+# Your first four Buddy programs
 
 [Open the playground](https://getbuddyai.app/buddy-lang/#playground) in a modern browser. You can try every lesson without an account. Each tab keeps its edits until you reload or close the page. Download the source to keep a copy. **Copy link** puts the source in the URL. Only share code you want other people to read.
 
@@ -59,6 +59,16 @@ npx buddy train xor.buddy > retrained.json
 ```
 
 The four rows cover all possible binary inputs. Success here shows that the model learned those rows. Choose `iris.buddy` to see predictions scored on separate test data. For a CNN or a transformer, choose **PyTorch** to inspect shapes and download the program. Follow [the Python guide](AI.md#pytorch) to train it.
+
+## 4. Paint a sunset
+
+Open [2D art](https://getbuddyai.app/buddy-lang/#painting). The first line sets the size, ground color and grain. A `layer` groups marks. Each `dab` adds or subtracts color around one point.
+
+1. Find `layer "Sun" strength 1`. Change `1` to `0.25` and press **Run**.
+2. Set `grain 5` to `grain 0` on the first line. Run again and select **Save PNG**.
+3. Select `light.buddy` to start with just three marks. The first two numbers after `dab` move a mark right and down.
+
+[Replay Mona Lisa](https://getbuddyai.app/buddy-lang/mona-lisa/) to see a full portrait built from marks fitted to a museum scan. Under **View code**, choose a layer or download the complete source. Run that large example with the [local CLI](PAINTING.md).
 
 ## Ask an agent for a change
 

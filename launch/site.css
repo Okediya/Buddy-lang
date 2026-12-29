@@ -1591,3 +1591,147 @@ dialog pre {
     padding: 0 8px;
   }
 }
+
+#output > .painted {
+  background: #181726;
+  cursor: default;
+  touch-action: auto;
+  padding: 16px 16px 58px;
+}
+.save-art {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff17;
+  border: 1px solid #ffffff36;
+  border-radius: 9px;
+  padding: 8px 17px;
+  font-weight: 600;
+  font-size: 13px;
+  color: white;
+}
+.save-art:hover {
+  background: #ffffff30;
+}
+.portrait {
+  display: grid;
+  grid-template-columns: minmax(200px, 31%) 1fr;
+  align-items: center;
+  gap: clamp(26px, 4vw, 66px);
+  background: #191820;
+  color: #fff;
+  margin-top: 32px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.portrait > div {
+  padding: 36px 36px 36px 0;
+}
+.portrait .detail {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.portrait img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+}
+.portrait .kicker {
+  color: #f3cd8d;
+}
+.portrait h2 {
+  font-size: clamp(24px, 2.3vw, 36px);
+  color: #fff;
+}
+.portrait p {
+  margin: 12px 0 20px;
+  max-width: 52ch;
+  color: #d3d2df;
+  line-height: 1.55;
+  font-size: 16px;
+}
+.portrait .line {
+  justify-content: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.portrait .button {
+  background: #fff;
+  color: #191820;
+  height: 43px;
+  font-size: 14px;
+  padding: 0 16px;
+}
+.portrait .button:hover {
+  background: #fae4b9;
+}
+.portrait .quiet {
+  color: #eae9f5;
+}
+.portrait .quiet:hover {
+  color: #f3cd8d;
+}
+@media (min-width: 980px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 721px) and (max-width: 979px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modes button {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .bar .line {
+    gap: 10px;
+  }
+}
+@media (min-width: 721px) and (max-width: 899px) {
+  .modes svg {
+    display: none;
+  }
+  .bar .connect span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .portrait {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .portrait .detail {
+    height: 156px;
+  }
+  .portrait img {
+    object-position: 50% 21%;
+  }
+  .portrait > div {
+    padding: 22px;
+  }
+  .portrait .line {
+    gap: 12px;
+  }
+  .portrait .quiet,
+  .portrait .button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .portrait .button {
+    padding: 0 10px;
+  }
+  .modes button {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 370px) {
+  .modes button {
+    font-size: 10px;
+    padding: 0 2px;
+  }
+}

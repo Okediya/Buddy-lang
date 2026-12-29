@@ -1,4 +1,6 @@
 import { build } from 'esbuild'
+import { paintingPage } from '../bin/painting.js'
+import { render } from '../src/trace/index.js'
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 const root = 'site-dist'
@@ -6,7 +8,15 @@ mkdirSync(root, { recursive: true })
 const read = (file) => readFileSync(file, 'utf8')
 const version = JSON.parse(read('package.json')).version
 const pkg = process.env.BUDDY_REGISTRY === '0' ? 'github:Okediya/Buddy-lang#v' + version : 'buddy-lang'
-writeFileSync(join(root, 'index.html'), read('launch/index.html').replaceAll('%package%', pkg))
+writeFileSync(
+  join(root, 'index.html'),
+  read('launch/index.html').replaceAll('%package%', pkg).replaceAll('%version%', version),
+)
+const portrait = read('examples/paintings/mona-lisa.buddy')
+mkdirSync(join(root, 'mona-lisa'), { recursive: true })
+writeFileSync(join(root, 'mona-lisa/index.html'), await paintingPage(portrait))
+writeFileSync(join(root, 'mona-lisa/preview.png'), render(portrait, { width: 288 }))
+copyFileSync('launch/assets/mona-lisa.mp4', join(root, 'mona-lisa/replay.mp4'))
 for (const name of ['grove.webp', 'social.png', 'buddy-lang.mp4', 'captions.vtt']) {
   const p = 'launch/assets/' + name
   if (existsSync(p)) copyFileSync(p, join(root, name))

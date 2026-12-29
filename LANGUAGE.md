@@ -1,6 +1,6 @@
 # Buddy Lang world reference
 
-This reference covers the `world` program type. See [apps](APPS.md) and [models](AI.md) for other programs. Each nonempty, non-comment line in a 3D .buddy file creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
+This reference covers the `world` program type. See [painting](PAINTING.md), [apps](APPS.md) and [models](AI.md) for other programs. Each nonempty, non-comment line in a 3D .buddy file creates a node. The first node must be a world. Object order defines the Layers list. The renderer uses depth for occlusion.
 
 ```text
 world "Garden" background #e5ebfa grid on
@@ -88,7 +88,7 @@ Width and height range from 0.1 to 30. Depth ranges from 0.01 to 10. Tables use 
 
 ## Living worlds
 
-This development build adds a procedural surface, connected parts, simulated strands and environmental controls. [Medusa](examples/medusa.buddy) uses the same commands as this shorter example. The scene and motion come from the source. The runtime generates the meshes from the profile and the simulated positions of the strands.
+Version 0.4 adds a procedural surface, connected parts, simulated strands and environmental controls. [Medusa](examples/medusa.buddy) uses the same commands as this shorter example. The scene and motion come from the source. The runtime generates the meshes from the profile and the simulated positions of the strands.
 
 ```text
 world "Drifter" medium water grid off shadows off background #011120 frame 6 focus 0 gravity 3 current 1 0 0 particles 0.5 impulse 5 orbit 15
@@ -204,7 +204,7 @@ The standalone study calls `NativeStage`. Its import graph contains only Buddy s
 
 The direct path currently accepts `world` with `grid off shadows off`, plus `joint`, `shell`, `strands`, `liquid`, `loft`, `tube` and `lathe` objects without game actions. It rejects unsupported commands and reports what needs the full editor. The full editor uses Three.js for scene management, rendering and export. Both paths use the Buddy parser, procedural geometry, physics solver and surface effects. Lighting and transparency differ between them.
 
-In a browser project using this development build, create a canvas with a CSS width and height. Pass the program text as `source` to the following function.
+In a browser project using Buddy Lang 0.4, create a canvas with a CSS width and height. Pass the program text as `source` to the following function.
 
 ```js
 import { NativeStage } from 'buddy-lang/native'

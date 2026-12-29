@@ -4,7 +4,7 @@ A painting is a two-dimensional program. Buddy fills the panel, applies soft bru
 
 ## Try it
 
-With Node.js 22.13 or newer, run these commands from this development checkout. The checker and PNG renderer run with Node alone. The HTML builder needs the dependencies from `npm ci`.
+With Node.js 22.13 or newer, run these commands from this source checkout. The checker and PNG renderer run with Node alone. The HTML builder needs the dependencies from `npm ci`.
 
 ```sh
 node bin/buddy.js check examples/paintings/mona-lisa.buddy
@@ -16,7 +16,15 @@ node bin/buddy.js build examples/paintings/mona-lisa.buddy > portrait.html
 
 Open the generated HTML in a browser. Replay draws the marks in source order. The slider uses a logarithmic scale so you can see the first few marks. Select the painting to magnify it. Select **View code** to jump to a layer and **Save .buddy** to get the original program. **Save PNG** saves the current stage with the selected grain setting.
 
-This syntax needs the development version. Large paintings exceed the 65,536-character limit in the browser playground and MCP interface. Use the checkout CLI for the full portrait.
+Use Buddy Lang 0.4.0 or later. [Try 2D art](https://getbuddyai.app/buddy-lang/#painting) or [open the full portrait](https://getbuddyai.app/buddy-lang/mona-lisa/). Large paintings exceed the 65,536-character limit in the browser playground and MCP interface. Use the checkout CLI for the full portrait.
+
+With an npm installation, render the bundled examples from your project directory.
+
+```sh
+npm install buddy-lang@0.4.0
+npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
+npx buddy build node_modules/buddy-lang/examples/paintings/mona-lisa.buddy > portrait.html
+```
 
 ## Paint a window of light
 

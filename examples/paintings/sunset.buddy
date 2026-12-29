@@ -1,0 +1,45 @@
+painting "Afterglow" size 800 600 ground #241d4e grain 5 seed 27
+
+// Build the sky from cool violet to apricot.
+layer "Sky" strength 1
+dab 355 225 radii 980 415 turn -5 tint 104 41 69
+dab 448 290 radii 990 252 turn 1 tint 117 82 6
+dab 454 291 radii 360 118 turn 0 tint 58 70 19
+dab 362 315 radii 1300 125 turn 0 tint 62 34 8
+
+layer "Sun" strength 1
+dab 458 219 radii 108 108 turn 0 tint 106 109 80
+dab 458 219 radii 67 67 turn 0 tint 224 228 178
+dab 458 219 radii 53 53 turn 0 tint 133 129 122
+
+layer "Clouds" strength 1
+dab 116 129 radii 350 33 turn 6 tint 55 20 5
+dab 223 163 radii 221 12 turn 4 tint 64 27 2
+dab 659 193 radii 237 16 turn -4 tint 58 24 -9
+dab 681 206 radii 188 7 turn -4 tint 65 34 8
+dab 327 275 radii 216 8 turn 0 tint 48 6 -20
+dab 544 266 radii 156 7 turn -1 tint 28 11 0
+
+// Soft, distant headlands above the horizon.
+layer "Coast" strength 1
+dab 52 314 radii 416 76 turn 5 tint -148 -107 -30
+dab 796 310 radii 420 77 turn -7 tint -168 -118 -20
+dab 660 338 radii 316 36 turn -5 tint -95 -73 -14
+dab 190 342 radii 387 29 turn 2 tint -106 -84 -17
+dab 370 354 radii 1180 8 turn 0 tint -42 -42 -31
+
+layer "Sea" strength 1
+dab 400 415 radii 1190 123 turn 0 tint -53 -43 -7
+dab 419 461 radii 1010 164 turn 0 tint -18 -3 15
+dab 455 368 radii 448 24 turn 0 tint 51 35 9
+dab 469 373 radii 144 9 turn 0 tint 63 58 24
+dab 462 398 radii 106 86 turn 0 tint 78 50 5
+dab 469 399 radii 96 6 turn 0 tint 77 76 36
+dab 451 387 radii 114 4 turn 0 tint 79 88 31
+dab 459 424 radii 117 5 turn 0 tint 66 43 36
+dab 447 438 radii 52 3 turn 0 tint 81 40 19
+dab 485 470 radii 58 3 turn 0 tint 69 33 22
+dab 401 475 radii 39 3 turn 0 tint 51 19 5
+dab 417 508 radii 65 4 turn 0 tint 50 18 0
+dab 513 529 radii 63 3 turn 0 tint 45 14 4
+dab 301 561 radii 188 4 turn 0 tint 22 7 15

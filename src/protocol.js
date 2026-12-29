@@ -81,7 +81,7 @@ export function request(message, bridge) {
           ? params.protocolVersion
           : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'buddy-lang', version: '0.3.0' },
+        serverInfo: { name: 'buddy-lang', version: '0.4.0' },
       }
       break
     }

@@ -6,7 +6,7 @@ import { train, predict } from '../src/ml.js'
 import { request } from '../src/protocol.js'
 import { isPainting, paintLimit } from '../src/painting.js'
 
-const help = `Buddy Lang 0.3
+const help = `Buddy Lang 0.4.0
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
   buddy check FILE                 validate source and report diagnostics
   buddy schema world|painting|app|model|network print JSON Schema

@@ -10,6 +10,7 @@ import {
   Link2,
   Maximize2,
   Box,
+  Palette,
   PanelsTopLeft,
   BrainCircuit,
   Network,
@@ -33,6 +34,12 @@ import { mountApp, escapeHTML } from '../src/web.js'
 import { connect } from './connect.js'
 import { mountRove } from './rove.js'
 import { renderPainting } from '../src/painting.js'
+import sunset from '../examples/paintings/sunset.buddy'
+import light from '../examples/paintings/light.buddy'
+import ripple from '../examples/ripple.buddy'
+import slosh from '../examples/slosh.buddy'
+import ignition from '../examples/ignition.buddy'
+import gt from '../examples/rove-gt.buddy'
 import rove from '../examples/rove-01.buddy'
 import medusa from '../examples/medusa.buddy'
 import grove from '../examples/grove.buddy'
@@ -60,6 +67,7 @@ createIcons({
     Link2,
     Maximize2,
     Box,
+    Palette,
     PanelsTopLeft,
     BrainCircuit,
     Network,
@@ -91,7 +99,22 @@ bush at -2.3 0 1
 mushroom at 2.3 0 1
 coin at 1.65 1.25 1 motion spin action collect`
 const starters = {
-  world: { hello, 'rove-01': rove, medusa, grove, game, coral, lilac, motion, dashboard },
+  world: {
+    hello,
+    'rove-01': rove,
+    ripple,
+    slosh,
+    'rove-gt': gt,
+    medusa,
+    ignition,
+    grove,
+    game,
+    coral,
+    lilac,
+    motion,
+    dashboard,
+  },
+  painting: { sunset, light },
   app: { counter, gallery },
   model: { xor, line, iris },
   network: { digits, tokens },
@@ -99,7 +122,7 @@ const starters = {
 const builtIns = new Set(Object.values(starters).flatMap(Object.keys))
 const pending = new Set(),
   drafts = {},
-  last = { world: 'hello', app: 'counter', model: 'xor', network: 'digits' }
+  last = { world: 'hello', painting: 'sunset', app: 'counter', model: 'xor', network: 'digits' }
 let kind = 'world',
   name = 'hello',
   disposer,
@@ -286,6 +309,7 @@ async function scene(canvas, src, rev, main = false) {
         n.particles ||
         n.pulse ||
         n.medium === 'water' ||
+        n.kind === 'liquid' ||
         n.kind === 'strands',
     )
     if (main) {
@@ -299,7 +323,11 @@ async function scene(canvas, src, rev, main = false) {
           )
         else hint('Drag to rotate')
       }
-      hint('Drag to rotate')
+      hint(
+        stage.nodes.some((n) => n.kind === 'liquid')
+          ? 'Tap the water · Drag to rotate'
+          : 'Drag to rotate',
+      )
     }
     const manual =
       !animated ||
@@ -405,9 +433,19 @@ async function run() {
       canvas.setAttribute('aria-label', result.summary.title)
       canvas.width = width
       canvas.height = height
+      canvas.className = 'painted'
       canvas.style.objectFit = 'contain'
       canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0)
       output.append(canvas)
+      const save = document.createElement('button')
+      save.className = 'save-art'
+      save.textContent = 'Save PNG'
+      const filename = name
+      save.onclick = () =>
+        canvas.toBlob((blob) => {
+          if (blob) download(blob, filename + '.png')
+        })
+      output.append(save)
     } else if (result.kind === 'app') {
       const root = document.createElement('div')
       root.className = 'app-view'
@@ -465,7 +503,11 @@ function setSource(value, execute = true) {
   }
 }
 function choose(next, file = last[next], execute = true) {
-  if (location.hash === '#rove-01' && file !== 'rove-01') history.replaceState(null, '', '#playground')
+  if (
+    (location.hash === '#rove-01' && file !== 'rove-01') ||
+    (location.hash === '#painting' && next !== 'painting')
+  )
+    history.replaceState(null, '', '#playground')
   kind = next
   name = file
   studio.classList.toggle('show-rove', name === 'rove-01')
@@ -536,7 +578,11 @@ $('share').onclick = () => {
     'Link copied. Anyone with it can read your source.',
   )
 }
-for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => choose(b.dataset.mode)
+for (const b of document.querySelectorAll('[data-mode]'))
+  b.onclick = () => {
+    choose(b.dataset.mode)
+    if (b.dataset.mode === 'painting') history.replaceState(null, '', '#painting')
+  }
 function openRove() {
   choose('world', 'rove-01')
   studio.scrollIntoView()
@@ -583,6 +629,18 @@ const guides = [
       'Press Try in playground. Drag the preview to orbit the scene.',
       'Find <code>fox "Pip"</code>. Add <code>color #9955ff</code> at the end of that line and press Run.',
       'Change the first coordinate after <code>at</code> from 0 to 1 to move Pip to the right. Run again, then tap the coin.',
+    ],
+  ],
+  [
+    'painting',
+    'sunset',
+    'Paint a sunset',
+    'Mix light, shadows and reflections with soft brush marks.',
+    'PAINTING.md',
+    [
+      'Open Afterglow. Each <code>dab</code> changes the color around a point on the panel.',
+      'Change <code>layer "Sun" strength 1</code> to <code>layer "Sun" strength 0.25</code>. Press Run to soften the sunlight.',
+      'Change <code>grain 5</code> to <code>grain 0</code> for a smooth finish. Run again and select Save PNG.',
     ],
   ],
   [
@@ -637,6 +695,11 @@ for (const [i, [type, file, title, desc, path, steps]] of guides.entries()) {
   $('lessons').append(b)
 }
 function handleURL() {
+  if (location.hash === '#painting') {
+    choose('painting')
+    studio.scrollIntoView()
+    return
+  }
   if (location.hash === '#rove-01') return openRove()
   if (location.hash.startsWith('#code=')) {
     try {
@@ -646,7 +709,8 @@ function handleURL() {
     }
   }
 }
-if (location.hash === '#rove-01' || location.hash.startsWith('#code=')) handleURL()
+if (location.hash === '#painting' || location.hash === '#rove-01' || location.hash.startsWith('#code='))
+  handleURL()
 else choose('world')
 window.addEventListener('hashchange', handleURL)
 connect({ check, mode: () => kind, apply, copy, notify })

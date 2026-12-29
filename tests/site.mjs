@@ -14,7 +14,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, reducedMotion: 'reduce' })
   const errors = []
   await page.context().grantPermissions(['local-network-access'], { origin: new URL(url).origin })
-  page.setDefaultTimeout(15000)
+  page.setDefaultTimeout(45000)
   page.on('pageerror', (err) => {
     console.log('ERROR', err.message)
     errors.push(err.message)
@@ -25,7 +25,8 @@ try {
   if (!live)
     await page.context().route(url + '**', async (route) => {
       const path = new URL(route.request().url()).pathname
-      const file = path.endsWith('/') ? 'index.html' : basename(path)
+      const folder = path.startsWith('/buddy-lang/mona-lisa/') ? 'mona-lisa/' : ''
+      const file = folder + (path.endsWith('/') ? 'index.html' : basename(path))
       await route.fulfill({ path: 'site-dist/' + file })
     })
   await mkdir('test-output', { recursive: true })
@@ -48,6 +49,36 @@ try {
     await page.waitForSelector('#output canvas')
     assert.equal(await page.inputValue('#code'), await readFile('examples/medusa.buddy', 'utf8'))
     await page.screenshot({ path: 'test-output/site-medusa.png' })
+    await page.click('[data-mode=painting]')
+    await page.waitForSelector('#output canvas[aria-label="Afterglow"]')
+    assert.equal(
+      await page.inputValue('#code'),
+      await readFile('examples/paintings/sunset.buddy', 'utf8'),
+    )
+    assert.equal(page.url(), url + '#painting')
+    const [image] = await Promise.all([page.waitForEvent('download'), page.click('.save-art')])
+    assert.equal(image.suggestedFilename(), 'sunset.png')
+    assert.equal((await readFile(await image.path())).readUInt32BE(16), 800)
+    await page.screenshot({ path: 'test-output/site-paint.png', fullPage: true })
+    for (const width of [320, 390, 721, 820, 900, 980, 1400]) {
+      await page.setViewportSize({ width, height: 850 })
+      assert(
+        await page.evaluate(() => {
+          const bar = document.querySelector('.bar')
+          return (
+            bar.scrollWidth <= bar.clientWidth + 1 &&
+            document.documentElement.scrollWidth <= innerWidth + 1
+          )
+        }),
+        'painting overflow at ' + width,
+      )
+      if (width === 390)
+        await page.screenshot({ path: 'test-output/site-paint-phone.png', fullPage: true })
+    }
+    const [portrait] = await Promise.all([page.waitForEvent('popup'), page.click('.portrait .button')])
+    await portrait.waitForSelector('#phase:text("Complete")')
+    assert.equal(await portrait.textContent('#count'), '67,468 brush marks')
+    await portrait.close()
     const painting = await readFile('examples/paintings/light.buddy', 'utf8')
     await page.fill('#code', painting)
     await page.click('#run')
@@ -55,6 +86,10 @@ try {
     assert.equal(await page.locator('#output canvas').getAttribute('width'), '320')
     page.once('dialog', (d) => d.accept())
     await page.click('#reset')
+    await page.click('[data-mode=world]')
+    await page.selectOption('#example', 'ripple')
+    await page.waitForSelector('#output canvas')
+    assert.equal(await page.inputValue('#code'), await readFile('examples/ripple.buddy', 'utf8'))
   }
   const rove = await readFile('examples/rove-01.buddy', 'utf8')
   await page.click('#open-rove')

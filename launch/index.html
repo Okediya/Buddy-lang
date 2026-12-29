@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfaff">
-  <title>Buddy Lang — Open-source 3D, apps and machine learning</title>
-  <meta name="description" content="Write Buddy Lang in a live playground. Build 3D scenes and web apps, train small models locally or pair a coding agent using MCP.">
+  <title>Buddy Lang — Open-source 2D, 3D, apps and machine learning</title>
+  <meta name="description" content="Write Buddy Lang in a live playground. Paint in 2D, build 3D scenes and web apps, train small models locally or pair a coding agent using MCP.">
   <link rel="canonical" href="https://getbuddyai.app/buddy-lang/">
   <meta property="og:title" content="Buddy Lang — Build worlds. Train models.">
-  <meta property="og:description" content="One open-source language for 3D, apps and machine learning. Try it right in your browser.">
+  <meta property="og:description" content="One open-source language for 2D, 3D, apps and machine learning. Try it right in your browser.">
   <meta property="og:image" content="https://getbuddyai.app/buddy-lang/social.png">
   <link rel="icon" href="./mark.svg">
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./site.css?v=rove01">
+  <link rel="stylesheet" href="./site.css?v=%version%">
 </head>
 <body>
   <a class="skip" href="#playground">Skip to playground</a>
@@ -34,9 +34,9 @@
       <div class="wash"></div>
       <div class="wrap intro">
         <div class="pitch">
-          <a class="release" href="#roadmap"><span></span>v0.3.0 <em></em> Developer preview <i data-lucide="chevron-right"></i></a>
+          <a class="release" href="#roadmap"><span></span>v%version% <em></em> Developer preview <i data-lucide="chevron-right"></i></a>
           <h1>Build worlds.<br><b>Train models.</b></h1>
-          <p>An open-source language for 3D scenes, web apps, and machine learning. Write it yourself or bring your AI agent.</p>
+          <p>An open-source language for 2D art, 3D scenes, web apps, and machine learning. Write it yourself or bring your AI agent.</p>
           <div class="actions">
             <a class="button violet" href="#playground"><i data-lucide="square-terminal"></i>Open playground</a>
             <button class="button plain" id="watch"><i data-lucide="circle-play"></i>Watch demo</button>
@@ -80,6 +80,7 @@
         <div class="line bar">
           <div class="modes" aria-label="Program type" role="group">
             <button data-mode="world" aria-pressed="true"><i data-lucide="box"></i>3D scene</button>
+            <button data-mode="painting" aria-pressed="false"><i data-lucide="palette"></i>2D art</button>
             <button data-mode="app"><i data-lucide="panels-top-left"></i>Web app</button>
             <button data-mode="model"><i data-lucide="brain-circuit"></i>ML model</button>
             <button data-mode="network"><i data-lucide="network"></i>PyTorch</button>
@@ -115,6 +116,18 @@
       </div>
       <div class="below"><span>Edits stay in this tab. Download your code to keep it.</span><button class="quiet" id="upload"><i data-lucide="folder-open"></i>Open .buddy</button><input type="file" accept=".buddy,.strata,.txt" id="file" hidden></div>
     </section>
+    <section class="wrap portrait" aria-labelledby="portrait-title">
+      <a class="detail" href="./mona-lisa/" aria-label="View the Mona Lisa painting"><img loading="lazy" src="./mona-lisa/preview.png" width="288" height="429" alt="Detail from the Buddy Lang reconstruction of the Mona Lisa"></a>
+      <div>
+        <span class="kicker">2D PAINTING</span>
+        <h2 id="portrait-title">Mona Lisa in 67,468 brush marks</h2>
+        <p>Watch the portrait take shape, layer by layer. Inspect the code or save a frame as a PNG.</p>
+        <div class="line">
+          <a class="button dark" href="./mona-lisa/" target="_blank" rel="noopener">Open painting <i data-lucide="arrow-up-right"></i></a>
+          <a class="quiet" href="./mona-lisa/replay.mp4" download="Mona-Lisa.mp4"><i data-lucide="download"></i>Download MP4</a>
+        </div>
+      </div>
+    </section>
     <template id="rove-tools">
       <div class="rove-panel">
         <strong>ROVE 01</strong>
@@ -136,7 +149,7 @@
     <section class="wrap story" id="roadmap">
       <div class="line"><div><span class="kicker">PUBLIC ROADMAP</span><h2>Where Buddy is going</h2></div><a class="quiet" href="https://github.com/Okediya/Buddy-lang/issues" target="_blank" rel="noopener">Give feedback <i data-lucide="arrow-up-right"></i></a></div>
       <div class="tracks">
-        <article><strong>Shipped · 0.3</strong><h3>Playground and agent tools</h3><p>Run scenes, build apps, train small models and review AI drafts in a browser. Inspect PyTorch shapes here and train in Python.</p></article>
+        <article><strong>Shipped · 0.4</strong><h3>2D painting and 3D water</h3><p>Paint with layers, export a PNG, or add waves to a 3D scene. Use the CLI for paintings with thousands of marks and offline 3D rendering.</p></article>
         <article><strong>Next</strong><h3>Better debugging</h3><p>Catch errors in more branches before they run. Add editor completions, source ranges and plain-language repair suggestions.</p></article>
         <article><strong>Exploring</strong><h3>Larger workloads</h3><p>Benchmark GPU training, test asset import and explore longer animation timelines. These are research goals without release dates.</p></article>
       </div>
@@ -184,6 +197,6 @@
     </section>
   </dialog>
   <div id="note" role="status" hidden></div>
-  <script type="module" src="./site.js?v=rove01"></script>
+  <script type="module" src="./site.js?v=%version%"></script>
 </body>
 </html>

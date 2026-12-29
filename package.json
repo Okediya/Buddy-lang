@@ -1,6 +1,6 @@
 {
   "name": "buddy-lang",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -81,7 +81,7 @@
   "bin": {
     "buddy": "bin/buddy.js"
   },
-  "description": "Data-first 3D scenes, typed web apps and local ML programs with a CLI, MCP server and PyTorch backend.",
+  "description": "Layered 2D paintings, 3D scenes, typed web apps and local ML programs with a CLI, MCP server and PyTorch backend.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Okediya/Buddy-lang.git"
@@ -94,6 +94,8 @@
     "url": "https://github.com/Okediya/Buddy-lang/issues"
   },
   "keywords": [
+    "2d",
+    "painting",
     "3d",
     "machine-learning",
     "mcp",

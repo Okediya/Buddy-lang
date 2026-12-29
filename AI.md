@@ -1,4 +1,4 @@
-# Models in Buddy Lang 0.3
+# Models in Buddy Lang 0.4
 
 Use `model` for dense neural networks in JavaScript and `network` to describe a PyTorch architecture. The two formats use the same line-oriented source style. They have different execution backends.
 
