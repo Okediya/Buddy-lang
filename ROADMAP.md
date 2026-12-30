@@ -26,7 +26,7 @@ The preview is for experiments and small projects. Priorities can change with fe
 
 [Camera and material tests](DATASET.md#does-the-model-work-outside-the-original-camera-setup) now compare a simple color detector with a Buddy classifier trained on object masks. The second approach improves wide shots. Steep angles remain a failure case.
 
-Next, evaluate camera calibration and compare the simulation against consented real footage with known scale, camera timing and release height. Publish the differences in fall time, rebound height and contact timing before claiming real-world accuracy. Treat recorded voices and other source media as separate assets with explicit licenses and provenance.
+[The first recorded drop](REAL-VIDEO.md) exposed a foreground detection failure. An assisted tracker and a new model trained on simulated motion estimated gravity within 8.8% of the Earth reference on one clip. A standard curve fit on the same measurements was slightly closer. Next, evaluate automatic tracking on independent recordings with different backgrounds and camera angles. Treat recorded voices and other source media as separate assets with explicit licenses and provenance.
 
 ## Living worlds in 0.4
 

@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>First real drop · Buddy Lang</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101416;
+      color: #f6f6f0;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      --hot: #ff895a;
+      --teal: #7be0d9;
+      --line: #364045;
+      --sub: #bdc6cb;
+    }
+    main {
+      max-width: 1150px;
+      margin: auto;
+      padding: 0 4% 50px;
+    }
+    header,
+    .line,
+    .legend,
+    .buttons {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding: 20px 0;
+    }
+    header b {
+      font-size: 20px;
+      letter-spacing: -0.05em;
+    }
+    .orb {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      vertical-align: -4px;
+      margin-right: 11px;
+      background: radial-gradient(
+        circle at 30% 25%,
+        white,
+        #ff9256 11%,
+        #ff531f 37%,
+        #942307 70%,
+        #ff8752 93%
+      );
+      border-radius: 100%;
+    }
+    h1 {
+      font-size: clamp(42px, 6.4vw, 74px);
+      margin: 30px 0 0;
+      line-height: 1.08;
+      letter-spacing: -0.07em;
+    }
+    h1 em {
+      font-style: normal;
+      color: var(--hot);
+    }
+    h2 {
+      line-height: 1.2;
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      margin: 0;
+    }
+    p {
+      color: var(--sub);
+      max-width: 750px;
+      margin: 12px 0 24px;
+    }
+    a {
+      color: var(--teal);
+      text-underline-offset: 3px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+    article,
+    aside {
+      background: #191f22;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    aside {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 15px;
+    }
+    .shot {
+      position: relative;
+      aspect-ratio: 5/4;
+      background: #050809;
+    }
+    video,
+    .overlay {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+      display: block;
+    }
+    .overlay {
+      pointer-events: none;
+    }
+    .controls {
+      padding: 14px 16px;
+    }
+    button {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #232c30;
+      color: white;
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: var(--teal);
+    }
+    #play {
+      background: #f5f7f5;
+      color: #101416;
+      font-weight: 600;
+      min-width: 78px;
+    }
+    input {
+      flex: 1;
+      min-width: 24px;
+      accent-color: var(--hot);
+      cursor: pointer;
+    }
+    small,
+    output {
+      font:
+        13px/1.5 ui-monospace,
+        monospace;
+      color: var(--sub);
+    }
+    small {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .teal {
+      color: var(--teal);
+    }
+    .orange {
+      color: var(--hot);
+    }
+    .legend {
+      font-size: 14px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      margin: 6px 0 0;
+    }
+    .big {
+      font-size: clamp(40px, 5vw, 62px);
+      font-weight: 450;
+      letter-spacing: -0.06em;
+      color: var(--teal);
+      line-height: 1.15;
+    }
+    .big span {
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    .chart {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    aside p {
+      font-size: 15px;
+      margin: 6px 0 0;
+    }
+    .stats {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats div {
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+    }
+    .stats b {
+      font-weight: 550;
+    }
+    section {
+      padding: 28px 0 4px;
+      margin: 28px 0;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 6%;
+      grid-template-columns: 1fr 1fr;
+    }
+    footer {
+      color: var(--sub);
+      font-size: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+    @media (max-width: 780px) {
+      .grid,
+      section {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .buttons {
+        gap: 7px;
+      }
+      .controls {
+        padding: 10px 12px;
+      }
+      .legend {
+        gap: 8px;
+        font-size: 13px;
+      }
+      button {
+        padding: 8px;
+      }
+      header small {
+        font-size: 12px;
+      }
+      aside {
+        padding: 17px;
+      }
+      output {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b><i class="orb"></i>Buddy Lang</b><small>Real footage test</small>
+    </header>
+    <h1>First real drop<em>.</em></h1>
+    <p>
+      Can a model trained on virtual drops measure gravity in a real room? Follow the ball through 17
+      frames and compare the model’s measurements with the classroom experiment.
+    </p>
+    <div class="grid">
+      <article>
+        <div class="shot">
+          <video
+            playsinline
+            muted
+            preload="auto"
+            id="film"
+            aria-label="Loo Kang Wee’s recording of a dropped ball"
+          ></video>
+          <svg class="overlay" viewBox="0 0 720 576" aria-hidden="true">
+            <g id="guides" stroke-width="3" fill="none">
+              <path id="measured" d="M282 0h54" stroke="#22fff5" />
+              <path id="ref" d="M204 0h46" stroke="#ff7228" />
+            </g>
+          </svg>
+        </div>
+        <div class="controls">
+          <div class="buttons">
+            <button id="play">Play</button>
+            <input id="seek" aria-label="Measured frame" type="range" min="0" max="16" value="0" />
+            <output id="now"></output>
+            <button id="step" aria-label="Next frame">Next</button>
+          </div>
+          <div class="legend">
+            <span class="orange">Left mark · Tracker</span
+            ><span class="teal">Right mark · Assisted tracking</span>
+          </div>
+        </div>
+      </article>
+      <aside>
+        <div>
+          <small>Assisted estimate</small>
+          <div class="big" id="result"></div>
+          <p id="difference"></p>
+        </div>
+        <div>
+          <div class="line"><small>Distance fallen</small><output id="err"></output></div>
+          <svg
+            class="chart"
+            viewBox="0 0 410 170"
+            role="img"
+            aria-label="Downward displacement in metres at every recorded time"
+          >
+            <g stroke="#3b474c"><path d="M44 12H397 M44 74H397 M44 136H397" /></g>
+            <g fill="#bcc7cc" font-size="12">
+              <text x="7" y="16">0 m</text>
+              <text x="7" y="78">1 m</text>
+              <text x="7" y="140">2 m</text>
+              <text x="44" y="160">0 s</text>
+              <text x="397" y="160" text-anchor="end">0.64 s</text>
+            </g>
+            <polyline id="curve" fill="none" stroke="#76e8dd" stroke-width="2.8" />
+            <g id="dots" fill="#ff895a"></g>
+            <path id="cursor" d="M0 8V138" stroke="#e9f2f3" stroke-width="1" stroke-dasharray="3 3" />
+          </svg>
+          <div class="legend">
+            <span class="orange">Dots · Tracker</span><span class="teal">Line · Measured</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="line">Earth reference <b>9.81 m/s²</b></div>
+          <div class="line">Standard curve fit <b id="fit"></b></div>
+          <div class="line">Mean tracking error after start <b id="mae"></b></div>
+        </div>
+      </aside>
+    </div>
+    <section>
+      <div>
+        <h2>What failed</h2>
+        <p id="zero"></p>
+        <p>
+          The horizontal marks show only the measured height. The two methods use different inputs. The
+          later estimate needs a person to mark the initial ball position and provide the scene scale.
+        </p>
+      </div>
+      <div>
+        <h2>What worked with help</h2>
+        <p>
+          Software followed changes in red pixels under the starting point. A Buddy model trained on 320
+          simulated trajectories used the resulting positions to estimate gravity. No recorded positions
+          were used for training.
+        </p>
+        <p id="comparison"></p>
+      </div>
+    </section>
+    <footer>
+      <a id="download" download="BouncingBall_ballbouncelookang01_x264.mp4">Download original MP4</a> ·
+      <a id="program" download="trajectory.buddy">Download Buddy model program</a>
+      <p>
+        Source · Loo Kang Wee,
+        <a href="https://www.compadre.org/Portal/items/detail.cfm?ID=11705"
+          >Tracker Video Analysis: Bouncing Ball</a
+        >
+        (2012, 2023 archive), <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. The
+        underlying video is unchanged. The replay shows the first 0.64 seconds at one quarter speed with
+        added position guides and a chart derived from the Tracker data. This is a single demonstration.
+      </p>
+    </footer>
+  </main>
+  <script>
+    const payload = /*REPLAY*/ null
+    const { prediction: p, scores: s } = payload
+    const $ = (id) => document.getElementById(id)
+    const movie = $('film'),
+      scrub = $('seek')
+    $('download').href = movie.src = 'data:video/mp4;base64,' + payload.movie
+    $('program').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(payload.program)
+    $('result').textContent = p.gravity.toFixed(2)
+    const unit = document.createElement('span')
+    unit.textContent = ' m/s²'
+    $('result').append(unit)
+    $('difference').textContent =
+      (100 * Math.abs(p.gravity / 9.81 - 1)).toFixed(1) +
+      '% ' +
+      (p.gravity >= 9.81 ? 'above' : 'below') +
+      ' the Earth reference.'
+    $('fit').textContent = p.quadratic.toFixed(2) + ' m/s²'
+    $('mae').textContent = s.meanAfterSeedPixels.toFixed(2) + ' px'
+    $('zero').textContent = p.frozen
+      ? 'The original model followed a nearly stationary patch of the room. Its estimates around half a second were about ' +
+        p.frozen[0].estimate.toFixed(2) +
+        ' m/s². It missed the ball.'
+      : 'The two-frame model was not run for this report.'
+    $('comparison').textContent =
+      'The standard curve fit was closer to 9.81 on this recording. As a separate check, using the teacher’s marked positions as input gave the trained model ' +
+      s.referenceModel.toFixed(2) +
+      ' m/s².'
+    const x = (i) => 44 + (i * 353) / 16
+    const Y = (m) => 12 + m * 62
+    $('curve').setAttribute('points', p.positions.map((v, i) => x(i) + ',' + Y(v)).join(' '))
+    s.reference.forEach((v, i) => {
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+      dot.setAttribute('cx', x(i))
+      dot.setAttribute('cy', Y((v - s.reference[0]) / p.calibration.pixelsPerMeter))
+      dot.setAttribute('r', 3.1)
+      $('dots').append(dot)
+    })
+    function show(i) {
+      scrub.value = i
+      $('now').textContent = p.times[i].toFixed(2) + ' s'
+      $('measured').setAttribute('transform', 'translate(0 ' + p.centers[i] + ')')
+      $('ref').setAttribute('transform', 'translate(0 ' + s.reference[i] + ')')
+      $('cursor').setAttribute('transform', 'translate(' + x(i) + ' 0)')
+      $('err').textContent = 'Gap ' + s.error[i].toFixed(1) + ' px'
+    }
+    function stop() {
+      movie.pause()
+      $('play').textContent = 'Play'
+    }
+    function jump(i) {
+      stop()
+      movie.currentTime = p.times[i] + 0.005
+      show(i)
+    }
+    function tick() {
+      if (movie.paused) return
+      if (movie.currentTime >= 0.66) {
+        jump(16)
+        return
+      }
+      show(Math.min(16, Math.floor(movie.currentTime * 25)))
+      requestAnimationFrame(tick)
+    }
+    $('play').onclick = async () => {
+      if (!movie.paused) {
+        stop()
+        return
+      }
+      if (movie.currentTime >= 0.64) jump(0)
+      movie.playbackRate = 0.25
+      await movie.play()
+      $('play').textContent = 'Pause'
+      tick()
+    }
+    $('step').onclick = () => jump((Number(scrub.value) + 1) % 17)
+    scrub.oninput = () => jump(Number(scrub.value))
+    show(0)
+  </script>
+</html>

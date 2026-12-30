@@ -1,6 +1,8 @@
 # Buddy Lang
 
-Buddy Lang is an open-source language for 2D paintings, 3D scenes, speech and sound, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
+Buddy Lang is an open-source programming language for making scenes, animations, paintings, sound, apps and small AI models. You write a plain text `.buddy` file. A person can edit it by hand. An AI agent can write it, check it and fix errors using line numbers and structured diagnostics.
+
+**A Buddy program can also generate training data.** Write a scene once, change its gravity or camera, then render each version with the correct answers saved alongside it. A model can learn from what the camera saw. You can go back to the code to find out exactly how an example was made.
 
 **0.5.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
@@ -10,7 +12,23 @@ Buddy Lang is an open-source language for 2D paintings, 3D scenes, speech and so
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-**In this checkout** — [First bounce](DATASET.md) turns one Buddy program into a labeled dataset. Vary gravity, render the film and train a small Buddy regressor on motion measured from the images. The new `buddy dataset` command is unreleased.
+[Watch First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
+
+**Which version do I need?** The npm developer preview is `0.5.0`. Use the [GitHub checkout](#run-the-full-editor-from-source) for `drop on`, `buddy dataset` and the experiments in `examples/reality/`. Those changes are unreleased. The public playground can train small dense models. Run dataset generation locally.
+
+## What you can make
+
+| Start with | What Buddy does | Try it |
+|---|---|---|
+| `world` | Places 3D objects, text and controls, animates joints and materials, runs interactions and keyframes, and simulates effects such as ripples and falling spheres. | [Car](#rove-gt) · [Animated jellyfish](#living-worlds) · [Water](#moving-water) · [Games and dashboards](LANGUAGE.md) |
+| `painting` | Replays editable brush marks in order and exports a PNG or an offline player. | [Paintings](#paintings) |
+| `photo` or a sculpted `world` | Packages a photograph with depth or builds a mesh you can orbit and export. Surfaces hidden from one photograph are estimates. | [Buddy3D guide](BUDDY3D.md) |
+| `voice` | Times speech and procedural effects and writes stereo WAV audio. Speech uses optional pretrained voice files. | [Voice](VOICE.md) |
+| `app` | Combines typed functions, conditions, loops, reusable components, responsive layouts and state. The host controls access to APIs and storage. | [Apps and workflows](APPS.md) |
+| `model` | Trains a small classifier or regression model locally in JavaScript, saves weights and makes predictions. | [Model lab](AI.md) |
+| `network` | Describes a neural network, checks its shapes and hands training to an optional Python and PyTorch backend. | [CNN and transformer examples](AI.md#pytorch) |
+
+The `dataset` command accepts a `world`, `painting` or `voice` program. A scene can produce labeled frames and a movie. A painting can pair code with an image. A voice program can pair lines and timings with audio. The worked training studies below use motion and images.
 
 ## Get started
 
@@ -57,6 +75,133 @@ npm run dev
 In the browser, select **Models**, choose **Iris classifier** and press **Train locally**. Edit the four measurements and select **Predict**. Save the weights as JSON and run them with the CLI. No cloud account, API key or external model download is needed.
 
 ![Buddy model lab with local training and a prediction](docs/model-lab.png)
+
+## Train a model from a Buddy scene
+
+**Can a computer estimate gravity by watching a ball fall?** Buddy knows the acceleration because you set it in the program. The learner only gets a measurement from two pictures. The experiment checks whether that measurement is enough to predict the setting on a new run.
+
+### 1. Define the world
+
+This small example is a starting point. The [full scene](examples/reality/drop.buddy) used for the measurements adds a fixed camera, a backdrop, lights and reflective metal.
+
+```text
+world "First bounce" gravity 9.81 grid off
+sphere "Ball" at 0 3.55 0 size 1.18 drop on restitution 0.72 color #ff5026
+box "Floor" at 0 -0.15 0 width 26 height 0.3 depth 10 color #a4b9c7
+```
+
+One world unit represents one metre here. The ball starts at rest. `restitution 0.72` means it leaves the floor with 72% of its incoming vertical speed. The motion assumes a flat ground plane with no air resistance. The box makes that floor visible.
+
+### 2. Make the examples and fit the model
+
+From the root of a clone with Node.js 22.13+ and `npm ci`, install a C++17 compiler available as `c++` and FFmpeg with libx264 and AAC. Use new output directory names for each run. This example runs on the CPU without an API key, GPU or speech download.
+
+```sh
+node bin/buddy.js check examples/reality/drop.buddy
+node bin/buddy.js dataset examples/reality/drop.buddy data examples/reality/gravity.json
+node examples/reality/learn.mjs data training
+node bin/buddy.js run training/gravity.buddy
+node bin/buddy.js predict training/model.json '[0.2375]'
+```
+
+The [plan](examples/reality/gravity.json) creates 12 versions with gravity from 3 to 17 m/s². Each produces 21 frames at 12 fps, giving **252 color images** with matching object and depth maps. Eight simulations train the model. Four are reserved for testing. Keep all frames from a simulation in the same split.
+
+The [training script](examples/reality/learn.mjs) verifies file hashes, finds the center of the orange pixels at release and half a second later, then divides the distance between those centers by the image height. That one number is the input. The gravity setting is the answer the model tries to predict. File names, depth, object IDs, source code and true positions stay out of the input.
+
+Open `training/gravity.buddy` to inspect the exact rows and settings. Here are a few lines from the generated file, rounded for readability.
+
+```text
+model "Gravity from two frames" inputs 1 outputs 1 seed 7
+train epochs 1800 rate 0.25
+sample 0.071373 -> 3
+sample 0.194190 -> 8
+sample 0.410172 -> 17
+test 0.237486 -> 9.81
+```
+
+`sample` rows update a slope and an intercept. `test` rows only measure errors. `learn.mjs` saves the fitted weights in `training/model.json` and the individual predictions in `training/report.json`. The `run` command repeats training from the full generated program. The last command loads the weights directly. A fall through 23.75% of the image height gives about **9.816 m/s²** in this setup.
+
+### 3. Read the dataset from your own code
+
+| Files | How to use them |
+|---|---|
+| `original.buddy`, `plan.json`, `ID/program.buddy`, `ID/nodes.json` | Recreate a scene, inspect the edits, or pair an optional human-written prompt with a checked program. |
+| `manifest.json` | Check the format, synthetic flag, settings, counts and file hashes. Save the engine revision and dependency versions with your experiment. |
+| `records.jsonl` | Read one row per program with its split, edits and output paths. World records include gravity and contact events. |
+| `frames.jsonl` | Read one row per frame with time, camera orientation, object transforms, visible bounding boxes and image paths. |
+| `rgb-*.png`, `ids-*.png`, `depth-*.png` | Use color as input and the aligned maps as targets for object segmentation or depth estimation. |
+| `sound.buddy`, `audio.wav`, `clip.mp4` | Inspect the soundtrack and play the optional media outputs where requested. |
+
+For example, run this Python snippet from the checkout after step 2. It uses the standard library to pair the two color images with their training label. It leaves out all four test simulations.
+
+```python
+import json
+from pathlib import Path
+
+root = Path("data")
+def rows(name):
+    with (root / name).open(encoding="utf-8") as file:
+        for line in file:
+            yield json.loads(line)
+
+frames = {(f["id"], f["frame"]): root / f["rgb"] for f in rows("frames.jsonl")}
+for scene in rows("records.jsonl"):
+    if scene["split"] == "train":
+        key = scene["id"]
+        pair = frames[key, 0], frames[key, 6]  # Half a second at 12 fps
+        print(*pair, scene["world"]["gravity"])
+```
+
+Decode the two images into tensors for an external vision model, or extract a feature as `learn.mjs` does. Pass only the intended features into the model. For segmentation, read object IDs as raw 8-bit integers. For depth, multiply nonzero 16-bit samples by the frame's `depthStep` to get distance along the camera ray. Zero means no hit. The [format guide](DATASET.md#read-the-output) explains camera geometry, mask edges and limits.
+
+### 4. Change the camera and check what breaks
+
+The fixed studio test had **0.031 m/s² mean absolute error** across four held-out settings. Always predicting the average training gravity gave 3.859 m/s². The same ball, room, lighting and camera appear in every example. Even the opening frame is shared.
+
+```sh
+node examples/reality/transfer.mjs study
+node examples/reality/estimate.mjs study study/data/wide-earth/rgb-0000.png study/data/wide-earth/rgb-0001.png
+```
+
+This [second study](DATASET.md#does-the-model-work-outside-the-original-camera-setup) renders 40 scenes. A small Buddy classifier learns to identify ball pixels from 1,024 examples labeled with object masks. A script groups those pixels and measures the fall in ball diameters. A second model estimates gravity. Only the two RGB images and saved weights are needed for prediction.
+
+| Test | What happened in a local CPU run |
+|---|---|
+| Wider Earth shot, true value 9.81 | The original estimate fell to 6.85. Measuring in ball diameters gave 9.97 m/s². |
+| Steep camera angle | Average error **increased** from 1.606 to 1.872 m/s². Perspective still matters. |
+| Four fresh settings with a green ball, cooler light and new framing | The red tracker missed all four. The learned detector found all four and the new model averaged 0.239 m/s² error. |
+
+For a stronger test, reserve whole families of scenes before tuning. A different filename or a new frame of the same drop can still show nearly identical pixels.
+
+## Test on a real recording
+
+The automatic detector followed the wrong part of a classroom video and estimated about **0.11 m/s²**. We tried a separate experiment. A person marked the starting point and supplied a ruler scale. A color tracker then measured the ball over 17 frames spanning 0.64 seconds.
+
+A new Buddy model trained on **320 simulated falls** from eight gravity values, five drift settings and eight noise draws. It used the recording's timestamps to simulate matching intervals. Its inputs were 16 vertical displacements, measured in metres. The real images and the teacher's marked positions were excluded from the training rows.
+
+| Method on the same recording | Gravity in m/s² |
+|---|---:|
+| Approximate Earth reference | 9.81 |
+| Model with assisted tracking | 10.68 |
+| Ordinary quadratic fit to that same track | 10.57 |
+
+The model was **8.8% high**. The conventional fit was closer. We designed the tracker after seeing the video. One assisted example cannot establish accuracy on new recordings.
+
+Follow [First real drop](REAL-VIDEO.md) to get Loo Kang Wee's licensed video and Tracker file. Save them as `footage.mp4` and `source.trk`. After creating `study` above, run the prediction first and score it separately.
+
+```sh
+node examples/reality/real.mjs footage.mp4 predictions examples/reality/wee.json study
+node examples/reality/score-real.mjs predictions source.trk footage.mp4
+```
+
+Open `predictions/report.html` locally to inspect the track. The folder includes the model source, weights, measurements and scores. The [recording guide](REAL-VIDEO.md#try-another-recording) covers camera setup and calibration for your own clip.
+
+## Other ways to use AI with Buddy
+
+- **Write Buddy with an agent.** Give it the [agent guide](AGENTS.md) and a small example. Have it check proposals with `node bin/buddy.js check FILE` or use [MCP pairing](AGENTS.md#pair-with-the-playground). You decide what to share and apply. Pairing by itself never starts training.
+- **Train on your own numbers.** Use `sample` and `test` rows for classification or regression. The [JavaScript engine](AI.md#javascript) also takes arrays and exports portable weights. Use [local inference](AI.md#local-inference) for single predictions or streamed batches. Keep the development server on your own machine.
+- **Train with Python.** The optional [PyTorch bridge](AI.md#pytorch) builds CNNs and small causal transformers. It also includes full fine-tuning, LoRA, experimental 4-bit adapters, clustering and reinforcement learning examples. GPU support comes from PyTorch. The tiny text, image, audio and video exercises demonstrate training mechanics. They do not supply production generative models.
+- **Create training pairs for another model.** Store a written prompt and a checked program, or pair source with its render. A dataset prompt is metadata. You choose the external model, tokenizer or image loader, loss and evaluation method. Check the rights to any assets or recordings before sharing a dataset.
 
 ## Paintings
 
