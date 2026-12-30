@@ -187,7 +187,8 @@ async function load() {
       model.config.layers +
       ' layers · ' +
       model.config.heads +
-      ' attention heads'
+      ' attention heads · ' +
+      (app.engine === 'wasm' ? 'Buddy CPU (WebAssembly)' : 'JavaScript fallback')
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text
     const icons = { learn: 'code', draw: 'box', joke: 'smile' }

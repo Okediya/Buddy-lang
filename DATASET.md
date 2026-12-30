@@ -1,6 +1,6 @@
 # First bounce
 
-An unreleased experiment in using Buddy programs as reproducible training examples.
+An experiment in Buddy Lang 0.6.0 using Buddy programs as reproducible training examples.
 
 A program defines a world, including things a camera cannot see directly. When Buddy renders a falling ball, it knows the gravity, the identity of each object and when the ball hits the ground. Keeping the source alongside the observations lets an agent change a single property and render a new example.
 

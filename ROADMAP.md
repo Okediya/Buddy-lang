@@ -1,6 +1,6 @@
 # Buddy Lang roadmap
 
-**0.5.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
+**0.6.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
 
 The preview is for experiments and small projects. Priorities can change with feedback. Future work has no promised dates. We track each area by what someone can reproduce today and what remains to prove.
 
@@ -13,6 +13,7 @@ The preview is for experiments and small projects. Priorities can change with fe
 | Buddy3D | [Depth pictures, sculpted meshes and animated GLB export](BUDDY3D.md) | Improve side views and test reconstruction with more camera angles. A single photo leaves hidden surfaces uncertain. |
 | Web apps | Responsive grids, accessible HTML controls, metadata, named image assets, explicit host grants, API and SQLite examples | Add keyboard and screen reader tests, more responsive templates and clearer permission errors. |
 | Tensors and ML | Tensor math, deterministic dense classification and regression in JS, Python clustering | Verify numeric agreement across runtimes using shared datasets and tolerances. |
+| Chat | [Native CPU and WebAssembly transformer](CHAT.md), portable weights and single-file HTML chat | Evaluate more unseen conversations, measure memory on mobile and explore checkpoint recovery. |
 | Python and architectures | PyTorch modules for CNNs and causal transformers, browser shape checks | Broaden layer coverage and publish repeatable shape, training and memory tests. |
 | Training and fine-tuning | CPU training, full tuning, LoRA and experimental packed 4-bit adapters in Python | Compare memory use, loss and throughput with documented baselines. Add checkpoint recovery. |
 | Generation and reinforcement learning | Tiny next-byte examples for text, images, sound and video tensors, plus a policy-gradient example | Test better datasets and reward evaluation. These examples ship without pretrained models. |
@@ -22,7 +23,7 @@ The preview is for experiments and small projects. Priorities can change with fe
 
 ## Executable datasets in this checkout
 
-[First bounce](DATASET.md) pairs Buddy source with synthetic images, object masks, depth, movement, sound and video. The first benchmark holds the camera and materials fixed and changes only gravity. This work is unreleased.
+[First bounce](DATASET.md) pairs Buddy source with synthetic images, object masks, depth, movement, sound and video. The first benchmark holds the camera and materials fixed and changes only gravity. The dataset command ships in 0.6.0.
 
 [Camera and material tests](DATASET.md#does-the-model-work-outside-the-original-camera-setup) now compare a simple color detector with a Buddy classifier trained on object masks. The second approach improves wide shots. Steep angles remain a failure case.
 

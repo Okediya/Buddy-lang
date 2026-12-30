@@ -1,6 +1,6 @@
 # Models in Buddy Lang
 
-For conversational models, use [`chat` and the Model A tutorial](CHAT.md). You can train from a few lines of Buddy source and export a standalone HTML chat.
+For conversational models, use [`chat` and the Model A tutorial](CHAT.md). Train from a few lines of Buddy source and export a standalone HTML chat. Version 0.6.0 includes a C engine compiled to WebAssembly for training and inference. Only the optional `--torch` chat path needs Python.
 
 Use `model` for dense neural networks in JavaScript and `network` to describe a PyTorch architecture. The two formats use the same line-oriented source style. They have different execution backends.
 

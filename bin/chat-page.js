@@ -46,7 +46,7 @@ export async function chatPage(model) {
   })
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; form-action 'none'; base-uri 'none'">
 <title>${label} · Buddy Lang</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:20px;max-width:720px;height:100vh;height:100dvh;display:flex;flex-direction:column;font:16px/1.55 system-ui;color:#232138;background:linear-gradient(white,#eff1ff)}

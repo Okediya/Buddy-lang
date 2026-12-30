@@ -21,7 +21,7 @@ Use Buddy Lang 0.4.0 or later. [Try 2D art](https://getbuddyai.app/buddy-lang/#p
 With an npm installation, render the bundled examples from your project directory.
 
 ```sh
-npm install buddy-lang@0.5.0
+npm install buddy-lang@0.6.0
 npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy build node_modules/buddy-lang/examples/paintings/mona-lisa.buddy > portrait.html
 ```

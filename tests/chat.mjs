@@ -22,7 +22,7 @@ const server = createServer(async (req, res) => {
           '.json': 'application/json',
         }[extname(file)] || 'text/plain',
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'",
     })
     res.end(data)
   } catch {
@@ -61,6 +61,7 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.locator('#settings').click()
       assert.match(await page.locator('#state').innerText(), /183,254/)
+      assert.match(await page.locator('#stats').innerText(), /WebAssembly/)
       await page.locator('#close').click()
       await page.getByText('Draw a blue ball', { exact: true }).click()
       const reply = () => page.locator('.answer').last().innerText()

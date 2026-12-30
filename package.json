@@ -1,6 +1,6 @@
 {
   "name": "buddy-lang",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -42,6 +42,8 @@
     "CHAT.md",
     "APPS.md",
     "AGENTS.md",
+    "model-a/weights.json",
+    "scripts/build-chat.mjs",
     "scripts/bench.js",
     "scripts/painting/fit.mjs",
     "scripts/painting/replay.mjs",
@@ -82,6 +84,7 @@
     "buddy3d": "node buddy3d/build.mjs",
     "test:buddy3d": "node tests/buddy3d.mjs",
     "test:voice": "node tests/voice.mjs",
+    "build:chat-engine": "node scripts/build-chat.mjs",
     "model-a": "node model-a/build.js",
     "test:chat": "npm run model-a && node tests/chat.mjs",
     "test:site": "node tests/site.mjs"

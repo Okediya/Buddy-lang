@@ -51,7 +51,7 @@ Depth is estimated from one viewpoint. The renderer projects the original colors
 Use Node.js 22.13 or newer. The npm package includes the photo parser, picture tools, mesh and GLB APIs, and a sample apple sculpt.
 
 ```sh
-npm install buddy-lang@0.5.0
+npm install buddy-lang@0.6.0
 npx buddy check node_modules/buddy-lang/examples/photos/lake.buddy
 npx buddy glb node_modules/buddy-lang/buddy3d/examples/apple.buddy > apple.glb
 npx buddy picture node_modules/buddy-lang/examples/rove-gt.buddy > car.buddy3d

@@ -5,7 +5,7 @@ import { compileChat, words } from 'buddy-lang/chat'
 // Named, local capabilities only. Text from the network is never executed.
 export function conversation(source, artifact, readMessage) {
   const ask = compileChat(artifact)
-  return createApp(source, {
+  const app = createApp(source, {
     capabilities: {
       readMessage,
       normalize: (text) => words(text).join(' '),
@@ -40,4 +40,5 @@ export function conversation(source, artifact, readMessage) {
       },
     },
   })
+  return Object.assign(app, { engine: ask.engine })
 }

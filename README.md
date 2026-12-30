@@ -8,13 +8,13 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 [**Talk to Model A**](https://getbuddyai.app/model-a/) · [Train your first chat model](CHAT.md) · [Read the Buddy source](examples/chat/model-a.buddy)
 
-Model A is a small experimental transformer trained from scratch on 751 examples. Ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The new `chat` commands are available in this checkout. The [guide](CHAT.md) covers the PyTorch training backend, the browser runtime and the limits of the model.
+Model A is a small experimental transformer trained from scratch on 751 examples. Ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. Version 0.6.0 adds a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
 
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
 
-**0.5.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
+**0.6.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
@@ -22,7 +22,7 @@ Model A is a small experimental transformer trained from scratch on 751 examples
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-**Which version do I need?** The npm developer preview is `0.5.0`. Use the [GitHub checkout](#run-the-full-editor-from-source) for `drop on`, `buddy dataset`, the experiments in `examples/reality/`, [speech timing](VOICE.md#time-a-line-in-this-checkout) and [instrument notes](VOICE.md#instruments-in-this-checkout). Those changes are unreleased. The public playground can train small dense models. Run dataset generation locally.
+**New in 0.6.0** · [Train a chat model](CHAT.md), generate [labeled datasets](DATASET.md), simulate falling objects, or try [timed speech and instrument notes](VOICE.md). The public playground trains dense models. Run chat training and dataset generation locally.
 
 ## What you can make
 
@@ -36,6 +36,7 @@ You write a plain text `.buddy` file. A person can edit it by hand. An AI agent 
 | `voice` | Times speech and procedural effects and writes stereo WAV audio. Speech uses optional pretrained voice files. | [Voice](VOICE.md) |
 | `app` | Combines typed functions, conditions, loops, reusable components, responsive layouts and state. The host controls access to APIs and storage. | [Apps and workflows](APPS.md) |
 | `model` | Trains a small classifier or regression model locally in JavaScript, saves weights and makes predictions. | [Model lab](AI.md) |
+| `chat` | Trains a transformer from question and reply pairs and exports a self-contained HTML chat. | [Train Sprout](CHAT.md) |
 | `network` | Describes a neural network, checks its shapes and hands training to an optional Python and PyTorch backend. | [CNN and transformer examples](AI.md#pytorch) |
 
 The `dataset` command accepts a `world`, `painting` or `voice` program. A scene can produce labeled frames and a movie. A painting can pair code with an image. A voice program can pair lines and timings with audio. The worked training studies below use motion and images.
@@ -47,13 +48,21 @@ Try **3D scene**, **2D art**, **Voice**, **Web app**, **ML model** or **PyTorch*
 With Node.js 22.13 or newer, install the CLI and try a bundled example.
 
 ```sh
-npm install buddy-lang
+npm install buddy-lang@0.6.0
 npx buddy --help
 npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy
 ```
 
-In 0.5.0 you can also render a nine-second soundscape and export a rotating 3D mesh. Both commands work offline after installation.
+Train a tiny chat model, ask a question, then open `sprout.html` in a browser.
+
+```sh
+npx buddy train node_modules/buddy-lang/examples/chat/tiny.buddy > sprout.json
+npx buddy ask sprout.json "when should i water basil"
+npx buddy build sprout.json > sprout.html
+```
+
+You can also render a nine-second soundscape and export a rotating 3D mesh. Both commands work offline after installation.
 
 ```sh
 npx buddy voice node_modules/buddy-lang/examples/voice/shore.buddy > shore.wav
@@ -291,6 +300,7 @@ The browser test and 4K still exporter use the Chromium executable in `CHROMIUM`
 | `world "Garden"` | Real 3D text, games, charts, buttons and motion tracks | Open [timeline.buddy](examples/timeline.buddy) in the editor |
 | `app "Shop" description "A small shop"` | Typed scripts, components, accessible HTML, state and host-granted actions | `node bin/buddy.js build examples/apps/counter.buddy > app.html` |
 | `model "Iris" inputs 4 classes 3` | Dense classification and regression on CPU | `node bin/buddy.js run examples/ml/iris.buddy` |
+| `chat "Sprout"` | Local transformer training and generation | [Chat guide](CHAT.md) |
 | `network "Vision" shape 1 8 8` | Declarative CNNs and causal transformers with optional PyTorch | [Python setup and tests](AI.md#pytorch) |
 
 The full editor includes 3D editing and the model lab. The hosted playground also renders small paintings, previews apps and checks network declarations. [Agent instructions](AGENTS.md) cover JSON Schema, the JavaScript SDK and MCP configuration.
@@ -299,7 +309,7 @@ The full editor includes 3D editing and the model lab. The hosted playground als
 
 ![Buddy Lang editor showing the Wildwood starter](docs/playground.png)
 
-This is a prototype. The editor uses JavaScript and Three.js. The [direct renderer](LANGUAGE.md#direct-webgl-2-renderer) uses JavaScript and WebGL 2 for a subset of world programs. An optional Blood program turns visitor counts into the bundled dashboard. The optional neural network backend uses PyTorch through Python.
+This is a prototype. The editor uses JavaScript and Three.js. The [direct renderer](LANGUAGE.md#direct-webgl-2-renderer) uses JavaScript and WebGL 2 for a subset of world programs. An optional Blood program turns visitor counts into the bundled dashboard. Chat runs on Buddy’s C engine. The separate `network` backend uses PyTorch through Python.
 
 [Download the six-second sample video](docs/Bubble-Pop.mp4?raw=1) · [Language reference](LANGUAGE.md) · [Contributing](CONTRIBUTING.md)
 

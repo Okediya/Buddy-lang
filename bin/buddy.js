@@ -21,8 +21,8 @@ const help = `Buddy Lang ${pkg.version}
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
-  buddy train FILE                 export dense or chat weights as JSON (chat needs PyTorch)
-  buddy ask MODEL "question"       generate a chat reply offline from trained JSON
+  buddy train FILE [--cpu|--torch] export weights as JSON (chat defaults to bundled C/Wasm)
+  buddy ask MODEL "question" [--cpu] generate a chat reply offline from trained JSON
   buddy predict MODEL '[0,1]'      load a saved model and infer
   buddy build FILE [assets.json]   write a standalone app, painting or trained chat as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
@@ -124,9 +124,19 @@ async function main([command, file, input, ...rest]) {
     if (!process.stdout.write(png)) await once(process.stdout, 'drain')
     return
   }
-  if (command === 'ask' && file && input && !rest.length) {
+  if (
+    command === 'ask' &&
+    file &&
+    input &&
+    (!rest.length || (rest.length === 1 && rest[0] === '--cpu'))
+  ) {
+    const artifact = json(await read(file, 10 * 1024 * 1024))
+    if (rest.length) {
+      const { askCPU } = await import('./cpu-chat.js')
+      return write(askCPU(artifact, input))
+    }
     const { compileChat } = await import('../src/chat.js')
-    return write(compileChat(json(await read(file, 10 * 1024 * 1024)))(input))
+    return write(compileChat(artifact)(input))
   }
   if (command === 'mcp' && !input && (!file || file === '--playground')) {
     const bridge = file ? await (await import('./playground.js')).playground() : null
@@ -139,7 +149,11 @@ async function main([command, file, input, ...rest]) {
   if (
     !file ||
     rest.length ||
-    (command !== 'predict' && command !== 'build' && command !== 'serve' && input !== undefined)
+    (!(command === 'train' && ['--cpu', '--torch'].includes(input)) &&
+      command !== 'predict' &&
+      command !== 'build' &&
+      command !== 'serve' &&
+      input !== undefined)
   )
     throw new BuddyError('E_ARGUMENT', 'See buddy --help')
   if (command === 'schema') return write(schema(file))
@@ -176,9 +190,26 @@ async function main([command, file, input, ...rest]) {
     return write(report)
   }
   if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*chat\s/.test(text)) {
-    const { trainChat } = await import('./train-chat.js')
-    return trainChat(text)
+    if (input === '--torch') {
+      const { trainTorch } = await import('./train-chat.js')
+      return trainTorch(text)
+    }
+    if (input === '--cpu') {
+      const { trainCPU } = await import('./cpu-chat.js')
+      return write(trainCPU(text))
+    }
+    const { trainChat } = await import('../src/chat.js')
+    return write(
+      trainChat(text, {
+        onEpoch({ epoch, epochs, loss }) {
+          if (epoch === 1 || epoch % 10 === 0 || epoch === epochs)
+            console.error('Epoch ' + epoch + '/' + epochs + '   training loss ' + loss)
+        },
+      }),
+    )
   }
+  if (input !== undefined)
+    throw new BuddyError('E_ARGUMENT', 'Use --cpu and --torch only for chat training')
   const { model, metrics, predictions } = train(text)
   return write(command === 'train' ? model : { metrics, predictions })
 }

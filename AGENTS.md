@@ -1,6 +1,6 @@
 # Buddy Lang agent guide
 
-Start with a small program and run a check after every change. Use Node.js 22.13+ from the checkout. The parser, CLI checking, dense ML engine and MCP server can run with Node alone. Install dependencies with `npm ci` to build apps, use the browser editor or run browser tests.
+Start with a small program and run a check after every change. Use Node.js 22.13+ from the checkout. The parser, CLI checks, dense ML, chat training and inference, and MCP server run with Node alone. For chat, use `buddy train FILE > model.json` and `buddy ask model.json "hello"`. Python is optional with `--torch`. The MCP training tool is for dense models. Install dependencies with `npm ci` to build apps, use the browser editor or run browser tests.
 
 ## Choose one program type
 
@@ -81,7 +81,7 @@ Use Node.js 22.13 or newer and a local MCP client on the same computer as your b
   "mcpServers": {
     "buddy": {
       "command": "npx",
-      "args": ["--yes", "--package", "buddy-lang@0.5.0", "buddy", "mcp", "--playground"]
+      "args": ["--yes", "--package", "buddy-lang@0.6.0", "buddy", "mcp", "--playground"]
     }
   }
 }

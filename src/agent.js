@@ -1,5 +1,5 @@
 import { createApp, parseApp } from './app.js'
-import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat.js'
+import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat/plan.js'
 import {
   parse,
   format,

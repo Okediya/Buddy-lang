@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { BuddyError } from '../src/syntax.js'
 import { chatPlan } from '../src/chat.js'
-export async function trainChat(source) {
+export async function trainTorch(source) {
   const { nodes, ...plan } = chatPlan(source)
   const script = fileURLToPath(new URL('../python/train_chat.py', import.meta.url))
   const child = spawn(process.env.BUDDY_PYTHON || 'python3', [script], {

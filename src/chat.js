@@ -1,115 +1,36 @@
+import wasm from './chat/decode-wasm.js'
+import { instantiate, decodeWith } from './chat/engine.js'
+export { trainChat } from './chat/train.js'
 import { decoder } from './chat-inference.js'
-import { BuddyError, lines } from './syntax.js'
-import { parseNetwork } from './network.js'
+import {BuddyError} from './syntax.js'
+import {chatLimits, chatRanges, words} from './chat/plan.js'
+export {chatLimits,chatRanges,chatLine,words,chatPlan,parseChat} from './chat/plan.js'
 
-// Prompts and replies have distinct vocabularies. 0 = padding, 1 = begin,
-// 2 = reply boundary, 3 = end. Word boundaries are part of reply tokens.
-export const chatRanges = {
-  width: [8, 128],
-  heads: [1, 8],
-  layers: [1, 4],
-  epochs: [1, 200],
-  rate: [0.00001, 0.1],
-  seed: [0, 2147483647],
-}
-export const chatLimits = { rows: 768, context: 96, vocabulary: 2048 }
-export const words = (text) =>
-  text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replaceAll('’', "'")
-    .match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) ?? []
-export function chatLine(n) {
-  const head = n.kind + ' ' + JSON.stringify(n.label)
-  if (n.kind === 'chat')
-    return (
-      head +
-      Object.keys(chatRanges)
-        .map((key) => ' ' + key + ' ' + n[key])
-        .join('') +
-      '\n'
-    )
-  return head + (n.kind === 'pair' ? ' ' + JSON.stringify(n.reply) : '') + '\n'
-}
-
-export function chatPlan(source) {
-  const nodes = [],
-    rows = [],
-    inputs = new Map(),
-    outputs = new Map(),
-    seen = new Set()
-  const id = (map, w) => {
-    if (!map.has(w)) map.set(w, map.size)
-    return map.get(w)
-  }
-  let answer,
-    longest = 0
-  lines(source, ({ here, peek, take, fail, choice, number, quoted }) => {
-    const start = here(),
-      kind = take()
-    if (!nodes.length) {
-      if (kind !== 'chat') fail('E_KIND', 'Start with chat and a name', undefined, start)
-      const label = quoted(80),
-        node = { kind, label }
-      if (!label.trim()) fail('E_LABEL', 'Add a chat name', undefined, start)
-      if (peek() === undefined)
-        Object.assign(node, { width: 64, heads: 4, layers: 2, epochs: 55, rate: 0.003, seed: 17 })
-      else
-        for (const [k, [min, max]] of Object.entries(chatRanges)) {
-          choice('Setting', [k])
-          node[k] = number(k, min, max, k !== 'rate')
-        }
-      if (node.width % node.heads)
-        fail('E_SHAPE', 'Width must divide evenly across heads', undefined, start)
-      nodes.push(node)
-    } else {
-      if (rows.length >= chatLimits.rows) fail('E_LIMIT', 'Use up to 768 examples', undefined, start)
-      if (kind !== 'pair' && !(kind === 'also' && answer))
-        fail('E_KIND', 'Use pair "question" "answer", then optional also lines', undefined, start)
-      const label = quoted(320),
-        question = words(label)
-      if (!question.length) fail('E_DATA', 'Give the question at least one word', undefined, start)
-      const key = question.join(' ')
-      if (seen.has(key))
-        fail('E_DUPLICATE', 'The same question already appears in training', undefined, start)
-      seen.add(key)
-      if (kind === 'pair') answer = quoted(900)
-      const parts = answer.match(/\s*\S+/gu)
-      if (!parts) fail('E_DATA', 'Supply a nonempty answer', undefined, start)
-      longest = Math.max(longest, question.length + parts.length + 2)
-      if (longest > chatLimits.context)
-        fail('E_LIMIT', 'Use at most 94 words per training pair', undefined, start)
-      rows.push({ q: question.map((w) => id(inputs, w)), a: parts.map((w) => id(outputs, w)) })
-      if (inputs.size + outputs.size + 4 > chatLimits.vocabulary)
-        fail('E_LIMIT', 'Vocabulary exceeds 2048 tokens', undefined, start)
-      nodes.push(kind === 'pair' ? { kind, label, reply: answer } : { kind, label })
+export function compileChat(model, { engine = 'auto' } = {}) {
+  if (!['auto', 'wasm', 'js'].includes(engine))
+    throw new BuddyError('E_ARGUMENT', 'Use auto, wasm or js for chat inference')
+  let selected = 'js'
+  const ask = chatWithDecoder(model, (data, config, vocab, context, offset) => {
+    if (engine !== 'js') {
+      try {
+        const { api, params } = instantiate(wasm, config, vocab, offset)
+        if (params.length !== data.length)
+          throw new BuddyError('E_MODEL', 'Unexpected native tensor layout')
+        params.set(data)
+        selected = 'wasm'
+        return decodeWith(api, offset, context)
+      } catch (error) {
+        if (error instanceof BuddyError) throw error
+        if (engine === 'wasm')
+          throw new BuddyError('E_WASM', 'WebAssembly SIMD unavailable. Try automatic inference.')
+      }
     }
-    if (peek() !== undefined) fail('E_EXTRA', 'Unexpected chat property')
+    return decoder(data, config, vocab, context, offset)
   })
-  if (!rows.length) throw new BuddyError('E_DATA', 'Include at least one question and answer pair')
-  const { label, width, heads, layers } = nodes[0]
-  const vocabulary = inputs.size + outputs.size + 4
-  const network =
-    [
-      'network ' + JSON.stringify(label) + ' tokens ' + chatLimits.context,
-      'embedding ' + vocabulary + ' ' + width,
-      'transformer ' + heads + ' ' + layers,
-      'linear ' + vocabulary,
-    ].join('\n') + '\n'
-  const { parameters } = parseNetwork(network)
-  return {
-    nodes,
-    rows,
-    inputs: [...inputs.keys()],
-    outputs: [...outputs.keys()],
-    network,
-    parameters,
-    config: nodes[0],
-  }
+  return Object.assign(ask, { engine: selected })
 }
-export const parseChat = (source) => chatPlan(source).nodes
 
-export function compileChat(model) {
+export function chatWithDecoder(model, makeDecoder) {
   const bad = () => {
     throw new BuddyError('E_MODEL', 'Invalid buddy.chat.v1 artifact')
   }
@@ -151,7 +72,7 @@ export function compileChat(model) {
   const bytes = new DataView(Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer)
   const data = Float32Array.from({ length: size }, (_, i) => bytes.getFloat32(i * 4, true))
   if (!data.every(Number.isFinite)) bad()
-  const run = decoder(data, config, vocab, context, offset)
+  const run = makeDecoder(data, config, vocab, context, offset)
   const ids = new Map(inputs.map((word, i) => [word, i + 4]))
   return (message) => {
     if (typeof message !== 'string' || message.length > 1024)

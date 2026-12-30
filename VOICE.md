@@ -37,7 +37,7 @@ Start with one `voice` header and write one event per line. Put the title and sp
 
 ### Time a line in this checkout
 
-This source build adds optional timing and pitch controls that are unavailable in npm 0.5.0. The examples in this section require the updated renderer.
+Buddy Lang 0.6.0 adds optional speech timing and pitch controls.
 
 ```buddy
 voice "Doorway" speaker hugo phone 0.6
@@ -52,7 +52,7 @@ sound wind duration 3 cutoff 180 at 0 volume 0.12
 
 ### Instruments in this checkout
 
-The experimental `note` command in this source tree synthesizes an instrument at a frequency in hertz. It needs no samples or speech model. The npm 0.5.0 release predates this command.
+The experimental `note` command in this source tree synthesizes an instrument at a frequency in hertz. It needs no samples or speech model. Use version 0.6.0 or later.
 
 ```buddy
 voice "Sound check"
@@ -83,7 +83,7 @@ A program can include 256 notes, 48 other events and 720 characters of speech, w
 Use Node.js 22.13 or newer. Checking, JSON round trips and sound effects work without voice assets. For speech, run the Python 3.9+ setup once from your project directory, then render from that same directory.
 
 ```sh
-npm install buddy-lang@0.5.0
+npm install buddy-lang@0.6.0
 npx buddy voice node_modules/buddy-lang/examples/voice/shore.buddy > shore.wav
 python3 node_modules/buddy-lang/python/voice_assets.py
 npx buddy voice node_modules/buddy-lang/examples/voice/storm.buddy > lights-out.wav
