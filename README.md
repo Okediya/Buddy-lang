@@ -2,6 +2,14 @@
 
 This branch contains built downloads. The [main branch](https://github.com/Okediya/Buddy-lang) has the source, documentation and tests.
 
+## 0.5.0 developer preview
+
+Built from [645d8e0](https://github.com/Okediya/Buddy-lang/commit/645d8e002fcb9a8791973b7fe4a19ab500e5aeeb). [Try Voice](https://getbuddyai.app/buddy-lang/#voice) or [explore Buddy3D](https://getbuddyai.app/buddy3d/#apple).
+
+- [Developer package](https://raw.githubusercontent.com/Okediya/Buddy-lang/downloads/v0.5.0/buddy-lang-0.5.0.tgz) installs with `npm install ./buddy-lang-0.5.0.tgz` on Node.js 22.13 or newer.
+- The archive includes voice and sound examples, an apple sculpt and the Buddy3D tools. For speech, [download the optional voice files](https://github.com/Okediya/Buddy-lang/blob/645d8e0/VOICE.md#render-offline) once.
+- [Checksum](v0.5.0/SHA256SUMS)
+
 ## 0.4.0 developer preview
 
 Built from [37d11eb](https://github.com/Okediya/Buddy-lang/commit/37d11eb16da5245b8f0b40ed697f699ffa1bbc9d). [Paint a sunset](https://getbuddyai.app/buddy-lang/#painting) or [replay Mona Lisa](https://getbuddyai.app/buddy-lang/mona-lisa/).
