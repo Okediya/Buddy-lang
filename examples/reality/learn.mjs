@@ -4,7 +4,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { inflateSync } from 'node:zlib'
+import { pixels, redCenter } from './pixels.mjs'
 import { train, predict } from 'buddy-lang/ml'
 
 const [, , root, output] = process.argv
@@ -27,40 +27,15 @@ const rows = (name) =>
     .split('\n')
     .map((row) => JSON.parse(row))
 
-// Buddy writes a single IDAT chunk with non-interlaced, unfiltered 8-bit RGB.
-function center(png) {
-  const w = png.readUInt32BE(16),
-    h = png.readUInt32BE(20)
-  if (!w || !h || w > 4096 || h > 4096 || png[24] !== 8 || png[25] !== 2)
-    throw new Error('Expected a Buddy RGB PNG')
-  const bytes = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)), {
-    maxOutputLength: h * (1 + 3 * w),
-  })
-  let sum = 0,
-    total = 0,
-    offset = 0
-  for (let y = 0; y < h; y++) {
-    if (bytes[offset++] !== 0) throw new Error('Expected unfiltered rows')
-    for (let x = 0; x < w; x++) {
-      const red = bytes[offset++],
-        green = bytes[offset++],
-        blue = bytes[offset++]
-      const weight = Math.max(0, red - Math.max(green, blue) - 35)
-      sum += weight * (y + 0.5)
-      total += weight
-    }
-  }
-  if (!total) throw new Error('The orange ball is missing')
-  return sum / (total * h)
-}
-
 const frames = rows('frames.jsonl')
 const observations = rows('records.jsonl').map(({ id, split, world }) => {
   const position = (time) => {
     const frame = frames.find((row) => row.id === id && row.time === time)
     if (!frame || !/^[a-z][a-z0-9-]*\/rgb-\d{4}\.png$/.test(frame.rgb) || !manifest.sha256[frame.rgb])
       throw new Error('Missing RGB frame at ' + time + 's')
-    return center(read(frame.rgb))
+    const y = redCenter(pixels(read(frame.rgb)))
+    if (y === null) throw new Error('The orange ball is missing')
+    return y
   }
   const start = position(0),
     end = position(0.5)

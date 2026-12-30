@@ -24,7 +24,9 @@ The preview is for experiments and small projects. Priorities can change with fe
 
 [First bounce](DATASET.md) pairs Buddy source with synthetic images, object masks, depth, movement, sound and video. The first benchmark holds the camera and materials fixed and changes only gravity. This work is unreleased.
 
-Next, test held-out cameras, lights and materials. Measure how often color tracking fails. Then compare the simulation against consented real footage with known scale, camera timing and release height. Publish the differences in fall time, rebound height and contact timing before claiming real-world accuracy. Treat recorded voices and other source media as separate assets with explicit licenses and provenance.
+[Camera and material tests](DATASET.md#does-the-model-work-outside-the-original-camera-setup) now compare a simple color detector with a Buddy classifier trained on object masks. The second approach improves wide shots. Steep angles remain a failure case.
+
+Next, evaluate camera calibration and compare the simulation against consented real footage with known scale, camera timing and release height. Publish the differences in fall time, rebound height and contact timing before claiming real-world accuracy. Treat recorded voices and other source media as separate assets with explicit licenses and provenance.
 
 ## Living worlds in 0.4
 

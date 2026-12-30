@@ -114,3 +114,39 @@ try {
 `capture` returns PNG buffers named `rgb`, `ids` and `depth` plus frame metadata. Existing `render` calls still return one PNG. `writeDataset` takes an optional fourth argument with `soundtrack` source and a `voice(source)` function returning a Buddy stereo WAV. Without an adapter it can synthesize procedural sounds. Use the CLI for the bundled speech adapter.
 
 The demonstration uses Buddy for the scene, the voice and the regression program. JavaScript organizes the exports, extracts the image feature and builds the viewer. The renderer runs on the CPU in C++ and FFmpeg encodes video. Speech relies on a pretrained model. Save the engine revision and dependencies with a dataset. Floating-point math and codec versions can change output bytes across machines.
+
+## Does the model work outside the original camera setup?
+
+Run a second study from the checkout with Node.js 22.13+ and a C++17 compiler. It needs no FFmpeg, voice files or network.
+
+```sh
+node examples/reality/transfer.mjs study
+node examples/reality/estimate.mjs study study/data/wide-earth/rgb-0000.png study/data/wide-earth/rgb-0001.png
+```
+
+The first command renders 40 programs with two frames each. It saves the exact Buddy model programs, fitted weights, generated dataset and a per-scene report. The second command loads only the models and two color images. It prints estimates in m/s², with `null` for a missing detection. Supply unmodified RGB PNGs from Buddy's renderer, taken at release and half a second later.
+
+The original method looks for red and measures how far the ball falls as a fraction of image height. Moving the camera back makes that fraction smaller. In the wider Earth scene it estimated 6.85 m/s².
+
+The new method learns from the renderer's object masks. It sorts each pixel's three color channels by brightness and trains a small Buddy neural network to classify ball and background pixels. It samples 32 pixels from each class in each of 16 training frames. These 1,024 samples include repeated views of the release position. The training scene contains only the orange ball. Sorting the channels helps the classifier recognize other saturated colors.
+
+At inference, JavaScript finds the largest connected region of at least 12 predicted ball pixels that does not touch a frame edge. We added this rule after the wider camera revealed a dark studio panel that the detector mistook for the ball. The apparent diameter comes from the area of that region, assuming a circular silhouette. Another Buddy model learns to estimate gravity from distance traveled in ball diameters. On the same wide shot it estimated 9.97 m/s². The true value was 9.81.
+
+### Measurements
+
+Each row below covers four gravity settings. Values are mean absolute error in m/s² for detected pairs. A dash means all four detections failed. These are measurements from one CPU run.
+
+| Scene | Split | Original | New |
+|---|---|---:|---:|
+| Original studio | Validation | 0.031 | 0.046 |
+| Wider frame | Validation | 3.335 | 0.125 |
+| Sunset light | Validation | 0.051 | 0.106 |
+| Blue ball | Validation | — | 0.127 |
+| Matte ball | Validation | 0.114 | 0.064 |
+| 38° camera pitch | Validation | 1.606 | 1.872 |
+| Wide, sunset and blue | Validation | — | 0.172 |
+| Green, cool light, new framing and 17° pitch | Final test | — | 0.239 |
+
+The seven validation groups reuse the original four held-out accelerations during development. We reserved four other values (4.75, 7.25, 11.25 and 14.25) for the final green-ball test after choosing the tracking rule. The new model produced estimates on all four. Predicted ball regions overlapped the rendered masks by a mean intersection-over-union of 0.954 across the eight final images. Labels are used for training and scoring only.
+
+All runs share the room, release height, ball diameter and elapsed time. The new approach loses precision in the original studio and under steep camera angles. A tilted camera shortens apparent vertical motion and the scale correction cannot fully account for perspective. Changing the physical diameter, clipping the ball, adding a second bright object or moving the camera during the fall can invalidate this example. No real recordings were used.
