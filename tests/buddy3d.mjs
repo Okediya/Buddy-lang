@@ -181,6 +181,39 @@ async function fullTest() {
   const original = await readFile(source)
   await choose(p, source, '#choose')
   assert(await p.locator('#glb').isVisible())
+  assert.equal(await p.textContent('#whole'), 'Isolate subject')
+  // Compare pixels on the real 3D canvas against the browser's independent
+  // decode of the upload. Skip the outer border to avoid subpixel rounding.
+  const difference = await p.locator('#stage').evaluate((stage) => {
+    const model = stage.querySelector('canvas'),
+      original = stage.querySelector('img')
+    if (model.hidden || !original.hidden) throw Error('Expected mesh to be visible')
+    const canvas = document.createElement('canvas')
+    const w = (canvas.width = model.width),
+      h = (canvas.height = model.height)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    const scale = Math.min(w / original.naturalWidth, h / original.naturalHeight)
+    const width = original.naturalWidth * scale,
+      height = original.naturalHeight * scale
+    const x = (w - width) / 2,
+      y = (h - height) / 2
+    ctx.drawImage(model, 0, 0)
+    const sample = () =>
+      ctx.getImageData(Math.ceil(x) + 4, Math.ceil(y) + 4, Math.floor(width) - 8, Math.floor(height) - 8)
+        .data
+    const actual = sample()
+    ctx.drawImage(original, x, y, width, height)
+    const expected = sample()
+    let sum = 0
+    for (let i = 0; i < actual.length; i++) if (i % 4 !== 3) sum += Math.abs(actual[i] - expected[i])
+    return sum / (actual.length * 0.75)
+  })
+  console.log('Front view mean absolute RGB error (out of 255):', difference)
+  assert(difference < 4)
+  await p.click('#original')
+  assert(await p.locator('#stage img').isVisible())
+  await p.click('#view3d')
+  assert(await p.locator('#stage canvas').isVisible())
   const scene = readPicture(await download(p, '#download', dir + 'object.buddy3d'))
   assert.equal(scene.kind, 'world')
   assert.equal(scene.poster.length, 0)
@@ -190,16 +223,25 @@ async function fullTest() {
   const glb = await download(p, '#glb', dir + 'object.glb')
   assert.equal(glb.readUInt32LE(0), 0x46546c67)
   const doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
-  assert(!doc.images && doc.animations[0].channels[0].target.path === 'rotation')
+  assert.equal(doc.images.length, 1)
+  assert(doc.images[0].mimeType === 'image/png' && doc.images[0].uri === undefined)
+  assert(doc.animations[0].channels[0].target.path === 'rotation')
+  assert(doc.meshes[0].primitives[0].attributes.TEXCOORD_0 !== undefined)
+  assert(scene.source.includes('\npigment front "'))
   await p.click('#wire')
   assert.equal(await p.getAttribute('#wire', 'aria-pressed'), 'true')
   await p.click('#wire')
+  await p.click('#whole')
+  await ready(p)
+  assert.equal(await p.textContent('#whole'), 'Use full frame')
   await p.click('#whole')
   await ready(p)
   assert.equal(await p.textContent('#whole'), 'Isolate subject')
   await p.setInputFiles('#rearFile', source)
   await ready(p)
   assert.match(await p.textContent('#method'), /Rear photo fitted/)
+  const rearCode = await download(p, '#extract', dir + 'two-sided.buddy')
+  assert(rearCode.includes('\npigment rear "'))
   await p.click('#rear')
   await ready(p)
   assert.match(await p.textContent('#method'), /estimated/)
@@ -249,6 +291,7 @@ async function fullTest() {
   console.log('Reopened on mobile, simulated tilt, tested drag and exact original recovery')
   mobile.off('request', block)
   await choose(mobile, 'buddy3d/examples/lake.jpg', '#choose')
+  assert.equal(await mobile.textContent('#whole'), 'Isolate subject')
   await mobile.screenshot({ path: dir + 'phone-upload.png', fullPage: true })
   assert(await mobile.locator('#glb').isVisible())
   await mobile.click('#flat')

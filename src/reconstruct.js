@@ -1,5 +1,5 @@
 import { format } from './language.js'
-import { sculptSide } from './sculpt.js'
+import { sculptSide, pigmentSide, pigmentBudget } from './sculpt.js'
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
 const hex = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
@@ -59,10 +59,10 @@ export function subject({ pixels, width: w, height: h, depth, mask }, whole = fa
     field[i] = sample(depth, u, v)
     if (pixels[4 * i + 3] >= 120 && (alpha || whole || !mask || sample(mask, u, v) > 0.46)) include(i)
   }
-  if (!count && alpha) throw Error('The image has no visible subject. Try another photo.')
-  if (!alpha && count < Math.max(n * 0.012, 4))
+  if (!count && (alpha || whole)) throw Error('The image has no visible subject. Try another photo.')
+  if (!whole && !alpha && count < Math.max(n * 0.012, 4))
     return subject({ pixels, width: w, height: h, depth, mask }, true)
-  const full = !alpha && (whole || count > n * 0.94)
+  const full = !alpha && (whole || count === n)
   const width = maxX - minX + 1,
     height = maxY - minY + 1
   const rgb = new Uint8Array(width * height * 3),
@@ -81,7 +81,12 @@ export function subject({ pixels, width: w, height: h, depth, mask }, whole = fa
       right[y] = Math.max(right[y], x)
       for (let c = 0; c < 3; c++) rgb[3 * i + c] = pixels[4 * from + c]
     }
-  return { width, height, active, z, rgb, left, right, full, alpha }
+  const crop = { x: minX / w, y: minY / h, width: width / w, height: height / h }
+  // A small fragment, or a silhouette cut by the frame, usually means a
+  // landscape or a close-up. Keep the scene intact on the first conversion.
+  const clipped = minX === 0 || minY === 0 || maxX === w - 1 || maxY === h - 1
+  const preferFrame = !alpha && (clipped || count < n * 0.24 || count > n * 0.94)
+  return { width, height, active, z, rgb, left, right, full, alpha, crop, preferFrame }
 }
 
 // Distance to the outline gives a scale for the rounded volume. The two
@@ -167,7 +172,7 @@ function form(part) {
       const dome = Math.sqrt(t * (2 - t))
       const local = (depth[i] - low) / range
       reverse[i] = full ? 0.25 : dome
-      shape[i] = full ? 0.18 + 0.74 * local : dome * 0.65 + local * 0.35 * Math.min(1, t * 5)
+      shape[i] = full ? 0.06 + 0.9 * local : dome * 0.65 + local * 0.35 * Math.min(1, t * 5)
     }
   return {
     field: smooth(shape, part, 4),
@@ -282,12 +287,85 @@ function match(front, rear, x, y) {
   return rear.active[k] ? k : -1
 }
 const color = (rgb, i) => '#' + hex[rgb[3 * i]] + hex[rgb[3 * i + 1]] + hex[rgb[3 * i + 2]]
-export function reconstruct(front, { rear, label = 'Subject', thickness = 1, credit = '' } = {}) {
+
+// A separate, denser RGB field follows the same surface coordinates as
+// the sculpt. Discard the background outside the mesh before encoding.
+function pigmentRows(front, view, detail, fallback, distance, radius, reverse) {
+  const { pixels, width, height } = detail
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > pigmentSide ||
+    height > pigmentSide ||
+    width * height * 4 !== pixels.length
+  )
+    throw Error('Invalid pigment dimensions')
+  const rows = []
+  const inset = Math.min(12, radius * 0.095)
+  // Pad empty space with neighboring mesh colors. Mipmap filtering should
+  // never introduce a black outline or leak the discarded background.
+  const padding = new Int32Array(front.active.length).fill(-1)
+  for (let i = 0; i < padding.length; i++) {
+    if (front.active[i]) continue
+    const x = i % front.width
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const p = i + dx + dy * front.width
+        if (x + dx >= 0 && x + dx < front.width && front.active[p]) padding[i] = p
+      }
+  }
+  const row = new Uint8Array(3 * width)
+  for (let y = 0; y < height; y++) {
+    const fy = Math.floor(((y + 0.5) * front.height) / height)
+    const vy = Math.floor(((y + 0.5) * view.height) / height)
+    for (let x = 0; x < width; x++) {
+      const u = (x + 0.5) / width
+      const i = fy * front.width + Math.floor(u * front.width)
+      if (!front.active[i]) {
+        const p = padding[i]
+        for (let c = 0; c < 3; c++) row[3 * x + c] = p < 0 ? 0 : fallback[3 * p + c]
+        continue
+      }
+      let sx = x
+      if (reverse) {
+        const t = (u * front.width - front.left[fy]) / (front.right[fy] + 1 - front.left[fy])
+        sx = Math.floor(
+          ((view.right[vy] + 1 - t * (view.right[vy] + 1 - view.left[vy])) * width) / view.width,
+        )
+      }
+      const j = 4 * (y * width + sx)
+      const covered =
+        sx >= 0 &&
+        sx < width &&
+        pixels[j + 3] >= 120 &&
+        view.active[vy * view.width + Math.floor(((sx + 0.5) * view.width) / width)]
+      const t = clamp((distance[i] - inset * 0.48) / Math.max(1, inset * 0.65))
+      const blend = !covered ? 0 : front.full || front.alpha ? 1 : t * t * (3 - 2 * t)
+      for (let c = 0; c < 3; c++)
+        row[3 * x + c] = !blend
+          ? fallback[i * 3 + c]
+          : Math.round(fallback[i * 3 + c] * (1 - blend) + pixels[j + c] * blend)
+    }
+    rows.push(btoa(String.fromCharCode(...row)))
+  }
+  return rows.join('|')
+}
+
+export function reconstruct(
+  front,
+  { rear, detail, rearDetail, label = 'Subject', thickness = 1, credit = '' } = {},
+) {
   const { width: w, height: h, active } = front
   const { field, reverse, radius, scale, d } = form(front)
   const rgb = cleanEdge(front, d, radius)
   const back = rear && form(rear).field
-  const palette = reverseColors(front, rgb, d, radius)
+  const relief = front.full && detail
+  // A landscape has no observed reverse. Give the relief a neutral backing
+  // instead of copying color fragments from the scene onto the underside.
+  const palette = relief ? new Uint8Array(rgb.length).fill(41) : reverseColors(front, rgb, d, radius)
+  const rearRGB = palette.slice()
   if (!front.full && !front.alpha && radius > 12) {
     // Preserve detail through the rim where one front-facing pixel spans
     // many side-facing vertices. Blend toward the reconstructed material.
@@ -311,14 +389,22 @@ export function reconstruct(front, { rear, label = 'Subject', thickness = 1, cre
         continue
       }
       const j = rear ? match(front, rear, x, y) : -1
-      const rearColor = j < 0 ? color(palette, i) : color(rear.rgb, j)
+      if (j >= 0) for (let c = 0; c < 3; c++) rearRGB[3 * i + c] = rear.rgb[3 * j + c]
+      const trim = relief && (x === 0 || y === 0 || x === w - 1 || y === h - 1)
       const fade = front.full || radius < 5 ? 1 : Math.min(1, (d[i] - 0.65) / 2.35)
       const a = Math.max(1, Math.round(field[i] * 500 * fade))
       const b = Math.max(
         1,
-        Math.round(500 * fade * (j >= 0 ? back[j] : reverse[i] * 0.9 + field[i] * 0.1)),
+        Math.round(500 * fade * (j >= 0 ? back[j] : relief ? 0.04 : reverse[i] * 0.9 + field[i] * 0.1)),
       )
-      row.push([a, -b, color(rgb, i), rearColor].join(','))
+      row.push(
+        [
+          a,
+          -b,
+          trim ? '#393c43' : color(rgb, i),
+          trim && rearDetail ? '#292929' : color(rearRGB, i),
+        ].join(','),
+      )
     }
     bands.push(row.join(' '))
   }
@@ -331,28 +417,44 @@ export function reconstruct(front, { rear, label = 'Subject', thickness = 1, cre
     depth: +depth.toFixed(5),
     bands: bands.join('|'),
   }
+  if (
+    (detail ? detail.width * detail.height : 0) +
+      (rearDetail ? rearDetail.width * rearDetail.height : 0) >
+    pigmentBudget
+  )
+    throw Error('Too many pigment samples')
+  if (detail) node.frontRGB = pigmentRows(front, front, detail, rgb, d, radius, false)
+  if (rear && rearDetail) node.rearRGB = pigmentRows(front, rear, rearDetail, rearRGB, d, radius, true)
+  if (relief) {
+    // Rounding the geometry grid must not change the photo's aspect.
+    const aspect = detail.aspect ?? detail.width / detail.height
+    node.width = +clamp(4 * aspect, 0.1, 4).toFixed(5)
+    node.height = +clamp(4 / aspect, 0.1, 4).toFixed(5)
+  }
   const title =
     label
       .replace(/[\x00-\x1f]/g, ' ')
       .trim()
       .slice(0, 80) || 'Subject'
+  const frame = relief ? Math.max(2, node.height) : 5.15
   const world = {
     kind: 'world',
     label: title,
     grid: false,
     shadows: false,
     view: 'ortho',
-    background: '#a8b6ce',
+    background: relief ? '#111627' : '#a8b6ce',
     angle: 0,
     pitch: 0,
     focus: 0,
-    frame: 5.15,
-    aspect: 1.06,
+    frame,
+    aspect: relief ? +Math.max(0.5, node.width / frame).toFixed(5) : 1.06,
     light: 1,
     orbit: 45,
   }
   return (
     (credit ? '// ' + credit.replace(/[\r\n]/g, ' ') + '\n' : '') +
+    (relief ? '// Full-frame relief.\n' : '') +
     '// ' +
     (rear ? 'Rear reference fitted by silhouette.' : 'Hidden surfaces estimated from one view.') +
     '\n' +

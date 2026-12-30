@@ -1,6 +1,6 @@
 import { patches, layout, finishes } from './patch.js'
 import { frames } from './timeline.js'
-import { readBand, sculptLimit, sculptSide } from './sculpt.js'
+import { readBand, sculptLimit, sculptSide, pigmentSide, pigmentBudget } from './sculpt.js'
 import { BuddyError, lines, suggest, sourceLimit } from './syntax.js'
 // A scene is data. Parsing never evaluates user input as JS.
 export const kinds = [
@@ -91,7 +91,14 @@ export const defaults = {
   mushroom: { color: '#f84834' },
   bush: { color: '#51b942' },
   joint: {},
-  sculpt: { width: 2, height: 2, depth: 1, bands: '500,-500,#ff8348,#5648ff' },
+  sculpt: {
+    width: 2,
+    height: 2,
+    depth: 1,
+    bands: '500,-500,#ff8348,#5648ff',
+    frontRGB: '',
+    rearRGB: '',
+  },
   loft: { ...skin, points: '0,0,0 1,0,0|0,1,0 1,1,0' },
   tube: { ...skin, radius: 0.02, sides: 10 },
   lathe: { ...skin, sides: 80, points: '-0.5,0 -0.5,0.4 0.5,0.4 0.5,0', smooth: false, steps: 1 },
@@ -226,6 +233,8 @@ export const labels = ['text', 'world', 'button', 'joint']
 export const limits = {
   objects: 180,
   bands: sculptLimit,
+  frontRGB: sculptLimit,
+  rearRGB: sculptLimit,
   track: 1200,
   letters: 1800,
   label: 80,
@@ -250,6 +259,8 @@ export function sceneLimit(source) {
 }
 export function parse(source, diagnostics) {
   let cells = 0,
+    samples = 0,
+    pigmentRows,
     columns = 0,
     rowCount = 0,
     nonempty = false,
@@ -274,7 +285,31 @@ export function parse(source, diagnostics) {
     ({ take, peek, here, fail, quoted, number, choice }) => {
       const start = here()
       const kind = take()
+      if (kind === 'pigment' && section && rowCount) {
+        const key = choice('pigment', ['front', 'rear']) + 'RGB'
+        const row = quoted(pigmentSide * 4)
+        const node = scene[scene.length - 1]
+        const field = (pigmentRows[key] ??= { width: row.length, height: 0 })
+        if (
+          peek() !== undefined ||
+          row.length !== field.width ||
+          row.length % 4 ||
+          !/^[A-Za-z0-9+/]+$/.test(row)
+        )
+          fail(
+            'E_SCULPT',
+            'Use equal pigment rows of four base64 characters per RGB sample',
+            undefined,
+            start,
+          )
+        if (++field.height > pigmentSide || (samples += row.length / 4) > pigmentBudget)
+          fail('E_LIMIT', 'Too many pigment samples', undefined, start)
+        node[key] = node[key] ? node[key] + '|' + row : row
+        return
+      }
       if (kind === 'band' && section) {
+        if (pigmentRows.frontRGB || pigmentRows.rearRGB)
+          fail('E_SCULPT', 'Place bands before pigment rows', undefined, start)
         const row = quoted(12288)
         if (peek() !== undefined) fail('E_SCULPT', 'Expected a single quoted band')
         const width = readBand(row)
@@ -312,7 +347,10 @@ export function parse(source, diagnostics) {
       while (peek() !== undefined) {
         const at = here()
         const key = take()
-        if (key === 'bands' || !Object.prototype.hasOwnProperty.call(schema, key))
+        if (
+          ['bands', 'frontRGB', 'rearRGB'].includes(key) ||
+          !Object.prototype.hasOwnProperty.call(schema, key)
+        )
           fail(
             'E_PROPERTY',
             'Unexpected property ' + key.slice(0, 48),
@@ -436,6 +474,7 @@ export function parse(source, diagnostics) {
       if (kind === 'strands') chains += node.count ?? defaults.strands.count
       if (kind === 'sculpt') {
         section = start
+        pigmentRows = {}
         columns = 0
         rowCount = 0
         nonempty = false
@@ -449,19 +488,26 @@ export function parse(source, diagnostics) {
   finish()
   if (source.length > sourceLimit) {
     for (const line of source.split('\n'))
-      if (!/^[ \t]*band[ \t]+"/.test(line)) simple += line.length + 1
+      if (!/^[ \t]*(?:band|pigment[ \t]+(?:front|rear))[ \t]+"/.test(line)) simple += line.length + 1
     if (!cells || simple > sourceLimit)
-      throw new BuddyError('E_SOURCE', 'Use up to 65536 characters outside sculpt bands')
+      throw new BuddyError('E_SOURCE', 'Use up to 65536 characters outside sculpt bands and pigments')
   }
   if (!scene.length && !diagnostics?.length)
     throw new BuddyError('E_WORLD', 'Start with world "Your title"')
   return scene
 }
 export function format(nodes) {
+  const rows = (name, data) =>
+    data
+      ? data
+          .split('|')
+          .map((row) => '\n' + name + ' ' + JSON.stringify(row))
+          .join('')
+      : ''
   return (
     nodes
       .map(
-        ({ kind, label, bands, ...values }) =>
+        ({ kind, label, bands, frontRGB, rearRGB, ...values }) =>
           [
             kind,
             label && JSON.stringify(label),
@@ -491,12 +537,9 @@ export function format(nodes) {
           ]
             .filter(Boolean)
             .join(' ') +
-          (bands
-            ? bands
-                .split('|')
-                .map((row) => '\nband ' + JSON.stringify(row))
-                .join('')
-            : ''),
+          rows('band', bands) +
+          rows('pigment front', frontRGB) +
+          rows('pigment rear', rearRGB),
       )
       .join('\n') + '\n'
   )

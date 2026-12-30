@@ -5,6 +5,7 @@ import { renderClip } from './video.js'
 import * as T from 'three'
 import { Stage, ready } from './runtime.js'
 import { parse, format, props, kinds } from './language.js'
+import { sculptLimit } from './sculpt.js'
 import { $, icon, btn, sep, esc, cap, properties, layers, axes, docs } from './ui.js'
 import game from '../examples/game.buddy?raw'
 import app from '../examples/dashboard.buddy?raw'
@@ -201,15 +202,15 @@ function update(i, node, renderFields = true) {
   const rename = original.kind === 'joint' && node && node.label !== original.label
   let count = -1
   for (const [line, text] of lines.entries()) {
-    if (!text.trim() || text.trim().startsWith('//') || /^\s*band\s/.test(text)) continue
+    if (!text.trim() || text.trim().startsWith('//') || /^\s*(band|pigment)\s/.test(text)) continue
     const current = nodes[++count]
     if (count !== i && (!rename || current.parent !== original.label)) continue
     const replacement = count === i ? node : { ...current, parent: node.label }
     if (!replacement) {
       if (current.kind === 'sculpt') {
         let end = line + 1
-        while (end < lines.length && /^\s*(band\s|\/\/|$)/.test(lines[end])) {
-          if (/^\s*band\s/.test(lines[end])) lines[end] = ''
+        while (end < lines.length && /^\s*((band|pigment)\s|\/\/|$)/.test(lines[end])) {
+          if (/^\s*(band|pigment)\s/.test(lines[end])) lines[end] = ''
           end++
         }
       }
@@ -561,7 +562,7 @@ $('#open').onchange = async (e) => {
   e.target.value = ''
   if (!file) return
   try {
-    if (file.size > 6500000) throw Error('File too large')
+    if (file.size > sculptLimit + 3 * 65536) throw Error('File too large')
     const text = await file.text()
     if (isModel(text)) return openLab(text)
     parse(text)

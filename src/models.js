@@ -296,6 +296,30 @@ export function build(g, n) {
       geo.setAttribute('position', new T.BufferAttribute(data.positions, 3))
       geo.setAttribute('normal', new T.BufferAttribute(data.normals, 3))
       geo.setAttribute('color', new T.BufferAttribute(data.colors, 3))
+      if (data.layers) {
+        geo.setAttribute('uv', new T.BufferAttribute(data.uv, 2))
+        const materials = data.layers.map(({ start, count, ink }, i) => {
+          geo.addGroup(start, count, i)
+          if (!ink) return new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 })
+          const rgba = new Uint8Array(ink.width * ink.height * 4)
+          for (let p = 0, q = 0; p < rgba.length; p += 4) {
+            rgba[p] = ink.pixels[q++]
+            rgba[p + 1] = ink.pixels[q++]
+            rgba[p + 2] = ink.pixels[q++]
+            rgba[p + 3] = 255
+          }
+          const map = new T.DataTexture(rgba, ink.width, ink.height)
+          map.colorSpace = T.SRGBColorSpace
+          map.generateMipmaps = true
+          map.minFilter = T.LinearMipmapLinearFilter
+          map.magFilter = T.LinearFilter
+          map.needsUpdate = true
+          const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+          material.addEventListener('dispose', () => map.dispose())
+          return material
+        })
+        return mesh(g, geo, materials)
+      }
       return mesh(g, geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.73 }))
     }
     case 'liquid':

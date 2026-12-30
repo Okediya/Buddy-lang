@@ -169,15 +169,19 @@ function pipeline(gl, vs, fs, resources) {
   return { bind, set, buffer, sampler }
 }
 
-// A coded solid uses only geometry and linear vertex colors. No image sampler.
+// Sample pigment rows in object space. The original lighting is already
+// present on a captured surface. Unmeasured surfaces use vertex lighting.
 function solidShape(gl, geo, resources) {
-  const { bind, set, buffer } = pipeline(
+  const { bind, set, buffer, sampler } = pipeline(
     gl,
     `
   uniform mat4 model,modelViewMatrix,projectionMatrix;
   in vec3 position,orientation,pigment;
+  in vec2 uv;
+  out vec2 inkUV;
   out vec3 tint,N;
   void main(){
+    inkUV=uv;
     tint=pigment;
     N=mat3(modelViewMatrix*model)*orientation;
     gl_Position=projectionMatrix*modelViewMatrix*model*vec4(position,1.);
@@ -185,11 +189,17 @@ function solidShape(gl, geo, resources) {
     srgb +
       `
   in vec3 tint,N;
-  uniform float wire,light,mode;
+  in vec2 inkUV;
+  uniform sampler2D ink;
+  uniform float wire,light,mode,measured;
   void main(){
     if(mode==2.){pixel=vec4(0.,0.,0.,1.);return;}
     if(wire>1.5){pixel=vec4(.01,.02,.05,1.);return;}
     if(wire>.5){pixel=vec4(.22,.83,1.,1.);return;}
+    if(measured>.5){
+      pixel=vec4(texture(ink,inkUV).rgb*sqrt(light),1.);
+      return;
+    }
     vec3 normal=normalize(N);
     float key=max(0.,dot(normal,normalize(vec3(-.45,.5,.85))));
     float sheen=pow(max(0.,dot(normal,normalize(vec3(-.26,.3,1.)))),30.);
@@ -202,11 +212,36 @@ function solidShape(gl, geo, resources) {
   buffer(geo.positions, 'position')
   buffer(geo.colors, 'pigment')
   buffer(geo.normals, 'orientation')
+  if (geo.uv) buffer(geo.uv, 'uv', 2)
+  const layers = geo.layers?.map(({ start, count, ink }) => {
+    if (!ink) return { start, count }
+    const texture = gl.createTexture()
+    resources.push(() => gl.deleteTexture(texture))
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGB,
+      ink.width,
+      ink.height,
+      0,
+      gl.RGB,
+      gl.UNSIGNED_BYTE,
+      ink.pixels,
+    )
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    return { start, count, texture }
+  })
   const faces = buffer(geo.indices)
   let lines
   return (camera, matrix, wire) => {
     bind()
-    set({ ...camera, model: new Float32Array(matrix), wire: +wire })
+    set({ ...camera, model: new Float32Array(matrix), wire: +wire, measured: 0 })
     if (wire === true) {
       if (!lines) {
         const edges = new Uint32Array(geo.indices.length * 2)
@@ -222,7 +257,17 @@ function solidShape(gl, geo, resources) {
       gl.drawElements(gl.LINES, geo.indices.length * 2, gl.UNSIGNED_INT, 0)
     } else {
       faces()
-      gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0)
+      if (!layers || wire || camera.mode === 2)
+        gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_INT, 0)
+      else {
+        sampler('ink', 0)
+        gl.activeTexture(gl.TEXTURE0)
+        for (const layer of layers) {
+          set({ measured: layer.texture ? 1 : 0 })
+          if (layer.texture) gl.bindTexture(gl.TEXTURE_2D, layer.texture)
+          gl.drawElements(gl.TRIANGLES, layer.count, gl.UNSIGNED_INT, layer.start * 4)
+        }
+      }
     }
   }
 }
@@ -458,10 +503,8 @@ export class WorldStage {
       height = this.canvas.clientHeight || this.canvas.height
     const aspect = width / height
     const rotation = transform([0, 0, 0], [-this.pitch, this.angle, 0])
-    const half =
-      w.frame *
-      0.5 *
-      Math.max(1, (w.aspect * (width < 560 && w.medium !== 'gallery' ? 0.85 : 1)) / aspect)
+    const compact = width < 560 && w.medium !== 'gallery' && !this.items[0]?.rig?.geometry.layers
+    const half = w.frame * 0.5 * Math.max(1, (w.aspect * (compact ? 0.85 : 1)) / aspect)
     const distance = (w.frame * 0.5) / Math.tan((w.fov * rad) / 2)
     const perspective = w.view === 'perspective'
     const scale = (perspective ? distance : this.zoom) / half

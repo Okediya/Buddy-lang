@@ -19,11 +19,12 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, i) => {
   for (let j = 0; j < 8; j++) i = (i >>> 1) ^ (i & 1 ? 0xedb88320 : 0)
   return i
 })
-function checksum(bytes) {
+export function crc32(bytes) {
   let crc = 0xffffffff
-  for (let i = 0; i < bytes.length - trailer; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8)
+  for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8)
   return (crc ^ 0xffffffff) >>> 0
 }
+const checksum = (bytes) => crc32(bytes.subarray(0, -trailer))
 function viewOf(bytes) {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 }

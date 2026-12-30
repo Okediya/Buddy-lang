@@ -118,3 +118,87 @@ test('the photo compiler writes deterministic and editable code over the normal 
   assert.equal(emit(parseProgram(source)), source.slice(source.indexOf('world ')))
   assert.equal(readPicture(packPicture(source)).source, source)
 })
+
+test('pigment rows round-trip independently from the geometry and keep the mesh closed', () => {
+  const src = bands(['XX-', 'X-X', 'XXX']) + 'pigment front "/wAAAP8A"\npigment rear "AAD/"\n'
+  const nodes = parseProgram(src)
+  assert.equal(emit(nodes), src)
+  assert.equal(readPicture(packPicture(src)).source, src)
+  const geo = sculpt(props(nodes[1])).geometry
+  closed(geo)
+  assert.deepEqual([...geo.layers[0].ink.pixels], [255, 0, 0, 0, 255, 0])
+  assert.deepEqual([...geo.layers[1].ink.pixels], [0, 0, 255])
+  assert.equal(geo.layers[2].ink, null)
+  assert.equal(
+    geo.layers.reduce((sum, l) => sum + l.count, 0),
+    geo.indices.length,
+  )
+  assert(geo.uv.every((x) => x >= 0 && x <= 1))
+  assert.equal(geo.uv.length, (geo.positions.length / 3) * 2)
+  for (const row of [
+    'pigment left "AAAA"',
+    'pigment front "A"',
+    'pigment front "AAAA"',
+    'pigment rear "123="',
+    'pigment rear "AAAA" 4',
+    'band "-"',
+  ]) {
+    assert.equal(check(src + row).ok, false, row)
+  }
+  assert(!check(head + 'pigment front "AAAA"').ok)
+  assert(!check(bands(['X']) + 'pigment front "' + 'AAAA'.repeat(1441) + '"').ok)
+  assert(!check(bands(['X']) + 'pigment front "AAAA"\n'.repeat(1441)).ok)
+  assert(
+    !check(
+      bands(['X']) +
+        ('pigment front "' + 'AAAA'.repeat(1440) + '"\n').repeat(1440) +
+        ('pigment rear "' + 'AAAA'.repeat(1440) + '"\n').repeat(17),
+    ).ok,
+  )
+})
+
+test('full-frame relief preserves every RGB sample and fits the opposite view horizontally', async () => {
+  const view = subject(solid(250, 100, 40, 3), true)
+  const detail = solid(0, 0, 0, 8)
+  for (let i = 0; i < 64; i++) detail.pixels.set([i, i * 2, 255 - i], 4 * i)
+  const program = reconstruct(view, { detail, rear: view, rearDetail: detail })
+  const geo = sculpt(props(parseProgram(program)[1])).geometry
+  const colors = detail.pixels.filter((_, i) => i % 4 !== 3)
+  assert.deepEqual(geo.layers[0].ink.pixels, colors)
+  assert.deepEqual(geo.layers[1].ink.pixels.slice(0, 3), colors.slice(21, 24))
+  assert.equal(geo.layers[1].ink.pixels[24], 15)
+  const bytes = Buffer.from(sourceGLB(program)),
+    length = bytes.readUInt32LE(12)
+  const doc = JSON.parse(bytes.toString('utf8', 20, 20 + length))
+  assert.equal(doc.meshes[0].primitives.length, 3)
+  assert.deepEqual(doc.extensionsUsed, ['KHR_materials_unlit'])
+  assert.equal(doc.images.length, 2)
+  const { inflateSync } = await import('node:zlib')
+  for (const [index, image] of doc.images.entries()) {
+    const { byteOffset, byteLength } = doc.bufferViews[image.bufferView]
+    const start = 28 + length + byteOffset
+    assert.equal(start % 4, 0)
+    const png = bytes.subarray(start, start + byteLength)
+    assert.equal(png.readUInt32BE(16), 8)
+    assert.equal(png.readUInt32BE(20), 8)
+    const data = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)))
+    for (let y = 0; y < 8; y++) {
+      assert.equal(data[25 * y], 0)
+      assert.deepEqual(
+        [...data.subarray(25 * y + 1, 25 * y + 25)],
+        [...geo.layers[index].ink.pixels.slice(24 * y, 24 * y + 24)],
+      )
+    }
+  }
+})
+
+test('the isolated pigment field does not encode pixels from the removed background', () => {
+  const input = solid(16, 35, 254)
+  for (let y = 3; y < 7; y++)
+    for (let x = 3; x < 7; x++) input.pixels.set([103, 45, 22, 0], (10 * y + x) * 4)
+  const source = reconstruct(subject(input), { detail: input })
+  const { pixels } = sculpt(props(parseProgram(source)[1])).geometry.layers[0].ink
+  assert(!pixels.includes(103))
+  assert.equal(pixels[0], 16)
+  assert.equal(pixels[3 * 44], 0)
+})

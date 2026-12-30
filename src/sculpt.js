@@ -1,7 +1,25 @@
 // A band is one horizontal section of the solid. Each occupied cell stores
 // two signed coordinates (thousandths of depth) and two independent pigments.
-export const sculptLimit = 6 * 1024 * 1024
+export const sculptLimit = 12 * 1024 * 1024
 export const sculptSide = 384
+export const pigmentSide = 1440
+export const pigmentBudget = 2 * 1024 * 1024
+
+// Each sample is three sRGB bytes, exactly four base64 characters. The
+// parser bounds the rows before the renderer allocates a color field.
+function pigment(rows) {
+  if (!rows) return null
+  const lines = rows.split('|')
+  const width = lines[0].length / 4,
+    height = lines.length
+  const pixels = new Uint8Array(width * height * 3)
+  let offset = 0
+  for (const line of lines) {
+    const bytes = atob(line)
+    for (let i = 0; i < bytes.length; i++) pixels[offset++] = bytes.charCodeAt(i)
+  }
+  return { width, height, pixels }
+}
 const cell = /^(-?\d{1,4}),(-?\d{1,4}),#([0-9a-f]{6}),#([0-9a-f]{6})$/i
 export function readBand(row, visit) {
   const samples = row.split(' ')
@@ -45,12 +63,26 @@ export function sculpt(n) {
   for (let i = stride; i < size - stride; i++)
     if (mask[i]) walls += 4 - mask[i - 1] - mask[i + 1] - mask[i - stride] - mask[i + stride]
   const indices = new Uint32Array(12 * active + 6 * walls)
+  // Store contiguous face ranges. A wall never interpolates between two
+  // unrelated color fields. It keeps the colors supplied by its band.
+  const front = pigment(n.frontRGB),
+    rear = pigment(n.rearRGB)
+  const layers =
+    front || rear
+      ? [
+          { start: 0, count: 6 * active, ink: front },
+          { start: 6 * active, count: 6 * active, ink: rear },
+          { start: 12 * active, count: 6 * walls, ink: null },
+        ]
+      : null
   const cap = Math.min(4 * active, 2 * (w + 1) * (h + 1)) * 6
+  const uv = layers ? new Float32Array((cap / 3) * 2) : null
   const xyz = new Float32Array(cap),
     tint = new Float32Array(cap)
   const shared = new Int32Array(size * 2).fill(-1)
   let count = 0,
-    offset = 0
+    face = 0,
+    wall = 12 * active
   function corner(x, y, owner) {
     const r = (y + 1) * stride + x + 1,
       l = r - 1,
@@ -63,6 +95,11 @@ export function sculpt(n) {
     const id = (shared[key] = count)
     const group = split ? [owner] : [l, r, q, t]
     const k = split ? 1 : mask[l] + mask[r] + mask[q] + mask[t]
+    // Round single-cell stair steps on scanned silhouettes. Keep shared
+    // corners, diagonal contacts, and the four frame corners intact.
+    const bend = uv && active !== w * h && !split && (k === 1 || k === 3) ? (k === 1 ? 0.24 : -0.24) : 0
+    const u = (x + bend * (mask[r] + mask[t] - mask[l] - mask[q])) / w
+    const v = (y + bend * (mask[r] + mask[l] - mask[t] - mask[q])) / h
     for (let side = 0; side < 2; side++) {
       let sum = 0,
         red = 0,
@@ -76,9 +113,13 @@ export function sculpt(n) {
           green += linear[(c >> 8) & 255]
           blue += linear[c & 255]
         }
+      if (uv) {
+        uv[2 * count] = u
+        uv[2 * count + 1] = v
+      }
       const p = count++ * 3
-      xyz[p] = (x / w - 0.5) * n.width
-      xyz[p + 1] = (0.5 - y / h) * n.height
+      xyz[p] = (u - 0.5) * n.width
+      xyz[p + 1] = (0.5 - v) * n.height
       xyz[p + 2] = (sum * n.depth) / (1000 * k)
       tint[p] = red / k
       tint[p + 1] = green / k
@@ -86,7 +127,11 @@ export function sculpt(n) {
     }
     return id
   }
-  function quad(a, b, c, d) {
+  function quad(a, b, c, d, offset) {
+    if (offset === undefined) {
+      offset = wall
+      wall += 6
+    }
     indices[offset++] = a
     indices[offset++] = b
     indices[offset++] = c
@@ -102,8 +147,9 @@ export function sculpt(n) {
         b = corner(x, y + 1, i),
         c = corner(x + 1, y + 1, i),
         d = corner(x + 1, y, i)
-      quad(a, b, c, d)
-      quad(a + 1, d + 1, c + 1, b + 1)
+      quad(a, b, c, d, face)
+      quad(a + 1, d + 1, c + 1, b + 1, face + 6 * active)
+      face += 6
       if (!mask[i - 1]) quad(a, a + 1, b + 1, b)
       if (!mask[i + stride]) quad(b, b + 1, c + 1, c)
       if (!mask[i + 1]) quad(c, c + 1, d + 1, d)
@@ -134,6 +180,12 @@ export function sculpt(n) {
     normals[p + 2] /= length
   }
   return {
-    geometry: { positions: xyz.slice(0, count * 3), colors: tint.slice(0, count * 3), normals, indices },
+    geometry: {
+      positions: xyz.slice(0, count * 3),
+      colors: tint.slice(0, count * 3),
+      normals,
+      indices,
+      ...(uv ? { uv: uv.slice(0, count * 2), layers } : {}),
+    },
   }
 }

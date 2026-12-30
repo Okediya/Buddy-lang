@@ -1,14 +1,19 @@
 import { parse, props } from './language.js'
 import { sculpt } from './sculpt.js'
 import { BuddyError } from './syntax.js'
+import { pigmentPNG } from './pigment-png.js'
 // glTF 2.0 binary export. A single reusable object with vertex colors
 // and a removable eight-second turntable animation, with no external files.
-export function assetGLB({ positions, normals, colors, indices }, name = 'Sculpt', credit = '') {
+export function assetGLB(
+  { positions, normals, colors, indices, uv, layers },
+  name = 'Sculpt',
+  credit = '',
+) {
   const views = [],
     accessors = [],
     buffers = []
   let length = 0
-  function attribute(data, type, target, extra = {}) {
+  function buffer(data, target) {
     const view = views.length
     views.push({
       buffer: 0,
@@ -16,16 +21,20 @@ export function assetGLB({ positions, normals, colors, indices }, name = 'Sculpt
       byteLength: data.byteLength,
       ...(target ? { target } : {}),
     })
-    accessors.push({
-      bufferView: view,
-      componentType: data instanceof Uint32Array ? 5125 : 5126,
-      type,
-      count: data.length / { VEC3: 3, VEC4: 4, SCALAR: 1 }[type],
-      ...extra,
-    })
     buffers.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
-    length += data.byteLength
+    length += (data.byteLength + 3) & ~3
     return view
+  }
+  function attribute(data, type, target, extra = {}) {
+    return (
+      accessors.push({
+        bufferView: buffer(data, target),
+        componentType: data instanceof Uint32Array ? 5125 : 5126,
+        type,
+        count: data.length / { VEC2: 2, VEC3: 3, VEC4: 4, SCALAR: 1 }[type],
+        ...extra,
+      }) - 1
+    )
   }
   const min = [Infinity, Infinity, Infinity],
     max = [-Infinity, -Infinity, -Infinity]
@@ -37,9 +46,30 @@ export function assetGLB({ positions, normals, colors, indices }, name = 'Sculpt
   const attributes = {
     POSITION: attribute(positions, 'VEC3', 34962, { min, max }),
     NORMAL: attribute(normals, 'VEC3', 34962),
-    COLOR_0: attribute(colors, 'VEC3', 34962),
   }
-  const primitive = { attributes, indices: attribute(indices, 'SCALAR', 34963), material: 0 }
+  const color = attribute(colors, 'VEC3', 34962)
+  const texCoord = layers && attribute(uv, 'VEC2', 34962)
+  const materials = [
+    { name: 'Vertex pigment', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.73 } },
+  ]
+  const images = [],
+    textures = []
+  const primitives = (layers ?? [{ start: 0, count: indices.length }]).map(({ start, count, ink }) => {
+    const triangleIndices = attribute(indices.subarray(start, start + count), 'SCALAR', 34963)
+    if (!ink)
+      return { attributes: { ...attributes, COLOR_0: color }, indices: triangleIndices, material: 0 }
+    const index = textures.length
+    images.push({ bufferView: buffer(pigmentPNG(ink)), mimeType: 'image/png' })
+    textures.push({ source: index, sampler: 0 })
+    // No second lighting pass over shadows and highlights in the capture.
+    const material =
+      materials.push({
+        name: 'Captured pigment ' + (index + 1),
+        pbrMetallicRoughness: { metallicFactor: 0, baseColorTexture: { index } },
+        extensions: { KHR_materials_unlit: {} },
+      }) - 1
+    return { attributes: { ...attributes, TEXCOORD_0: texCoord }, indices: triangleIndices, material }
+  })
   const times = attribute(new Float32Array([0, 2, 4, 6, 8]), 'SCALAR', 0, { min: [0], max: [8] })
   const q = Math.SQRT1_2
   const rotation = attribute(
@@ -55,10 +85,16 @@ export function assetGLB({ positions, normals, colors, indices }, name = 'Sculpt
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ name, mesh: 0 }],
-    meshes: [{ name, primitives: [primitive] }],
-    materials: [
-      { name: 'Vertex pigment', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.73 } },
-    ],
+    meshes: [{ name, primitives }],
+    materials,
+    ...(images.length
+      ? {
+          images,
+          textures,
+          samplers: [{ wrapS: 33071, wrapT: 33071 }],
+          extensionsUsed: ['KHR_materials_unlit'],
+        }
+      : {}),
     animations: [
       {
         name: 'Turntable',

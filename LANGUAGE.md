@@ -246,7 +246,7 @@ Use `ease linear` (default), `smooth` or `step`. Use `repeat once` (default), `l
 
 ## Limits and exports
 
-Files allow 65,536 JavaScript string units outside sculpt bands, 180 objects, 80 characters per label and 1,800 characters across quoted fields except `band` and `points`, which have their own length and vertex limits. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
+Files allow 65,536 JavaScript string units outside sculpt bands and pigments, 180 objects, 80 characters per label and 1,800 characters across quoted fields except `band`, `pigment` and `points`, which have their own length and vertex limits. The parser interprets data only. Use small scenes for interactive frame rates. Keep the source for future edits.
 
 - **Buddy Lang** preserves editable source and behaviors.
 - **HTML** includes a WebGL player, scene and fonts. All run locally.
@@ -324,6 +324,22 @@ band "300,-200,#fe8033,#4934bc 400,-200,#ffc241,#724fee"
 band "400,-200,#ef4451,#1234ab 300,-200,#ce3549,#5347cc"
 ```
 
-Each space-separated cell holds front Z, rear Z, front sRGB and rear sRGB. Use integer coordinates from −1000 through 1000 in thousandths of the object's depth. Front must exceed rear. The first cell above spans Z = −0.2 through 0.3. A dash leaves a hole. Without any bands, the default sculpt is a single solid cell. Explicit bands must include an occupied cell. All rows have equal length, up to 384 cells per row and 384 rows per object. A world has a combined budget of 147,456 cells and 6 MiB of UTF-16 code units including bands. The JSON node stores rows joined by `|` in `bands`. Normal motion, parent, transform and keyframe controls apply to the complete object.
+Each space-separated cell holds front Z, rear Z, front sRGB and rear sRGB. Use integer coordinates from −1000 through 1000 in thousandths of the object's depth. Front must exceed rear. The first cell above spans Z = −0.2 through 0.3. A dash leaves a hole. Without any bands, the default sculpt is a single solid cell. Explicit bands must include an occupied cell. All rows have equal length, up to 384 cells per row and 384 rows per object. A world has a combined budget of 147,456 cells and 12,582,912 UTF-16 code units including bands and pigments. The JSON node stores rows joined by `|` in `bands`. Normal motion, parent, transform and keyframe controls apply to the complete object.
+
+### Surface color detail
+
+After the bands you can supply independent rows of high-resolution color. This example paints red and green across the front and blue across the back.
+
+```buddy
+world "Proof" grid off shadows off
+sculpt "Tile"
+band "500,-500,#ff0000,#00ff00"
+pigment front "/wAAAP8A"
+pigment rear "AAD/"
+```
+
+Each `pigment front` or `pigment rear` line holds one row of unsigned 8-bit sRGB triples in standard Base64. Every four characters represent one RGB sample. Rows run from top to bottom. Columns follow the sculpt's X axis from left to right in the front view. Reverse the columns of a photograph taken from behind to place it in these coordinates. Each side has equal-length rows, up to 1,440 columns and 1,440 rows. The world budget across all sides is 2,097,152 samples. In JSON use `frontRGB` and `rearRGB`, each with rows joined by `|`.
+
+The color field spans the sculpt's width and height. It follows the triangles during animation. Captured colors include lighting, so the native player preserves them at the default light level. Sides without a field and connecting walls use the band colors. A pigment row requires at least one explicit band. Rows contain only color data, with no file references or executable expressions.
 
 Use [Buddy3D](https://getbuddyai.app/buddy3d/) to generate a sculpt from photos, reopen a large .buddy file or inspect the wireframe. The direct WebGL player and editor support sculpt geometry. For movies, use `npm run capture -- scene.buddy turn.mp4 8 --native`. The C++ still renderer does not yet implement this object.

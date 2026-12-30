@@ -23,6 +23,7 @@ import {
 } from 'lucide'
 import { assetGLB } from '../src/asset-glb.js'
 import { subject, reconstruct } from '../src/reconstruct.js'
+import { pigmentSide, sculptLimit } from '../src/sculpt.js'
 import { readPicture, packPicture, packPhoto, imageType, pictureLimit } from '../src/picture.js'
 import { parsePhoto, photoLine } from '../src/photo.js'
 import { PhotoStage } from '../src/photo-stage.js'
@@ -95,7 +96,7 @@ function makeStage(pic, image) {
   const canvas = document.createElement('canvas')
   let stage
   try {
-    if (image) {
+    if (pic.kind === 'photo') {
       image.alt = pic.photo.label
       stage = software ? new SoftwarePhoto(canvas, image, pic) : new PhotoStage(canvas, image, pic)
     } else {
@@ -184,6 +185,11 @@ function draw() {
       if (still) return
       renderer.render(x, y, current.photo.depth)
     } else {
+      if (original) {
+        original.hidden = !compare
+        renderer.canvas.hidden = compare
+        if (compare) return
+      }
       renderer.angle = current.view.angle + x
       renderer.pitch = clamp(current.view.pitch + y, -89, 89)
       renderer.zoom = Number(el('depth').value) / 100
@@ -374,10 +380,10 @@ function showRange() {
 el('depth').oninput = () => {
   if (!current) return
   showRange()
+  compareOriginal(false)
   if (isPhoto()) {
     current.photo.depth = Number(el('depth').value) / 100
     current.source = photoLine(current.photo)
-    compareOriginal(false)
     if (mode === 'drag' && x === 0 && y === 0) x = 0.65
   }
   draw()
@@ -486,18 +492,50 @@ async function inputFor(image, depth, signal) {
   ensureActive(signal)
   return { ...part, mask, depth }
 }
+// Take a fresh sample from the oriented source, independent of the much
+// smaller geometry and segmentation grids. Never serialize file metadata.
+function detailFor(image, { crop }, side) {
+  const w = image.naturalWidth,
+    h = image.naturalHeight
+  const sw = crop.width * w,
+    sh = crop.height * h
+  const scale = Math.min(1, side / Math.max(sw, sh))
+  const canvas = document.createElement('canvas')
+  const width = (canvas.width = Math.max(1, Math.round(sw * scale)))
+  const height = (canvas.height = Math.max(1, Math.round(sh * scale)))
+  const ctx = canvas.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, crop.x * w, crop.y * h, sw, sh, 0, 0, width, height)
+  const pixels = ctx.getImageData(0, 0, width, height).data
+  canvas.width = canvas.height = 1
+  return { pixels, width, height, aspect: sw / sh }
+}
 async function makeAsset(ref, signal) {
-  const input = ref.input ?? (await inputFor(ref.image, ref.pic, signal))
+  // Samples have a depth grid already. Defer the segmentation download
+  // until someone explicitly chooses to isolate their subject.
+  const input =
+    ref.input ??
+    (ref.whole
+      ? { ...readPixels(ref.image), depth: ref.pic }
+      : await inputFor(ref.image, ref.pic, signal))
   ensureActive(signal)
   el('progress').textContent = 'Writing geometry and colors in Buddy Lang…'
   el('detail').textContent = 'Building the front, sides and back.'
   await new Promise((resolve) => setTimeout(resolve, 50))
   ensureActive(signal)
-  const front = subject(input, ref.whole)
-  const source = reconstruct(front, { label: ref.pic.photo.label, rear: ref.rear, credit: ref.credit })
+  let front = subject(input, ref.whole)
+  if (ref.whole === undefined && front.preferFrame) front = subject(input, true)
+  const rear = ref.rear && subject(ref.rear.input, front.full)
+  const source = reconstruct(front, {
+    label: ref.pic.photo.label,
+    rear,
+    credit: ref.credit,
+    detail: detailFor(ref.image, front, rear ? 1024 : pigmentSide),
+    rearDetail: rear && detailFor(ref.rear.image, rear, 1024),
+  })
   return {
     ...ref,
-    input,
+    input: input.mask || input.alpha ? input : undefined,
     whole: front.full,
     asset: { kind: 'world', source, view: { angle: 0, pitch: 0, zoom: 1 } },
   }
@@ -507,20 +545,28 @@ function show(pic, ref, filename, id) {
   const stage = makeStage(pic, image)
   reference = ref
   current = pic
-  original = image
+  original = ref?.image
+  if (original) original.alt = ref.pic.photo.label
   name = filename
   mount(stage)
   const mesh = !image && stage.items.length === 1 && stage.items[0].n.kind === 'sculpt'
   const estimated = mesh && pic.source.includes('// Hidden surfaces estimated from one view.')
-  el('viewer').classList.toggle('portrait', !!image && image.naturalHeight > image.naturalWidth)
-  el('worldTag').hidden = !!image
-  el('worldTag').lastChild.textContent = mesh ? '360° asset' : '360° scene'
-  el('compare').hidden = !image
+  const relief = mesh && pic.source.includes('// Full-frame relief.')
+  el('viewer').classList.toggle(
+    'portrait',
+    original
+      ? original.naturalHeight > original.naturalWidth
+      : relief && stage.items[0].n.height > stage.items[0].n.width,
+  )
+  el('worldTag').hidden = !!original
+  el('worldTag').lastChild.textContent = relief ? '3D relief' : mesh ? '360° asset' : '360° scene'
+  el('compare').hidden = !original
   el('strength').querySelector('span').textContent = image ? 'Depth strength' : 'Zoom'
   el('extract').querySelector('span').textContent = image ? 'Save original' : 'Save .buddy code'
   el('extract').hidden = false
   el('assetTools').hidden = !mesh
   el('solidMode').hidden = !ref
+  el('solid').textContent = ref?.whole ? '3D relief' : '360° asset'
   el('glb').hidden = !mesh
   el('rearTools').hidden = !ref || !mesh
   el('whole').hidden = !!ref?.input?.alpha
@@ -532,9 +578,13 @@ function show(pic, ref, filename, id) {
   pressed('flat', !!image)
   if (mesh) {
     const triangles = stage.items[0].rig.geometry.indices.length / 3
-    el('stats').textContent = triangles.toLocaleString() + ' triangles'
+    const ink = stage.items[0].rig.geometry.layers?.[0].ink
+    el('stats').textContent =
+      triangles.toLocaleString() + ' triangles' + (ink ? ' · ' + ink.width + ' × ' + ink.height : '')
     el('method').textContent = estimated
-      ? 'Hidden surfaces estimated'
+      ? relief
+        ? 'Depth estimated'
+        : 'Hidden surfaces estimated'
       : pic.source.includes('// Rear reference fitted')
         ? 'Rear photo fitted to outline'
         : 'Buddy Lang geometry'
@@ -561,7 +611,8 @@ function show(pic, ref, filename, id) {
   } catch {
     el('share').hidden = true
   }
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && el('problem').hidden) setMode('auto')
+  if (!mesh && !matchMedia('(prefers-reduced-motion: reduce)').matches && el('problem').hidden)
+    setMode('auto')
   if (container.getBoundingClientRect().top < 0) el('viewer').scrollIntoView({ block: 'start' })
 }
 async function task(run) {
@@ -600,9 +651,20 @@ function open(file, id) {
       if (pic.kind === 'photo') {
         const image = await decode(pic.image, pic.type)
         ref = { pic, image }
+        if (id) {
+          ref = await makeAsset(
+            {
+              ...ref,
+              whole: true,
+              credit: id === 'lake' ? 'Credit: Moraine Lake by Gorgo, public domain.' : '',
+            },
+            signal,
+          )
+          pic = ref.asset
+        }
       } else pic.bytes = bytes
     } else if (/\.buddy$/i.test(file.name)) {
-      if (bytes.length > 6500000) throw Error('This Buddy scene is too large.')
+      if (bytes.length > sculptLimit + 3 * 65536) throw Error('This Buddy scene is too large.')
       const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
       pic = readPicture(packPicture(source))
     } else {
@@ -625,7 +687,7 @@ function open(file, id) {
     show(
       pic,
       ref,
-      filename ?? pic.photo?.label ?? (id === 'apple' ? 'Red Apple' : 'ROVE-GT'),
+      filename ?? ref?.pic.photo.label ?? (id === 'apple' ? 'Red Apple' : 'ROVE-GT'),
       id ?? null,
     )
     if (file && location.hash) history.replaceState(null, '', location.pathname + location.search)
@@ -671,7 +733,7 @@ el('rearFile').onchange = (e) => {
     ensureActive(signal)
     const depth = await estimate(image, signal)
     const part = await inputFor(image, depth, signal)
-    ref.rear = subject(part, ref.whole)
+    ref.rear = { image, input: part }
   })
 }
 el('glb').onclick = () => {
@@ -682,6 +744,8 @@ el('glb').onclick = () => {
   download(assetGLB(item.rig.geometry, name, credit), 'model/gltf-binary', name + '.glb')
 }
 el('wire').onclick = () => {
+  compareOriginal(false)
+  el('hint').style.opacity = 0
   renderer.wire = !renderer.wire
   pressed('wire', renderer.wire)
   el('wire').title = renderer.wire ? 'Show colors' : 'Show wireframe'
