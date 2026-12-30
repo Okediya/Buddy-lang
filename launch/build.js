@@ -17,7 +17,7 @@ mkdirSync(join(root, 'mona-lisa'), { recursive: true })
 writeFileSync(join(root, 'mona-lisa/index.html'), await paintingPage(portrait))
 writeFileSync(join(root, 'mona-lisa/preview.png'), render(portrait, { width: 288 }))
 copyFileSync('launch/assets/mona-lisa.mp4', join(root, 'mona-lisa/replay.mp4'))
-for (const name of ['grove.webp', 'social.png', 'buddy-lang.mp4', 'captions.vtt']) {
+for (const name of ['grove.webp', 'social.png', 'buddy-lang.mp4', 'captions.vtt', 'lights-out.wav']) {
   const p = 'launch/assets/' + name
   if (existsSync(p)) copyFileSync(p, join(root, name))
 }
@@ -41,7 +41,7 @@ const notices = [
 ]
 writeFileSync(join(root, 'licenses.txt'), notices.map(read).join('\n'))
 await build({
-  entryPoints: ['launch/site.js', 'launch/link.js', 'src/trainer.js'],
+  entryPoints: ['launch/site.js', 'launch/voice-worker.js', 'launch/link.js', 'src/trainer.js'],
   bundle: true,
   minify: true,
   outbase: 'launch',

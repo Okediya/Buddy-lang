@@ -10,6 +10,8 @@
       "default": "./src/runtime.js"
     },
     "./agent": "./src/agent.js",
+    "./voice": "./src/voice.js",
+    "./voice-audio": "./src/voice-audio.js",
     "./ml": "./src/ml.js",
     "./app": "./src/app.js",
     "./language": "./src/language.js",
@@ -37,6 +39,7 @@
     "scripts/painting/replay.mjs",
     "PAINTING.md",
     "BUDDY3D.md",
+    "VOICE.md",
     "!python/**/__pycache__",
     "!python/**/*.pyc",
     "CONTRIBUTING.md",
@@ -70,6 +73,7 @@
     "site": "node launch/build.js",
     "buddy3d": "node buddy3d/build.mjs",
     "test:buddy3d": "node tests/buddy3d.mjs",
+    "test:voice": "node tests/voice.mjs",
     "test:site": "node tests/site.mjs"
   },
   "dependencies": {

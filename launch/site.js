@@ -1,5 +1,6 @@
 import {
   createIcons,
+  AudioLines,
   Plug,
   ChevronRight,
   SquareTerminal,
@@ -34,6 +35,12 @@ import { mountApp, escapeHTML } from '../src/web.js'
 import { connect } from './connect.js'
 import { mountRove } from './rove.js'
 import { renderPainting } from '../src/painting.js'
+import { voicePlayer } from './voice-player.js'
+import storm from '../examples/voice/storm.buddy'
+import dialogue from '../examples/voice/hello.buddy'
+import narrator from '../examples/voice/narrator.buddy'
+import cast from '../examples/voice/cast.buddy'
+import shore from '../examples/voice/shore.buddy'
 import sunset from '../examples/paintings/sunset.buddy'
 import light from '../examples/paintings/light.buddy'
 import ripple from '../examples/ripple.buddy'
@@ -57,6 +64,7 @@ import tokens from '../examples/ml/tokens.buddy'
 import digits from '../examples/ml/digits.buddy'
 createIcons({
   icons: {
+    AudioLines,
     Plug,
     ChevronRight,
     SquareTerminal,
@@ -115,6 +123,7 @@ const starters = {
     dashboard,
   },
   painting: { sunset, light },
+  voice: { storm, dialogue, narrator, cast, shore },
   app: { counter, gallery },
   model: { xor, line, iris },
   network: { digits, tokens },
@@ -122,7 +131,14 @@ const starters = {
 const builtIns = new Set(Object.values(starters).flatMap(Object.keys))
 const pending = new Set(),
   drafts = {},
-  last = { world: 'hello', painting: 'sunset', app: 'counter', model: 'xor', network: 'digits' }
+  last = {
+    world: 'hello',
+    voice: 'storm',
+    painting: 'sunset',
+    app: 'counter',
+    model: 'xor',
+    network: 'digits',
+  }
 let kind = 'world',
   name = 'hello',
   disposer,
@@ -272,6 +288,9 @@ $('check').onclick = () => {
 }
 code.oninput = () => {
   drafts[name] = code.value
+  const preview = output.querySelector('.voice-status')
+  if (preview && !output.querySelector('.voice-save').hidden)
+    preview.textContent = 'Code changed. Press Run to update the audio.'
   repaint()
   clearTimeout(syntaxTimer)
   syntaxTimer = setTimeout(report, 200)
@@ -403,7 +422,7 @@ function predictions({ model, metrics: m, history, predictions }) {
   result.lastElementChild.onclick = () => download(JSON.stringify(model), name + '.json')
   output.append(result)
 }
-async function run() {
+async function run(preview = false) {
   const result = report()
   if (!result.ok) {
     $('check').click()
@@ -427,6 +446,10 @@ async function run() {
           mountRove(s, src, code, notify, () => code.oninput())
         }
       }
+    } else if (result.kind === 'voice') {
+      disposer = voicePlayer(output, src, name, preview && src === storm)
+      if (!preview && matchMedia('(max-width:720px)').matches)
+        output.scrollIntoView({ block: 'nearest' })
     } else if (result.kind === 'painting') {
       const { width, height, data } = renderPainting(src)
       const canvas = document.createElement('canvas')
@@ -495,7 +518,7 @@ function setSource(value, execute = true) {
   code.value = value
   code.scrollTop = code.scrollLeft = 0
   repaint()
-  if (execute) run()
+  if (execute) run(true)
   else {
     clearView()
     report()
@@ -505,7 +528,8 @@ function setSource(value, execute = true) {
 function choose(next, file = last[next], execute = true) {
   if (
     (location.hash === '#rove-01' && file !== 'rove-01') ||
-    (location.hash === '#painting' && next !== 'painting')
+    (location.hash === '#painting' && next !== 'painting') ||
+    (location.hash === '#voice' && next !== 'voice')
   )
     history.replaceState(null, '', '#playground')
   kind = next
@@ -582,6 +606,7 @@ for (const b of document.querySelectorAll('[data-mode]'))
   b.onclick = () => {
     choose(b.dataset.mode)
     if (b.dataset.mode === 'painting') history.replaceState(null, '', '#painting')
+    if (b.dataset.mode === 'voice') history.replaceState(null, '', '#voice')
   }
 function openRove() {
   choose('world', 'rove-01')
@@ -629,6 +654,18 @@ const guides = [
       'Press Try in playground. Drag the preview to orbit the scene.',
       'Find <code>fox "Pip"</code>. Add <code>color #9955ff</code> at the end of that line and press Run.',
       'Change the first coordinate after <code>at</code> from 0 to 1 to move Pip to the right. Run again, then tap the coin.',
+    ],
+  ],
+  [
+    'voice',
+    'storm',
+    'Direct a conversation',
+    'Write two voices, add rain, and download a stereo clip.',
+    'VOICE.md',
+    [
+      'Press play to hear Lights out. The sample was rendered from <code>storm.buddy</code>.',
+      'Change the first speaker to <code>luna</code> or <code>jasper</code>. Replace the words inside a <code>say</code> line. Choose Run to synthesize on your device. The first run downloads about 38 MB.',
+      'Put <code>sound bird at 0 volume 0.2</code> on its own line. Run again and choose Save WAV.',
     ],
   ],
   [
@@ -695,6 +732,11 @@ for (const [i, [type, file, title, desc, path, steps]] of guides.entries()) {
   $('lessons').append(b)
 }
 function handleURL() {
+  if (location.hash === '#voice') {
+    choose('voice')
+    studio.scrollIntoView()
+    return
+  }
   if (location.hash === '#painting') {
     choose('painting')
     studio.scrollIntoView()
@@ -709,7 +751,12 @@ function handleURL() {
     }
   }
 }
-if (location.hash === '#painting' || location.hash === '#rove-01' || location.hash.startsWith('#code='))
+if (
+  location.hash === '#voice' ||
+  location.hash === '#painting' ||
+  location.hash === '#rove-01' ||
+  location.hash.startsWith('#code=')
+)
   handleURL()
 else choose('world')
 window.addEventListener('hashchange', handleURL)

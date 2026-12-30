@@ -17,6 +17,7 @@ import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
 import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
 import { parsePhoto, photoLine } from './photo.js'
+import { parseVoice, voiceLine, voiceOptions, voiceLimits, sounds } from './voice.js'
 
 export { BuddyError }
 function program(source) {
@@ -38,6 +39,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'voice':
+      return parseVoice(source)
     case 'photo':
       return [parsePhoto(source)]
     case 'painting':
@@ -67,7 +70,14 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'photo') {
+    if (kind === 'voice') {
+      const [header, ...events] = parseVoice(source)
+      summary = {
+        title: header.label,
+        lines: events.filter((n) => n.kind === 'say').length,
+        sounds: events.filter((n) => n.kind === 'sound').length,
+      }
+    } else if (kind === 'photo') {
       const { label, depth, focus } = parsePhoto(source)
       summary = { title: label, depth, focus }
     } else if (kind === 'painting') {
@@ -148,6 +158,21 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'voice') {
+    const options = (key) =>
+      Object.fromEntries(
+        Object.entries(voiceOptions[key]).map(([name, range]) => [
+          name,
+          name === 'speaker' ? { enum: range } : number(...range),
+        ]),
+      )
+    return [
+      node('voice', { label, ...options('voice') }, ['label']),
+      node('say', { label: string(voiceLimits.line), ...options('say') }, ['label']),
+      node('sound', { sound: { enum: sounds }, ...options('sound') }, ['sound']),
+      node('pause', { seconds: number(0.01, 60) }),
+    ]
+  }
   if (kind === 'photo')
     return [node('photo', { label: string(96), depth: number(0, 1), focus: number(0, 1) }, ['label'])]
   if (kind === 'painting')
@@ -184,7 +209,7 @@ function contracts(kind) {
       ),
     ]
   if (kind !== 'model')
-    throw new BuddyError('E_KIND', 'Choose world, painting, photo, app, model or network')
+    throw new BuddyError('E_KIND', 'Choose world, voice, painting, photo, app, model or network')
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
   )
@@ -207,19 +232,21 @@ export function schema(kind = 'world') {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'array',
-    minItems: kind === 'network' ? 2 : 1,
+    minItems: kind === 'network' || kind === 'voice' ? 2 : 1,
     maxItems:
-      kind === 'photo'
-        ? 1
-        : kind === 'painting'
-          ? paintNodes
-          : kind === 'world'
-            ? 181
-            : kind === 'network'
-              ? 33
-              : kind === 'app'
-                ? 32768
-                : 8550,
+      kind === 'voice'
+        ? voiceLimits.events + 1
+        : kind === 'photo'
+          ? 1
+          : kind === 'painting'
+            ? paintNodes
+            : kind === 'world'
+              ? 181
+              : kind === 'network'
+                ? 33
+                : kind === 'app'
+                  ? 32768
+                  : 8550,
     prefixItems: [head],
     items: tail.length ? { oneOf: tail } : false,
   }
@@ -266,7 +293,8 @@ export function emit(nodes) {
       fail(i)
     for (const k of Object.keys(n))
       if (!Object.hasOwn(s.properties, k) || !matches(n[k], s.properties[k])) fail(i)
-    if (kind === 'app')
+    if (kind === 'voice') source += voiceLine(n)
+    else if (kind === 'app')
       source +=
         i === 0
           ? 'app ' + JSON.stringify(n.label) + ' description ' + JSON.stringify(n.description) + '\n'

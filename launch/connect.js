@@ -6,6 +6,8 @@ const profiles = {
   custom: ['', ''],
 }
 const grammar = {
+  voice:
+    'Write synthetic English speech. Start with voice "Title" speaker bella room 0.1. Then say "Your words." speaker jasper rate 1 pitch 0 volume 1 pan 0 or pause 0.3 or sound rain duration 5 volume 0.2 at 0. Use one command per line. Options are optional. Speakers are bella, jasper, luna, bruno, rosie, hugo, kiki, leo. Sounds are rain, thunder, ocean, wind, heartbeat, footsteps, bird, cat, engine. Use seconds, pitch -12 to 12, volume and room 0 to 1, rate 0.65 to 1.5, pan -1 to 1. Explicit at schedules an overlay. Maximum 160 characters per say and 60 seconds total.',
   painting:
     'First line painting "Title" size 800 600 ground #231b3f grain 4 seed 27. Then layer "Sky" strength 1 and dab 400 260 radii 700 280 turn 10 tint 100 40 -10, each on its own line. Repeat layers and dabs. Each dab is a soft ellipse centered at X Y pixels from the upper left. Radii are positive, turn is clockwise degrees. Signed additive RGB tint channels range from -255 to 255. Layer strength is 0 to 2. No extra commands.',
   world:

@@ -1,0 +1,9 @@
+voice "Lights out" speaker rosie room 0.18
+sound rain duration 8.7 at 0 volume 0.28
+sound thunder at 0.3 duration 4 volume 0.35
+pause 1.3
+say "Did you hear that?" pan -0.3
+pause 0.4
+say "It's only thunder." speaker bruno pan 0.3
+pause 0.6
+say "Then why did the lights go out?" rate 1.15

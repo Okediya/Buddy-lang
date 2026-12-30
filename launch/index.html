@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://getbuddyai.app/buddy-lang/social.png">
   <link rel="icon" href="./mark.svg">
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./site.css?v=%version%">
+  <link rel="stylesheet" href="./site.css?v=%version%-voice1">
 </head>
 <body>
   <a class="skip" href="#playground">Skip to playground</a>
@@ -36,7 +36,7 @@
         <div class="pitch">
           <a class="release" href="#roadmap"><span></span>v%version% <em></em> Developer preview <i data-lucide="chevron-right"></i></a>
           <h1>Build worlds.<br><b>Train models.</b></h1>
-          <p>An open-source language for 2D art, 3D scenes, web apps, and machine learning. Write it yourself or bring your AI agent.</p>
+          <p>An open-source language for 2D art, 3D scenes, voice, web apps, and machine learning. Write it yourself or bring your AI agent.</p>
           <div class="actions">
             <a class="button violet" href="#playground"><i data-lucide="square-terminal"></i>Open playground</a>
             <button class="button plain" id="watch"><i data-lucide="circle-play"></i>Watch demo</button>
@@ -81,6 +81,7 @@
           <div class="modes" aria-label="Program type" role="group">
             <button data-mode="world" aria-pressed="true"><i data-lucide="box"></i>3D scene</button>
             <button data-mode="painting" aria-pressed="false"><i data-lucide="palette"></i>2D art</button>
+            <button data-mode="voice" aria-pressed="false"><i data-lucide="audio-lines"></i>Voice</button>
             <button data-mode="app"><i data-lucide="panels-top-left"></i>Web app</button>
             <button data-mode="model"><i data-lucide="brain-circuit"></i>ML model</button>
             <button data-mode="network"><i data-lucide="network"></i>PyTorch</button>
@@ -197,6 +198,6 @@
     </section>
   </dialog>
   <div id="note" role="status" hidden></div>
-  <script type="module" src="./site.js?v=%version%"></script>
+  <script type="module" src="./site.js?v=%version%-voice1"></script>
 </body>
 </html>

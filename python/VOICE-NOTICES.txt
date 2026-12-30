@@ -1,0 +1,18 @@
+Buddy Lang • Optional voice assets
+
+KittenTTS Nano 0.8 int8 by KittenML, Apache License 2.0. StyleTTS 2 architecture.
+https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8/tree/84781d74e29ee25217551556398b42f80593a813
+Unchanged ONNX weights. Voice profiles are the first 161 length-indexed rows
+of each corresponding float32 array in voices.npz, renamed by the upstream
+speaker aliases. Refer to Apache-2.0.txt.
+https://github.com/KittenML/KittenTTS
+
+Phonemizer.js 1.2.1 by Xenova, Apache License 2.0. Unmodified JS distribution.
+https://github.com/xenova/phonemizer.js/tree/6835144b7ee9043129222549c1ed2f6a27216278
+Pronunciation uses eSpeak NG. See GPL-3.txt and the upstream build sources.
+https://github.com/espeak-ng/espeak-ng
+https://github.com/xenova/phonemizer.js
+
+ONNX Runtime Web 1.22.0 by Microsoft. See ORT-LICENSE.txt and ORT-NOTICES.txt.
+The JS wrapper has an ES module default export appended. WASM is unchanged.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0

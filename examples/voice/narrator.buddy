@@ -1,0 +1,6 @@
+voice "Field notes" speaker hugo room 0.08
+say "Listen closely." rate 1.1
+pause 0.35
+sound heartbeat duration 2.3 volume 0.75
+pause 0.2
+say "That rhythm was written in code." pitch -1

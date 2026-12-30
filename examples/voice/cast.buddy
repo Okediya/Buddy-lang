@@ -1,0 +1,9 @@
+voice "Meet the cast"
+say "I'm Bella." speaker bella
+say "I'm Jasper." speaker jasper
+say "I'm Luna." speaker luna
+say "I'm Bruno." speaker bruno
+say "I'm Rosie." speaker rosie
+say "I'm Hugo." speaker hugo
+say "I'm Kee Kee." speaker kiki
+say "I'm Leo." speaker leo

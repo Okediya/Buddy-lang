@@ -1,6 +1,6 @@
 # Buddy Lang
 
-Buddy Lang is an open-source language for 2D paintings, 3D scenes, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
+Buddy Lang is an open-source language for 2D paintings, 3D scenes, speech and sound, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
 
 **0.4.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
@@ -8,9 +8,11 @@ Buddy Lang is an open-source language for 2D paintings, 3D scenes, interactive w
 
 [Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a 360° colored mesh in your browser. Download the Buddy code, an animated GLB or a depth picture. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world from this checkout.
 
+[Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md). Voice is available in the playground and from this checkout. The published 0.4.0 package predates it.
+
 ## Get started
 
-Try **3D scene**, **2D art**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.
+Try **3D scene**, **2D art**, **Voice**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.
 
 With Node.js 22.13 or newer, install the CLI and try a bundled example.
 

@@ -8,12 +8,13 @@ import { request } from '../src/protocol.js'
 import { isPainting, paintLimit } from '../src/painting.js'
 
 const help = `Buddy Lang 0.4.0
+  buddy voice FILE                 synthesize speech and sound to stereo WAV on stdout
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
   buddy glb WORLD                  export one sculpt as animated GLB to stdout
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|painting|photo|app|model|network print JSON Schema
+  buddy schema world|voice|painting|photo|app|model|network print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
@@ -22,7 +23,7 @@ const help = `Buddy Lang 0.4.0
   buddy build FILE [assets.json]   write a standalone app or painting as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
-Use - for stdin. Results and errors are JSON except render, glb, picture, extract, build, emit and help.`
+Use - for stdin. Results and errors are JSON except voice, render, glb, picture, extract, build, emit and help.`
 
 async function write(value) {
   if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
@@ -82,6 +83,12 @@ async function serve(bridge) {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === 'voice' && file && input === undefined) {
+    const { voiceFile } = await import('./voice.js')
+    const wav = await voiceFile(await read(file, 262144))
+    if (!process.stdout.write(wav)) await once(process.stdout, 'drain')
+    return
+  }
   if (command === 'glb' && file && !input) {
     const { sourceGLB } = await import('../src/asset-glb.js')
     const bytes = sourceGLB(await read(file, paintLimit * 3))

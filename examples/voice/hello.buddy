@@ -1,0 +1,4 @@
+voice "Meet Buddy" speaker bella
+say "Hello. Can you hear me?"
+pause 0.3
+say "Loud and clear." speaker jasper
