@@ -12,9 +12,11 @@ Buddy Lang is an open-source programming language for making scenes, animations,
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-[Watch First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
+[**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
-**Which version do I need?** The npm developer preview is `0.5.0`. Use the [GitHub checkout](#run-the-full-editor-from-source) for `drop on`, `buddy dataset` and the experiments in `examples/reality/`. Those changes are unreleased. The public playground can train small dense models. Run dataset generation locally.
+[Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
+
+**Which version do I need?** The npm developer preview is `0.5.0`. Use the [GitHub checkout](#run-the-full-editor-from-source) for `drop on`, `buddy dataset`, the experiments in `examples/reality/`, [speech timing](VOICE.md#time-a-line-in-this-checkout) and [instrument notes](VOICE.md#instruments-in-this-checkout). Those changes are unreleased. The public playground can train small dense models. Run dataset generation locally.
 
 ## What you can make
 
@@ -94,7 +96,7 @@ One world unit represents one metre here. The ball starts at rest. `restitution 
 
 ### 2. Make the examples and fit the model
 
-From the root of a clone with Node.js 22.13+ and `npm ci`, install a C++17 compiler available as `c++` and FFmpeg with libx264 and AAC. Use new output directory names for each run. This example runs on the CPU without an API key, GPU or speech download.
+Install Node.js 22.13+, a C++17 compiler available as `c++` and FFmpeg with libx264 and AAC. After cloning the repository and running `npm ci`, run these commands from its root. Use new output directory names for each run. This example runs on the CPU without an API key, GPU or speech download.
 
 ```sh
 node bin/buddy.js check examples/reality/drop.buddy

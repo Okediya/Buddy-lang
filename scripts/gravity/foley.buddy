@@ -1,0 +1,28 @@
+voice "Gravity • effects" room 0.12
+sound wind at 2.95 duration 1.18 volume 0.22 cutoff 850
+note kick 63 at 4 duration 0.33 volume 0.54
+sound wind at 7.32 duration 0.74 volume 0.29 cutoff 1400
+// Contacts in the Earth run start eight seconds into the film.
+note kick 84 at 8.776831 duration 0.16 volume 0.76207
+note kick 84 at 9.895467 duration 0.16 volume 0.54869
+note kick 84 at 10.700885 duration 0.16 volume 0.39506
+sound wind at 10.72 duration 0.8 volume 0.17 cutoff 1700
+note hat 2500 at 11.43 duration 0.04 volume 0.13 pan -0.45
+note hat 2900 at 11.62 duration 0.04 volume 0.13
+note hat 3500 at 11.81 duration 0.04 volume 0.13 pan 0.45
+sound wind at 15.15 duration 1.1 volume 0.22 cutoff 940
+note kick 70 at 16 duration 0.23 volume 0.28
+sound wind at 19.02 duration 1.1 volume 0.25 cutoff 1400
+sound wind at 23.30 duration 1.4 volume 0.36 cutoff 830
+note kick 54 at 24 duration 0.33 volume 0.48
+sound wind at 27.35 duration 0.8 volume 0.22 cutoff 2500
+note hat 1800 at 28 duration 0.16 volume 0.2
+sound wind at 32 duration 1.08 volume 0.26 cutoff 1500
+note kick 68 at 32.83 duration 0.32 volume 0.42
+note hat 3000 at 40 duration 0.06 volume 0.2
+sound wind at 43.46 duration 0.88 volume 0.22 cutoff 1450
+note kick 65 at 44 duration 0.22 volume 0.36
+note hat 2500 at 48 duration 0.05 volume 0.24
+sound wind at 51.42 duration 0.9 volume 0.3 cutoff 1400
+note kick 56 at 52 duration 0.35 volume 0.45
+sound wind at 55.05 duration 0.85 volume 0.3 cutoff 1600
