@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>First bounce · Buddy Lang</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101314;
+      color: #f6f6ed;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      --line: #34393a;
+      --sub: #acb5b6;
+      --hot: #ff7848;
+      --ice: #93dfd8;
+      color-scheme: dark;
+    }
+    main {
+      width: min(1170px, 92%);
+      margin: 0 auto 70px;
+    }
+    header,
+    .row,
+    nav,
+    .tools,
+    .readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      height: 76px;
+      border-bottom: 1px solid var(--line);
+    }
+    header strong {
+      letter-spacing: -0.05em;
+      font-size: 20px;
+    }
+    .orb {
+      display: inline-block;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 31% 24%,
+        white 1%,
+        #ffab7e 7%,
+        #ff6529 29%,
+        #a92509 62%,
+        #ff7848 89%
+      );
+      margin-right: 10px;
+      vertical-align: -4px;
+    }
+    small,
+    .tag,
+    output,
+    .readout,
+    th,
+    .index {
+      font:
+        12px/1.45 ui-monospace,
+        monospace;
+      letter-spacing: 0.05em;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .tag,
+    th,
+    .index {
+      text-transform: uppercase;
+    }
+    .index {
+      color: var(--hot);
+    }
+    .intro {
+      padding: 34px 0 26px;
+    }
+    .intro p {
+      max-width: 600px;
+      font-size: 17px;
+      margin: 10px 0 0;
+      color: #c2cbcc;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(44px, 6.4vw, 76px);
+      line-height: 1.05;
+      letter-spacing: -0.075em;
+      font-weight: 600;
+    }
+    h1 span {
+      color: var(--hot);
+    }
+    h2 {
+      font-size: 25px;
+      letter-spacing: -0.042em;
+      font-weight: 550;
+    }
+    button,
+    a,
+    select {
+      appearance: none;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #202526;
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.2;
+      padding: 10px 15px;
+      border-radius: 9px;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    select:hover {
+      background: #374042;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--ice);
+      outline-offset: 2px;
+    }
+    button[aria-pressed='true'],
+    #play {
+      background: #f3f4ef;
+      color: #0f1719;
+      border-color: transparent;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+      gap: 22px;
+    }
+    article,
+    aside {
+      background: #191d1e;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .stage {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: #20323f;
+      isolation: isolate;
+    }
+    .stage video,
+    .stage img {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      object-fit: contain;
+    }
+    .stage nav {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      gap: 3px;
+      padding: 4px;
+      background: #11191acc;
+      border-radius: 11px;
+      backdrop-filter: blur(12px);
+    }
+    nav button {
+      background: transparent;
+      border: 0;
+      font-size: 12px;
+      padding: 8px 11px;
+      border-radius: 7px;
+    }
+    .tools {
+      padding: 15px 18px;
+    }
+    .tools button {
+      min-width: 74px;
+    }
+    .tools input {
+      width: 0;
+      flex: 1;
+      accent-color: var(--hot);
+      cursor: pointer;
+    }
+    .tools output {
+      min-width: 44px;
+    }
+    .readout {
+      padding: 13px 18px;
+      border-top: 1px solid var(--line);
+      gap: 6px;
+      flex-wrap: wrap;
+      letter-spacing: 0;
+    }
+    .readout b {
+      color: white;
+      font-weight: 400;
+    }
+    .readout .tag {
+      font-size: 11px;
+    }
+    aside {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .choice {
+      display: block;
+      font-size: 19px;
+      width: 100%;
+      padding: 14px 36px 14px 14px;
+      background: #242b2c;
+      border-color: #444f50;
+    }
+    label {
+      display: block;
+      margin-bottom: 9px;
+    }
+    .select {
+      position: relative;
+    }
+    .select:after {
+      content: '⌄';
+      position: absolute;
+      top: 6px;
+      right: 14px;
+      pointer-events: none;
+      color: var(--hot);
+      font-size: 22px;
+    }
+    .options {
+      display: grid;
+      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 12px;
+    }
+    .options button {
+      padding: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .options button[aria-pressed='true'] {
+      background: var(--hot);
+      color: #20110a;
+    }
+    .stat {
+      padding: 19px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .stat strong {
+      display: block;
+      font-weight: 450;
+      font-size: clamp(41px, 4.3vw, 61px);
+      line-height: 1.25;
+      color: var(--ice);
+      letter-spacing: -0.065em;
+    }
+    .stat small {
+      font-size: 14px;
+    }
+    .unit {
+      font-size: 0.4em;
+      letter-spacing: 0;
+      color: var(--sub);
+    }
+    .hint {
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .twins button {
+      padding: 9px 8px;
+      flex: 1;
+      font-size: 13px;
+    }
+    .twins {
+      margin-top: 12px;
+      gap: 6px;
+    }
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6%;
+      margin: 40px 0;
+      border-top: 1px solid var(--line);
+      padding-top: 32px;
+    }
+    .results .index {
+      display: block;
+      margin-bottom: 9px;
+    }
+    .results p {
+      margin-top: 12px;
+      color: #c2cbcc;
+    }
+    .results b {
+      color: var(--ice);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      padding: 10px 5px;
+      border-bottom: 1px solid var(--line);
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    tr.active {
+      color: var(--hot);
+    }
+    .code {
+      padding: 18px;
+    }
+    .code .row {
+      flex-wrap: wrap;
+    }
+    .code nav {
+      gap: 5px;
+    }
+    .code pre {
+      padding: 20px;
+      background: #101415;
+      border-radius: 9px;
+      font:
+        13px/1.85 ui-monospace,
+        monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 330px;
+      overflow: auto;
+      color: #a5d7d7;
+      margin: 15px 0 0;
+    }
+    .code pre b {
+      color: #ff966f;
+    }
+    .code pre i {
+      color: #ecdeb0;
+      font-style: normal;
+    }
+    .foot {
+      margin: 20px 0;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    @media (max-width: 900px) {
+      .layout,
+      .results {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      header {
+        height: 62px;
+      }
+      .results {
+        margin: 24px 0;
+      }
+      .intro {
+        padding: 22px 0;
+      }
+      .stage nav {
+        top: auto;
+        bottom: 10px;
+        left: 10px;
+      }
+      .tools {
+        padding: 12px;
+      }
+      .readout {
+        padding: 12px;
+      }
+      .layout {
+        gap: 14px;
+      }
+      .choice {
+        font-size: 16px;
+      }
+      aside {
+        padding: 18px;
+      }
+      .intro p {
+        font-size: 15px;
+      }
+    }
+    @media (max-width: 490px) {
+      .readout .tag {
+        display: none;
+      }
+      .readout {
+        font-size: 11px;
+      }
+      nav button {
+        padding: 7px 9px;
+      }
+      header .tag {
+        font-size: 10px;
+      }
+      .tools button {
+        min-width: 58px;
+        padding: 10px;
+      }
+      .tools {
+        gap: 8px;
+      }
+      .stage nav {
+        bottom: auto;
+        top: 8px;
+        left: 8px;
+      }
+      .stage nav button {
+        font-size: 11px;
+        padding: 7px;
+      }
+      .code {
+        padding: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong><span class="orb"></span>Buddy Lang</strong
+      ><span class="tag">Experiment &nbsp; 01 / Physics</span>
+    </header>
+    <section class="intro">
+      <h1>First bounce<span>.</span></h1>
+      <p>
+        Can a model estimate gravity from two images? Change gravity, watch the ball fall and inspect the
+        data behind each frame.
+      </p>
+    </section>
+    <div class="layout">
+      <article>
+        <div class="stage">
+          <video
+            id="clip"
+            playsinline
+            preload="auto"
+            aria-label="A polished orange sphere drops onto a studio floor and bounces."
+          ></video>
+          <img hidden id="overlay" alt="Geometry labels" />
+          <nav aria-label="Image layer" id="layers">
+            <button data-mode="rgb" aria-pressed="true">RGB</button>
+            <button data-mode="ids" aria-pressed="false">Objects</button>
+            <button data-mode="depth" aria-pressed="false">Depth</button>
+          </nav>
+        </div>
+        <div class="tools">
+          <button id="play">Play</button>
+          <input type="range" id="scrub" min="0" value="0" aria-label="Video frame" />
+          <output id="time"></output>
+          <a id="videoLink" download="first-bounce.mp4">MP4 ↓</a>
+        </div>
+        <div class="readout">
+          <span class="tag" id="frame"></span><span>Height <b id="height"></b></span
+          ><span>Velocity Y <b id="speed"></b></span>
+        </div>
+      </article>
+      <aside>
+        <div>
+          <label class="tag" for="gravity">World gravity &nbsp;·&nbsp; m/s²</label>
+          <div class="select"><select id="gravity" class="choice"></select></div>
+          <div id="shortcuts" class="options" aria-label="Held-out gravity settings"></div>
+        </div>
+        <div class="stat" aria-live="polite">
+          <div class="row">
+            <span class="tag">Model estimate</span><span class="index" id="split"></span>
+          </div>
+          <strong><span id="prediction"></span> <span class="unit">m/s²</span></strong>
+          <small id="error"></small>
+        </div>
+        <div>
+          <p class="hint" id="explain"></p>
+          <div class="row twins">
+            <button id="start">Frame at 0 s</button><button id="half">Frame at 0.5 s</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <section class="results">
+      <div>
+        <span class="index">01 / The test</span>
+        <h2>One change in each world</h2>
+        <p>
+          The camera, ball and release height stay fixed. A color detector measures how far the orange
+          pixels move in half a second. A two-parameter Buddy model learns to turn that distance into
+          gravity.
+        </p>
+        <p id="result"></p>
+      </div>
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Held out</th>
+              <th>Estimate</th>
+              <th>Abs. error</th>
+            </tr>
+          </thead>
+          <tbody id="scores"></tbody>
+        </table>
+        <p class="hint">
+          All values in m/s². This tests interpolation in one synthetic scene. A different camera or ball
+          color could break the estimate.
+        </p>
+      </div>
+    </section>
+    <article class="code">
+      <div class="row">
+        <h2>Buddy source</h2>
+        <nav aria-label="Source type" id="programs">
+          <button data-key="source" aria-pressed="true">World</button
+          ><button data-key="sound" aria-pressed="false">Sound</button
+          ><button data-key="model" aria-pressed="false">Model</button>
+        </nav>
+        <a id="sourceLink" download="drop.buddy">.buddy ↓</a>
+      </div>
+      <pre id="code"></pre>
+    </article>
+    <p class="foot">
+      All 252 training and test images were rendered at 160 × 90. The Earth preview is a separate 576 ×
+      324 render of the same program. It includes a synthetic voice asking “Can code teach gravity?”
+      Other clips use impact sounds only. The overlay colors are for viewing.
+    </p>
+  </main>
+  <script>
+    const data = /*BUDDY_DATA*/ null
+    const $ = (id) => document.getElementById(id),
+      clip = $('clip'),
+      picker = $('gravity'),
+      scrub = $('scrub')
+    let run,
+      mode = 'rgb',
+      source = 'source',
+      last = -1
+    function display(force = false) {
+      const frame = Math.min(run.capture.length - 1, Math.floor(clip.currentTime * run.fps + 0.0001))
+      if (frame === last && !force) return
+      last = frame
+      const p = run.capture[frame]
+      scrub.value = frame
+      $('frame').textContent =
+        'Frame ' + String(frame).padStart(2, '0') + ' / ' + (run.capture.length - 1)
+      $('time').textContent = (frame / run.fps).toFixed(2) + 's'
+      $('height').textContent = p.height.toFixed(3) + ' m'
+      $('speed').textContent = p.velocityY.toFixed(2) + ' m/s'
+      $('overlay').hidden = mode === 'rgb'
+      if (mode !== 'rgb') $('overlay').src = 'data:image/png;base64,' + p[mode]
+    }
+    function loop() {
+      display()
+      if (!clip.paused) requestAnimationFrame(loop)
+    }
+    function jump(n) {
+      clip.pause()
+      clip.currentTime = n
+      display(true)
+    }
+    function showSource() {
+      const code = source === 'model' ? data.model : run[source]
+      $('code').replaceChildren()
+      for (const part of code.split(
+        /("[^"]*"|\b(?:sphere|world|box|train|model|sample|test|voice|note|say|sound)\b)/g,
+      )) {
+        if (part.startsWith('"') || /^[a-z]+$/.test(part)) {
+          const chunk = document.createElement(part.startsWith('"') ? 'i' : 'b')
+          chunk.textContent = part
+          $('code').append(chunk)
+        } else $('code').append(document.createTextNode(part))
+      }
+      $('sourceLink').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(code)
+      $('sourceLink').download = run.id + '-' + source + '.buddy'
+    }
+    function choose(id) {
+      run = data.runs.find((r) => r.id === id)
+      clip.pause()
+      picker.value = id
+      $('videoLink').download = run.id + '.mp4'
+      $('videoLink').href = clip.src = 'data:video/mp4;base64,' + run.video
+      scrub.max = run.capture.length - 1
+      $('prediction').textContent = run.predicted.toFixed(3)
+      $('split').textContent = run.split === 'test' ? 'Held out' : 'Training'
+      $('error').textContent = 'Absolute error  ' + run.error.toFixed(3) + ' m/s²'
+      $('explain').textContent =
+        'In 0.5 s the ball moved ' +
+        (run.displacement * 100).toFixed(1) +
+        '% of the image height. Compare the two moments.'
+      for (const btn of $('shortcuts').children) btn.setAttribute('aria-pressed', btn.dataset.id === id)
+      for (const row of $('scores').children) row.classList.toggle('active', row.dataset.id === id)
+      last = -1
+      display(true)
+      showSource()
+    }
+    for (const r of data.runs) {
+      picker.append(
+        new Option(
+          r.gravity +
+            (r.id === 'earth' ? ' · Earth' : '') +
+            '  —  ' +
+            (r.split === 'test' ? 'Held out' : 'Training'),
+          r.id,
+        ),
+      )
+      if (r.split !== 'test') continue
+      const btn = document.createElement('button')
+      btn.dataset.id = r.id
+      btn.textContent = r.gravity
+      btn.onclick = () => choose(r.id)
+      $('shortcuts').append(btn)
+      const row = $('scores').insertRow()
+      row.dataset.id = r.id
+      for (const x of [r.gravity, r.predicted.toFixed(3), r.error.toFixed(3)])
+        row.insertCell().textContent = x
+    }
+    const s = data.summary
+    $('result').textContent =
+      'After ' +
+      s.training +
+      ' training runs, mean absolute error on ' +
+      s.tests +
+      ' unseen settings was ' +
+      s.meanAbsoluteError.toFixed(3) +
+      ' m/s². Always predicting the training average gave ' +
+      s.baselineError.toFixed(3) +
+      ' m/s².'
+    picker.onchange = () => choose(picker.value)
+    $('play').onclick = () => (clip.paused ? clip.play() : clip.pause())
+    clip.onplay = () => {
+      $('play').textContent = 'Pause'
+      loop()
+    }
+    clip.onpause = () => {
+      $('play').textContent = 'Play'
+      display()
+    }
+    clip.onended = () => {
+      $('play').textContent = 'Replay'
+      display()
+    }
+    clip.onloadeddata = () => display(true)
+    clip.onseeked = () => display(true)
+    $('start').onclick = () => jump(0)
+    $('half').onclick = () => jump(0.5)
+    scrub.oninput = () => jump(scrub.value / run.fps)
+    for (const b of $('layers').children)
+      b.onclick = () => {
+        mode = b.dataset.mode
+        for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b)
+        display(true)
+      }
+    for (const b of $('programs').children)
+      b.onclick = () => {
+        source = b.dataset.key
+        for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b)
+        showSource()
+      }
+    choose('earth')
+  </script>
+</html>

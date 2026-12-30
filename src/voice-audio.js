@@ -2,6 +2,8 @@
 // filenames, network references, pretrained weights or audio samples.
 import { BuddyError } from './syntax.js'
 import { parseVoice, voiceLimits } from './voice.js'
+import { fitSpeech, phoneMic, section } from './prosody.js'
+import { instrumentPCM } from './instruments.js'
 export const sampleRate = 24000
 const TAU = 2 * Math.PI
 const sin = (x) => Math.sin(x * TAU)
@@ -185,16 +187,25 @@ export async function renderVoice(source, { speak, progress = () => {} } = {}) {
     if (e.kind === 'pause') length = Math.round(e.seconds * sampleRate)
     else {
       const speech = e.kind === 'say'
+      const note = e.kind === 'note'
       const speaker = e.speaker ?? header.speaker ?? 'bella'
-      progress({ index, total: events.length, name: speech ? speaker : e.sound })
+      progress({ index, total: events.length, name: speech ? speaker : note ? e.instrument : e.sound })
       if (speech && !speak) throw new BuddyError('E_SPEECH', 'This program needs a speech engine')
       const factor = speech ? frequency(e.pitch ?? 0) : 1
       // Compensate for resampling with the model's duration predictor.
-      const pcm = speech
+      let pcm = speech
         ? await speak(e.label, speaker, Math.min(2, Math.max(0.5, (e.rate ?? 1) / factor)))
-        : effect(e, index + 134)
+        : note
+          ? instrumentPCM(e, sampleRate, start)
+          : effect(e, index + 134)
       if (!(pcm instanceof Float32Array) || !pcm.length || !pcm.every(Number.isFinite))
         throw new BuddyError('E_SPEECH', 'Invalid speech samples')
+      if (speech && e.duration !== undefined) {
+        if (pcm.length > max) throw new BuddyError('E_LIMIT', 'Speech input exceeds 60 seconds')
+        pcm = fitSpeech(pcm, e)
+      }
+      if (speech && header.phone) pcm = phoneMic(pcm, header.phone)
+      if (e.kind === 'sound' && e.cutoff) pcm = section(pcm, e.cutoff, false)
       length = Math.ceil(pcm.length / factor)
       if (start + length > max)
         throw new BuddyError('E_LIMIT', 'Rendered sound exceeds 60 seconds. Shorten the script.')
@@ -202,14 +213,18 @@ export async function renderVoice(source, { speak, progress = () => {} } = {}) {
       const gain = e.volume ?? (speech ? 1 : 0.65),
         l = gain * Math.cos(angle),
         r = gain * Math.sin(angle)
-      const fade = speech ? 100 : Math.min(500, length / 5)
+      const fadeIn = note ? 18 : speech ? 100 : Math.min(500, length / 5)
+      const fadeOut = note ? Math.min(2400, length / 3) : fadeIn
       for (let i = 0; i < length; i++) {
         const p = i * factor,
           j = Math.floor(p)
-        const value =
-          (pcm[j] + ((pcm[j + 1] ?? 0) - pcm[j]) * (p - j)) * clamp(Math.min(i, length - 1 - i) / fade)
-        left[start + i] += l * value
-        right[start + i] += r * value
+        const envelope = clamp(Math.min(i / fadeIn, (length - 1 - i) / fadeOut))
+        const value = (pcm[j] + ((pcm[j + 1] ?? 0) - pcm[j]) * (p - j)) * envelope
+        // An opposite-polarity early reflection widens centered instruments
+        // while leaving the mono sum unchanged. Keep hard pans isolated.
+        const side = note && i >= 76 ? pcm[i - 76] * envelope * 0.52 * Math.min(l, r) : 0
+        left[start + i] += l * value - side
+        right[start + i] += r * value + side
       }
     }
     if (e.at === undefined) cursor += length

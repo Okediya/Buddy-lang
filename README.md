@@ -10,6 +10,8 @@ Buddy Lang is an open-source language for 2D paintings, 3D scenes, speech and so
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
+**In this checkout** — [First bounce](DATASET.md) turns one Buddy program into a labeled dataset. Vary gravity, render the film and train a small Buddy regressor on motion measured from the images. The new `buddy dataset` command is unreleased.
+
 ## Get started
 
 Try **3D scene**, **2D art**, **Voice**, **Web app**, **ML model** or **PyTorch** in the [browser playground](https://getbuddyai.app/buddy-lang/#playground). Run examples without an account, download a `.buddy` file or copy a link containing its source. Browser training supports small dense models. The PyTorch tab checks shapes and parameter counts. Training those networks requires Python.

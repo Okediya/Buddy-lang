@@ -11,6 +11,7 @@ import pkg from '../package.json' with { type: 'json' }
 const help = `Buddy Lang ${pkg.version}
   buddy --version                  print the installed version
   buddy voice FILE                 synthesize speech and sound to stereo WAV on stdout
+  buddy dataset FILE NEW_DIR [PLAN.json] [VOICE.buddy]  export synthetic examples and labels
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
   buddy glb WORLD                  export one sculpt as animated GLB to stdout
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
@@ -86,6 +87,14 @@ async function serve(bridge) {
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
   if (command === '--version' || command === '-v') return write(pkg.version + '\n')
+  if (command === 'dataset' && file && input && rest.length <= 2) {
+    const { writeDataset } = await import('../src/dataset.js')
+    const { voiceFile } = await import('./voice.js')
+    const source = await read(file, 4 * 1024 * 1024)
+    const plan = rest[0] ? json(await read(rest[0], 524288)) : undefined
+    const soundtrack = rest[1] ? await read(rest[1], 262144) : undefined
+    return write(await writeDataset(source, input, plan, { soundtrack, voice: voiceFile }))
+  }
   if (command === 'voice' && file && input === undefined) {
     const { voiceFile } = await import('./voice.js')
     const wav = await voiceFile(await read(file, 262144))

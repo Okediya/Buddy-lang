@@ -37,7 +37,7 @@ Separate tokens with spaces. Use JSON double quotes and escaping for strings, si
 | frame | 10.8 | Height of the view at the target, 2 to 60 |
 | aspect | 1.2 | Minimum view width as a multiple of frame, 0.5 to 3. Narrow screens reduce this by 15% |
 | medium | air | Background lighting style. Choose air, water, space or gallery. Set forces separately |
-| gravity | 9.81 | Downward acceleration for strands and liquid waves, −40 to 40 |
+| gravity | 9.81 | Acceleration for strands, liquid waves and falling spheres, −40 to 40. Use positive values with `drop on`. |
 | current | 0 0 0 | X, Y, Z strand acceleration and particle drift, each −20 to 20 |
 | particles | 0 | Volume density from 0 to 1, up to 2,400 points |
 | impulse | 0 | Tap force for strands and liquids from 0 to 15, active during playback without a player |
@@ -85,6 +85,20 @@ A scene uses a right-handed coordinate system. X points right, Y up, and Z towar
 | cloud, coin, spark | Use size for scale | Center |
 
 Width and height range from 0.1 to 30. Depth ranges from 0.01 to 10. Tables use pipes between rows and commas between cells. The first row is a header. Supply up to 10 rows of equal length, at most six columns. Charts accept up to 20 nonnegative numbers normalized to their maximum. Data fields allow 320 characters each.
+
+## Falling spheres
+
+In the full editor and offline renderer, release a sphere from rest with `drop on`.
+
+```buddy
+world "Drop" gravity 9.81 grid off
+sphere "Ball" size 1 at 0 3 0 drop on restitution 0.72
+box "Floor" width 8 height 0.2 depth 8 at 0 -0.1 0
+```
+
+The sphere's diameter is `size`. Its center starts at least one radius above the horizontal plane at Y = 0. The plane is implicit. The box makes it visible. Each impact reverses the vertical velocity and multiplies its magnitude by `restitution` (0–0.95, default 0.72). Zero stops the ball on contact. Bounces lower than 0.001 world units settle. Gravity uses world units per second squared. The height at any time is independent of playback speed and frame rate.
+
+`drop` defaults to `off`. Use a root sphere with no track, player controls or other motion. A dropped sphere ignores other objects, air resistance and friction. The direct WebGL 2 subset does not include spheres. See [First bounce](DATASET.md) for frame labels and contact times.
 
 ## Living worlds
 

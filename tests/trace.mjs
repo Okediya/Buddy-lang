@@ -29,6 +29,32 @@ function decode(file, w, h) {
 const sum = (bytes) => bytes.reduce((s, x) => s + x, 0)
 const renderer = createRenderer()
 try {
+  const target =
+    'world "Labels" angle 0 pitch 0 focus 0 frame 4 aspect 1 fov 60\n' +
+    'joint "Stand"\nbox hidden on\nsphere size 2 finish glass\n'
+  const opts = { width: 33, samples: 3 }
+  const capture = renderer.capture(target, opts)
+  assert.deepEqual(capture.rgb, renderer.render(target, opts))
+  assert.equal(capture.ids[24], 8)
+  assert.equal(capture.ids[25], 0)
+  assert.equal(capture.depth[24], 16)
+  assert.equal(capture.depth[25], 0)
+  const unpack = (b) => inflateSync(b.subarray(41, 41 + b.readUInt32BE(33)))
+  const ids = unpack(capture.ids),
+    depth = unpack(capture.depth)
+  assert.equal(ids[16 * 34 + 17], 3)
+  assert.equal(ids[1], 0)
+  assert.equal(depth.readUInt16BE(1), 0)
+  const range = depth.readUInt16BE(16 * 67 + 33) * capture.depthStep
+  assert.ok(Math.abs(range - (2 / Math.tan(Math.PI / 6) - 1)) < capture.depthStep)
+  const [obj] = capture.objects
+  assert.equal(obj.id, 3)
+  assert.equal(obj.pixels, ids.filter((x) => x === 3).length)
+  assert.deepEqual(obj.box, [8, 8, 17, 17])
+  const empty = renderer.capture('world "Empty" aspect 1', opts)
+  assert.equal(empty.depthStep, 0)
+  assert.ok(unpack(empty.depth).every((x) => x === 0))
+  console.log('RGB parity, first-surface distance, stable IDs, bounds and empty sky passed')
   const frame = (source, time = 0) =>
     decode(renderer.render(source, { width: 96, samples: 8, time }), 96, 64)
   const world =

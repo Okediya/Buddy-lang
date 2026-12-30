@@ -3,6 +3,7 @@
 #include "filter.h"
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <stdexcept>
 #include <thread>
 
@@ -107,12 +108,14 @@ struct World {
                            frame);
     }
 
-    Ray camera(int x, int y, RNG &rng) const {
-        const Vec offset = right * ((x + rng.next() - width * .5f) * frame / height) +
-                           up * ((height * .5f - y - rng.next()) * frame / height);
+    Ray camera(int x, int y, RNG &rng, bool label = false) const {
+        const float dx = label ? .5f : rng.next();
+        const float dy = label ? .5f : rng.next();
+        const Vec offset = right * ((x + dx - width * .5f) * frame / height) +
+                           up * ((height * .5f - y - dy) * frame / height);
         const Vec center = Vec{0, focus, 0} + back * distance;
         if (!perspective) return {center + offset, -back};
-        const Vec lens = aperture > 0 ? Basis(back).disk(rng) * aperture : Vec{};
+        const Vec lens = !label && aperture > 0 ? Basis(back).disk(rng) * aperture : Vec{};
         return {center + lens, unit(offset - lens - back * distance)};
     }
 
@@ -185,11 +188,14 @@ uint8_t display(float c) {
     return uint8_t(255 * c + .5f);
 }
 
-int render() {
+int render(bool annotate) {
     World w;
     w.load();
     const int stride = 3 * w.width + 1;
     std::vector<uint8_t> pixels(stride * w.height);
+    const int labels = annotate ? w.width * w.height : 0;
+    std::vector<uint8_t> ids(labels);
+    std::vector<float> distances(labels);
     std::vector<Pixel> result(w.width * w.height);
     std::atomic<int> row{0};
     auto worker = [&] {
@@ -199,6 +205,14 @@ int render() {
             for (int x = 0; x < w.width; x++) {
                 const int offset = (y * w.width + x) * w.samples;
                 auto &pixel = result[y * w.width + x];
+                if (annotate) {
+                    RNG rng = RNG::sample(0);
+                    const Hit hit = w.geo.trace(w.camera(x, y, rng, true));
+                    if (hit.id >= 0) {
+                        ids[y * w.width + x] = hit.id + 1;
+                        distances[y * w.width + x] = hit.distance;
+                    }
+                }
                 for (int i = 0; i < w.samples; i++) {
                     RNG rng = RNG::sample(offset + i);
                     const Ray ray = w.camera(x, y, rng);
@@ -223,13 +237,17 @@ int render() {
             for (int j = 0; j < 3; j++)
                 pixels[y * stride + 1 + 3 * x + j] = display(p.sum[j] * p.pigment);
         }
-    return std::fwrite(pixels.data(), 1, pixels.size(), stdout) == pixels.size() ? 0 : 1;
+    if (std::fwrite(pixels.data(), 1, pixels.size(), stdout) != pixels.size()) return 1;
+    if (annotate && (std::fwrite(ids.data(), 1, ids.size(), stdout) != ids.size() ||
+                     std::fwrite(distances.data(), sizeof(float), distances.size(), stdout) != distances.size()))
+        return 1;
+    return 0;
 }
 } // namespace buddy
 
-int main() {
+int main(int argc, char **argv) {
     try {
-        return buddy::render();
+        return buddy::render(argc == 2 && std::strcmp(argv[1], "--labels") == 0);
     } catch (const std::exception &) {
         return 1;
     }

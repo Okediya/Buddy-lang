@@ -492,7 +492,7 @@ export class WorldStage {
     this.time = time
     for (const [i, item] of this.items.entries()) {
       const { n, parent, keys, rig } = item
-      const local = pose(n, keys, time, i)
+      const local = pose(n, keys, time, i, w.gravity)
       item.matrix = parent ? product(parent.matrix, local) : local
       rig?.update?.(time, w, item.matrix)
     }

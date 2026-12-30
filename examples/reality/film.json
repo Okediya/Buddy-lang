@@ -1,0 +1,11 @@
+{
+  "width": 576,
+  "samples": 16,
+  "fps": 24,
+  "frames": 72,
+  "video": true,
+  "impacts": true,
+  "items": [
+    { "id": "earth", "split": "test", "prompt": "Watch the chrome ball bounce under Earth gravity." }
+  ]
+}

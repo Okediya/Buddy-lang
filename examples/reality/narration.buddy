@@ -1,0 +1,2 @@
+voice "First bounce" speaker luna
+say "Can code teach gravity?" at 0.18 duration 1.68 volume 0.88

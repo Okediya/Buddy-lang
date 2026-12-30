@@ -1,3 +1,4 @@
+import { dropState } from './drop.js'
 import { frames, sampleTrack } from './timeline.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -417,6 +418,7 @@ export class Stage {
       if (n.motion === 'sway') o.rotation.z = n.turn[2] * rad + wave * 0.22
       if (n.motion === 'float') o.position.y = n.at[1] + wave * 0.127
       if (n.motion === 'bounce') o.position.y = n.at[1] + Math.abs(Math.sin(t * 3)) * 0.75
+      if (n.drop) o.position.y = dropState(n, this.world.gravity, t).height
       let scale = n.motion === 'pulse' ? 1 + 0.13 * wave : 1
       if (n.track) {
         const v = sampleTrack(o.userData.keys, t, n.ease, n.repeat, o.userData.frame)

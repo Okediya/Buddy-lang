@@ -17,7 +17,7 @@ import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
 import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
 import { parsePhoto, photoLine } from './photo.js'
-import { parseVoice, voiceLine, voiceOptions, voiceLimits, sounds } from './voice.js'
+import { parseVoice, voiceLine, voiceOptions, voiceLimits, sounds, instruments } from './voice.js'
 
 export { BuddyError }
 function program(source) {
@@ -76,6 +76,7 @@ export function check(source) {
         title: header.label,
         lines: events.filter((n) => n.kind === 'say').length,
         sounds: events.filter((n) => n.kind === 'sound').length,
+        notes: events.filter((n) => n.kind === 'note').length,
       }
     } else if (kind === 'photo') {
       const { label, depth, focus } = parsePhoto(source)
@@ -170,6 +171,10 @@ function contracts(kind) {
       node('voice', { label, ...options('voice') }, ['label']),
       node('say', { label: string(voiceLimits.line), ...options('say') }, ['label']),
       node('sound', { sound: { enum: sounds }, ...options('sound') }, ['sound']),
+      node('note', { instrument: { enum: instruments }, hz: number(25, 4000), ...options('note') }, [
+        'instrument',
+        'hz',
+      ]),
       node('pause', { seconds: number(0.01, 60) }),
     ]
   }
@@ -235,7 +240,7 @@ export function schema(kind = 'world') {
     minItems: kind === 'network' || kind === 'voice' ? 2 : 1,
     maxItems:
       kind === 'voice'
-        ? voiceLimits.events + 1
+        ? voiceLimits.events + voiceLimits.notes + 1
         : kind === 'photo'
           ? 1
           : kind === 'painting'

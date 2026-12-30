@@ -1,0 +1,22 @@
+{
+  "width": 160,
+  "samples": 6,
+  "fps": 12,
+  "frames": 21,
+  "video": true,
+  "impacts": true,
+  "items": [
+    { "id": "g03", "changes": [{ "node": 0, "field": "gravity", "value": 3 }] },
+    { "id": "g04", "changes": [{ "node": 0, "field": "gravity", "value": 4 }] },
+    { "id": "g05", "split": "test", "changes": [{ "node": 0, "field": "gravity", "value": 5 }] },
+    { "id": "g06", "changes": [{ "node": 0, "field": "gravity", "value": 6 }] },
+    { "id": "g08", "changes": [{ "node": 0, "field": "gravity", "value": 8 }] },
+    { "id": "earth", "split": "test", "prompt": "How far does the ball fall in half a second?" },
+    { "id": "g10-5", "changes": [{ "node": 0, "field": "gravity", "value": 10.5 }] },
+    { "id": "g12", "changes": [{ "node": 0, "field": "gravity", "value": 12 }] },
+    { "id": "g13-5", "split": "test", "changes": [{ "node": 0, "field": "gravity", "value": 13.5 }] },
+    { "id": "g15", "changes": [{ "node": 0, "field": "gravity", "value": 15 }] },
+    { "id": "g16", "split": "test", "changes": [{ "node": 0, "field": "gravity", "value": 16 }] },
+    { "id": "g17", "changes": [{ "node": 0, "field": "gravity", "value": 17 }] }
+  ]
+}

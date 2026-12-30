@@ -20,6 +20,12 @@ The preview is for experiments and small projects. Priorities can change with fe
 | Acceleration | PyTorch can select CUDA or MPS. The development checks ran on CPU. | Verify actual GPU runs and report hardware, warm-up, memory and speed. Native Buddy GPU kernels remain exploratory. |
 | AI and automation | MCP tools, optional local pairing, provider drafts, manual review and one-time source sharing | Test more clients, interrupted sessions and provider compatibility. Maintain explicit control of code execution. |
 
+## Executable datasets in this checkout
+
+[First bounce](DATASET.md) pairs Buddy source with synthetic images, object masks, depth, movement, sound and video. The first benchmark holds the camera and materials fixed and changes only gravity. This work is unreleased.
+
+Next, test held-out cameras, lights and materials. Measure how often color tracking fails. Then compare the simulation against consented real footage with known scale, camera timing and release height. Publish the differences in fall time, rebound height and contact timing before claiming real-world accuracy. Treat recorded voices and other source media as separate assets with explicit licenses and provenance.
+
 ## Living worlds in 0.4
 
 The [Medusa study](examples/medusa.buddy) tests a first set of reusable features on both the full editor and a [direct WebGL 2 renderer](LANGUAGE.md#direct-webgl-2-renderer). Buddy source defines a joint hierarchy, five deforming surfaces, four bundles of simulated strands, materials, lighting and camera movement. Changing the code changes the generated geometry. The study uses no imported images or models.

@@ -1,12 +1,15 @@
 import { sampleTrack } from './timeline.js'
 import { rad, transform } from './spatial.js'
+import { dropState } from './drop.js'
 
 // Direct WebGL and offline renders share the same local motion at any given second.
-export function pose(n, keys, time, i) {
+export function pose(n, keys, time, i, gravity = 9.81) {
   const at = [...n.at],
     turn = [...n.turn]
   let size = n.size
-  if (keys) {
+  if (n.drop) {
+    at[1] = dropState(n, gravity, time).height
+  } else if (keys) {
     const v = sampleTrack(keys, time, n.ease, n.repeat)
     for (let j = 0; j < 3; j++) {
       at[j] += v[j]

@@ -73,7 +73,7 @@ export const defaults = {
   },
   text: { color: '#8665ff', depth: 0.26, font: 'round' },
   box: { ...solid, color: '#9174ff', width: 1, height: 1, depth: 1 },
-  sphere: { ...solid, color: '#ff875e' },
+  sphere: { ...solid, color: '#ff875e', drop: false, restitution: 0.72 },
   ring: { ...solid, color: '#ffb144' },
   cylinder: { ...solid, color: '#53c4a4' },
   panel: { color: '#ffffff', width: 4, height: 2.5, depth: 0.2 },
@@ -188,6 +188,7 @@ export const ranges = {
   orbit: [-360, 360],
   impulse: [0, 15],
   gravity: [-40, 40],
+  restitution: [0, 0.95],
   particles: [0, 1],
   opacity: [0, 1],
   roughness: [0, 1],
@@ -421,6 +422,23 @@ export function parse(source, diagnostics) {
         fail('E_SUN', 'Give the sun a nonzero direction', undefined, start)
       if (node.track && (node.action === 'player' || (node.motion && node.motion !== 'none')))
         fail('E_TRACK', 'Choose one of track, motion or player control', undefined, start)
+      if (node.drop) {
+        const n = props(node)
+        if (n.track || n.parent || n.motion !== 'none' || n.action === 'player')
+          fail(
+            'E_DROP',
+            'Use drop on a root sphere without a track, motion or player control',
+            undefined,
+            start,
+          )
+        if (props(scene[0]).gravity <= 0 || n.at[1] < n.size / 2)
+          fail(
+            'E_DROP',
+            'Use positive gravity and start the sphere at least one radius above y=0',
+            undefined,
+            start,
+          )
+      }
       if (node.parent && !joints.has(node.parent))
         fail('E_PARENT', 'Declare the parent joint before its children', undefined, start)
       if (kind === 'joint' && joints.has(node.label))

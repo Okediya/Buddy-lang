@@ -6,6 +6,7 @@ import { patch, patches } from '../patch.js'
 import { product, transform, rad, scaleOf, Point } from '../spatial.js'
 import { frames } from '../timeline.js'
 import { pose } from '../pose.js'
+import { dropState } from '../drop.js'
 import { BuddyError } from '../syntax.js'
 
 function rgb(hex) {
@@ -61,7 +62,7 @@ function packMesh(n, m, scale, time, w) {
   return { data, indices }
 }
 
-export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
+export function scene(source, { width = 720, samples = 12, time = 0 } = {}, annotate = false) {
   const [header, ...nodes] = parse(source)
   const w = props(header)
   const height = Number.isInteger(width) ? Math.round(width / w.aspect) : 0
@@ -91,11 +92,12 @@ export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
   const chunks = []
   const floats = (...v) => Buffer.from(new Float32Array(v).buffer)
   const joints = new Map()
+  const objects = []
   let count = 0
   for (const [i, node] of nodes.entries()) {
     const n = props(node),
       parent = joints.get(n.parent)
-    const local = pose(n, n.track ? frames(n.track) : null, time, i)
+    const local = pose(n, n.track ? frames(n.track) : null, time, i, w.gravity)
     const m = parent ? product(parent.m, local) : local
     const hidden = n.hidden || parent?.hidden
     if (n.kind === 'joint') {
@@ -143,6 +145,14 @@ export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
       )
     }
     count++
+    if (annotate)
+      objects.push({
+        id: i + 1,
+        kind: n.kind,
+        label: n.label,
+        matrix: Array.from(m),
+        ...(n.drop && dropState(n, w.gravity, time)),
+      })
   }
   const camera = transform([0, 0, 0], [-w.pitch, w.angle + w.orbit * time, 0])
   const sun = rgb({ studio: '#fff3dc', cool: '#d4e7ff', sunset: '#ffac6b' }[w.sun])
@@ -167,5 +177,7 @@ export function scene(source, { width = 720, samples = 12, time = 0 } = {}) {
     +w.denoise,
     count,
   )
-  return { width, height, input: Buffer.concat([settings, ...chunks]) }
+  const result = { width, height, input: Buffer.concat([settings, ...chunks]) }
+  if (annotate) Object.assign(result, { objects, camera: Array.from(camera) })
+  return result
 }
