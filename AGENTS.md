@@ -12,6 +12,7 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | `painting` | Layered brush marks, replay and PNG output | [Painting reference](PAINTING.md) |
 | `app` | Components, typed functions, state and workflows | [App reference](APPS.md) |
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |
+| `chat` | Train a small conversational transformer and use it offline | [Chat guide](CHAT.md) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
 
 For a painting, try [A window](examples/paintings/light.buddy) first. Use the local CLI for large paintings such as Mona Lisa. MCP and the playground still cap source at 65,536 characters.

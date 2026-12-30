@@ -1,0 +1,81 @@
+app "Model A" description "Short conversations and simple 3D code on your device."
+
+state message: string = ""
+state prompt: string = ""
+state response: string = ""
+state suggestion: string = ""
+state person: string = ""
+state shape: string = ""
+state topic: string = ""
+state sceneReady: bool = false
+state generated: bool = false
+
+fn more(t: string): bool = t == "more" or t == "tell me more" or t == "another" or t == "another one" or t == "one more" or t == "give me an example"
+
+heading "What’s on your mind?"
+button "What is Buddy Lang?", learn
+button "Draw a blue ball", draw
+button "Tell me a joke", joke
+
+on learn
+  set suggestion = "What is Buddy Lang?"
+end
+on draw
+  set suggestion = "Draw a blue ball"
+end
+on joke
+  set suggestion = "Tell me a joke"
+end
+
+on send
+  call readMessage() -> message
+  call normalize(message) -> prompt
+  call introduction(message) -> response
+  set sceneReady = false
+  set generated = false
+  if response != ""
+    set person = response
+    set response = "Nice to meet you, " + person + "."
+  else
+    if prompt == "what is my name" or prompt == "what's my name" or prompt == "do you remember my name"
+      if person != ""
+        set response = "You told me your name is " + person + "."
+      else
+        set response = "I don’t know your name yet. Try saying “My name is …”"
+      end
+    else
+      if more(prompt) and topic != ""
+        set prompt = topic
+      end
+      if shape != ""
+        call recolor(prompt, shape) -> prompt
+      end
+      call generate(prompt) -> response
+      set generated = response != ""
+      if generated
+        call nextQuestion(prompt) -> topic
+        call sceneShape(response) -> shape
+        if shape != ""
+          set response = "world \"Studio\" grid off focus 1\n" + response
+          set sceneReady = true
+        end
+      else
+        set response = "I haven’t learned that yet. Try asking about Buddy Lang, gravity or a shape like a purple cube."
+      end
+    end
+  end
+  set message = ""
+  set prompt = ""
+end
+
+on clear
+  set person = ""
+  set shape = ""
+  set topic = ""
+  set message = ""
+  set prompt = ""
+  set suggestion = ""
+  set response = ""
+  set sceneReady = false
+  set generated = false
+end

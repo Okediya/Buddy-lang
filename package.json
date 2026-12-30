@@ -13,6 +13,7 @@
     "./voice": "./src/voice.js",
     "./voice-audio": "./src/voice-audio.js",
     "./ml": "./src/ml.js",
+    "./chat": "./src/chat.js",
     "./app": "./src/app.js",
     "./language": "./src/language.js",
     "./trace": "./src/trace/index.js",
@@ -38,6 +39,7 @@
     "DATASET.md",
     "REAL-VIDEO.md",
     "AI.md",
+    "CHAT.md",
     "APPS.md",
     "AGENTS.md",
     "scripts/bench.js",
@@ -80,6 +82,8 @@
     "buddy3d": "node buddy3d/build.mjs",
     "test:buddy3d": "node tests/buddy3d.mjs",
     "test:voice": "node tests/voice.mjs",
+    "model-a": "node model-a/build.js",
+    "test:chat": "npm run model-a && node tests/chat.mjs",
     "test:site": "node tests/site.mjs"
   },
   "dependencies": {

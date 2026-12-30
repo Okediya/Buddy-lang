@@ -1,0 +1,7 @@
+chat "Sprout"
+pair "hello" "Hi! Ask me about basil."
+also "hi"
+pair "where should i plant basil" "Pick a sunny spot."
+also "does basil need sun"
+pair "when should i water basil" "Water when the top layer of soil feels dry."
+also "when should i water it"

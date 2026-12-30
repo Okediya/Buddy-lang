@@ -6,6 +6,10 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 **Today, you can train a model on a world you write.** In [First Bounce](DATASET.md), one `.buddy` file describes a falling ball. We vary gravity, render each drop and save the gravity setting alongside the images. A small model learns to estimate gravity from how far the ball moves between two frames. You can inspect the code, change a setting and repeat the experiment.
 
+[**Talk to Model A**](https://getbuddyai.app/model-a/) · [Train your first chat model](CHAT.md) · [Read the Buddy source](examples/chat/model-a.buddy)
+
+Model A is a small experimental transformer trained from scratch on 751 examples. Ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The new `chat` commands are available in this checkout. The [guide](CHAT.md) covers the PyTorch training backend, the browser runtime and the limits of the model.
+
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)

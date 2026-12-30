@@ -1,0 +1,215 @@
+import { conversation } from './session.js'
+import source from '../examples/chat/assistant.buddy'
+import { silk } from './silk.js'
+import { voiceControls } from './voice.js'
+
+const $ = (id) => document.getElementById(id)
+const ui = (id) => $(id).querySelector('use')
+const input = $('message'),
+  thread = $('thread'),
+  log = $('log'),
+  dialog = $('options')
+silk($('silk'))
+const say = (message = '') => {
+  $('notice').hidden = !message
+  $('notice').textContent = message
+}
+const voice = voiceControls(input, $('dictate'), say)
+function node(tag, text = '', cls = '') {
+  const el = document.createElement(tag)
+  if (text) el.textContent = text
+  if (cls) el.className = cls
+  return el
+}
+function button(label, icon, click, show = false) {
+  const btn = node('button')
+  btn.title = label
+  btn.setAttribute('aria-label', label)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const use = document.createElementNS(svg.namespaceURI, 'use')
+  use.setAttribute('href', '#' + icon)
+  svg.append(use)
+  btn.append(svg)
+  if (show) btn.append(label)
+  btn.onclick = click
+  return btn
+}
+function scroll() {
+  thread.scrollTop = thread.scrollHeight
+}
+function fit() {
+  input.style.height = '0'
+  input.style.height = input.scrollHeight + 1 + 'px'
+}
+input.oninput = fit
+function assistant() {
+  const row = node('div', '', 'message assistant'),
+    avatar = node('img'),
+    col = node('div')
+  avatar.src = './buddy.svg'
+  avatar.alt = 'Model A'
+  const answer = node('div', '', 'answer')
+  col.append(answer)
+  row.append(avatar, col)
+  log.append(row)
+  return { row, col, answer, text: '' }
+}
+function actions(item, by) {
+  const tools = node('div', '', 'actions')
+  const copy = button('Copy reply', 'copy', async () => {
+    try {
+      await navigator.clipboard.writeText(item.text)
+      const mark = copy.querySelector('use')
+      mark.setAttribute('href', '#check')
+      setTimeout(() => mark.setAttribute('href', '#copy'), 1600)
+    } catch {
+      say('Select the reply text to copy it manually.')
+    }
+  })
+  tools.append(copy)
+  if ('speechSynthesis' in window)
+    tools.append(button('Read aloud', 'audio', () => voice.speak(item.text)))
+  tools.append(node('small', by))
+  item.col.append(tools)
+}
+
+$('settings').onclick = $('mode').onclick = () => dialog.showModal()
+$('close').onclick = () => dialog.close()
+function status(saved) {
+  $('mode').classList.toggle('live', saved)
+  $('mode').querySelector('span').textContent = saved ? 'Ready offline' : 'On device'
+  ui('mode').setAttribute('href', saved ? '#check' : '#lock')
+  $('availability').textContent = saved
+    ? 'Saved in this browser. Bookmark this page to use it offline. Clearing site data removes the local copy.'
+    : 'Offline storage is unavailable. Stay online to reopen this page.'
+}
+async function cachePage() {
+  if (!navigator.serviceWorker) return status(false)
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' })
+    if (!reg.active && reg.installing) {
+      const worker = reg.installing
+      await new Promise((resolve, reject) => {
+        const check = () => {
+          if (worker.state === 'activated') resolve()
+          if (worker.state === 'redundant') reject(new Error('Could not install'))
+        }
+        worker.addEventListener('statechange', check)
+        check()
+      })
+    }
+    await navigator.serviceWorker.ready
+    status(true)
+  } catch {
+    status(false)
+  }
+}
+let app,
+  busy = false,
+  current = ''
+function setBusy(value) {
+  busy = value
+  $('send').disabled = value || !app
+  $('new').disabled = value
+}
+async function submit(text) {
+  if (!app || busy || !text.trim()) return
+  voice.stop()
+  say()
+  setBusy(true)
+  current = text.trim()
+  try {
+    await app.dispatch('send')
+    const { response, sceneReady, generated } = app.state()
+    input.value = ''
+    document.body.classList.add('chat')
+    thread.hidden = false
+    log.append(node('div', current, 'message user'))
+    const item = assistant()
+    item.text = response
+    if (sceneReady) {
+      item.answer.append(node('pre', response))
+      const link = node('a', 'Open in Buddy Lang ↗')
+      link.href = '/buddy-lang/#code=' + encodeURIComponent(response)
+      link.target = '_blank'
+      link.rel = 'noopener'
+      link.onclick = (event) => {
+        if (!navigator.onLine) {
+          event.preventDefault()
+          say('The playground needs a connection. You can still copy the Buddy code here.')
+        }
+      }
+      item.answer.append(link)
+    } else item.answer.textContent = response
+    actions(item, generated ? 'Model A' : 'Buddy app')
+    fit()
+    scroll()
+  } catch {
+    say('I couldn’t finish that reply. Try a shorter message.')
+  } finally {
+    current = ''
+    setBusy(false)
+    input.focus()
+  }
+}
+$('composer').onsubmit = (e) => {
+  e.preventDefault()
+  submit(input.value)
+}
+input.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault()
+    submit(input.value)
+  }
+}
+$('new').onclick = async () => {
+  if (busy) return
+  voice.stop()
+  say()
+  if (app) await app.dispatch('clear')
+  input.value = ''
+  log.replaceChildren()
+  document.body.classList.remove('chat')
+  thread.hidden = true
+  fit()
+  input.focus()
+}
+async function load() {
+  try {
+    const response = await fetch('./weights.json')
+    if (!response.ok) throw new Error('Unavailable weights')
+    const model = await response.json()
+    app = conversation(source, model, () => current)
+    $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
+    $('stats').textContent =
+      model.examples +
+      ' training examples · ' +
+      model.config.layers +
+      ' layers · ' +
+      model.config.heads +
+      ' attention heads'
+    const [title, ...choices] = app.view()
+    document.querySelector('h1').textContent = title.text
+    const icons = { learn: 'code', draw: 'box', joke: 'smile' }
+    $('examples').replaceChildren(
+      ...choices.map(({ text, id }) =>
+        button(
+          text,
+          icons[id],
+          async () => {
+            if (busy) return
+            await app.dispatch(id)
+            submit(app.state().suggestion)
+          },
+          true,
+        ),
+      ),
+    )
+    setBusy(false)
+    cachePage()
+  } catch {
+    say('Model A could not load. Reconnect and reload to try again.')
+    status(false)
+  }
+}
+load()

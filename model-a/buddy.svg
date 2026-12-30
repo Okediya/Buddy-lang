@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" aria-hidden="true">
+<defs>
+<radialGradient id="shell" cx=".47" cy=".42" r=".59">
+<stop stop-color="white"/><stop offset=".65" stop-color="#f8f8f9"/><stop offset=".79" stop-color="#bfc3e4"/><stop offset=".85" stop-color="#737592"/><stop offset=".89" stop-color="#fafafa"/><stop offset=".96" stop-color="#636365"/><stop offset="1"/></radialGradient>
+<linearGradient id="ink" x2=".25" y2="1">
+<stop stop-color="#1b1b25"/><stop offset=".14" stop-color="#999bc0"/><stop offset=".29" stop-color="#39393b"/><stop offset=".52" stop-color="#080809"/><stop offset=".78"/><stop offset=".94" stop-color="#555558"/><stop offset="1" stop-color="white"/></linearGradient>
+<linearGradient id="rim" x2=".83" y2=".55">
+<stop stop-color="#222"/><stop offset=".27" stop-color="#fff"/><stop offset=".5" stop-color="#666"/><stop offset=".7" stop-color="white"/><stop offset="1" stop-color="#111"/></linearGradient>
+<linearGradient id="white" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+<filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<circle cx="150" cy="150" r="148" fill="url(#shell)" stroke="url(#rim)" stroke-width="2"/>
+<circle cx="150" cy="150" r="144" fill="none" stroke="white" stroke-width="2.5"/>
+<path fill="url(#ink)" d="M17 151C16 89 58 44 122 47C195 49 209 104 261 80C306 141 265 246 201 266C101 303 18 234 17 151Z"/>
+<path fill="url(#white)" d="M24 125C42 24 159 -7 235 61C160 20 97 131 24 125Z"/>
+<path fill="url(#white)" opacity=".44" d="M40 104Q82 28 184 73Q97 52 40 104"/>
+<path fill="none" stroke="white" stroke-width="6" stroke-linecap="round" d="M42 69Q76 22 137 17M277 102Q291 142 279 176"/>
+<path fill="none" stroke="white" stroke-width="10" filter="url(#soft)" d="M13 132Q8 196 57 236M257 213Q232 270 153 276"/>
+<path fill="url(#rim)" d="M23 184Q106 324 266 210Q148 368 23 184" opacity=".85"/>
+<path fill="white" d="M49 227Q140 324 254 225Q156 338 49 227"/>
+<g id="eyes" fill="white"><rect x="114" y="132" width="14" height="39" rx="7"/><rect x="172" y="132" width="14" height="39" rx="7"/></g>
+</svg>

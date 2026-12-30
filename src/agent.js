@@ -1,4 +1,5 @@
 import { createApp, parseApp } from './app.js'
+import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat.js'
 import {
   parse,
   format,
@@ -39,6 +40,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'chat':
+      return parseChat(source)
     case 'voice':
       return parseVoice(source)
     case 'photo':
@@ -70,7 +73,15 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'voice') {
+    if (kind === 'chat') {
+      const { config, inputs, outputs, parameters, rows } = chatPlan(source)
+      summary = {
+        title: config.label,
+        vocabulary: inputs.length + outputs.length + 4,
+        parameters,
+        examples: rows.length,
+      }
+    } else if (kind === 'voice') {
       const [header, ...events] = parseVoice(source)
       summary = {
         title: header.label,
@@ -159,6 +170,20 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'chat')
+    return [
+      node('chat', {
+        label: string(80),
+        ...Object.fromEntries(
+          Object.entries(chatRanges).map(([key, range]) => [
+            key,
+            (key === 'rate' ? number : int)(...range),
+          ]),
+        ),
+      }),
+      node('pair', { label: string(320), reply: string(900) }),
+      node('also', { label: string(320) }),
+    ]
   if (kind === 'voice') {
     const options = (key) =>
       Object.fromEntries(
@@ -214,7 +239,7 @@ function contracts(kind) {
       ),
     ]
   if (kind !== 'model')
-    throw new BuddyError('E_KIND', 'Choose world, voice, painting, photo, app, model or network')
+    throw new BuddyError('E_KIND', 'Choose world, voice, painting, photo, app, chat, model or network')
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
   )
@@ -237,21 +262,23 @@ export function schema(kind = 'world') {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'array',
-    minItems: kind === 'network' || kind === 'voice' ? 2 : 1,
+    minItems: ['network', 'voice', 'chat'].includes(kind) ? 2 : 1,
     maxItems:
-      kind === 'voice'
-        ? voiceLimits.events + voiceLimits.notes + 1
-        : kind === 'photo'
-          ? 1
-          : kind === 'painting'
-            ? paintNodes
-            : kind === 'world'
-              ? 181
-              : kind === 'network'
-                ? 33
-                : kind === 'app'
-                  ? 32768
-                  : 8550,
+      kind === 'chat'
+        ? 1 + chatLimits.rows
+        : kind === 'voice'
+          ? voiceLimits.events + voiceLimits.notes + 1
+          : kind === 'photo'
+            ? 1
+            : kind === 'painting'
+              ? paintNodes
+              : kind === 'world'
+                ? 181
+                : kind === 'network'
+                  ? 33
+                  : kind === 'app'
+                    ? 32768
+                    : 8550,
     prefixItems: [head],
     items: tail.length ? { oneOf: tail } : false,
   }
@@ -298,7 +325,8 @@ export function emit(nodes) {
       fail(i)
     for (const k of Object.keys(n))
       if (!Object.hasOwn(s.properties, k) || !matches(n[k], s.properties[k])) fail(i)
-    if (kind === 'voice') source += voiceLine(n)
+    if (kind === 'chat') source += chatLine(n)
+    else if (kind === 'voice') source += voiceLine(n)
     else if (kind === 'app')
       source +=
         i === 0

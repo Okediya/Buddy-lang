@@ -17,13 +17,14 @@ const help = `Buddy Lang ${pkg.version}
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|voice|painting|photo|app|model|network print JSON Schema
+  buddy schema world|voice|painting|photo|app|model|network|chat print JSON Schema
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
-  buddy train FILE                 write a reusable JSON model to stdout
+  buddy train FILE                 export dense or chat weights as JSON (chat needs PyTorch)
+  buddy ask MODEL "question"       generate a chat reply offline from trained JSON
   buddy predict MODEL '[0,1]'      load a saved model and infer
-  buddy build FILE [assets.json]   write a standalone app or painting as HTML
+  buddy build FILE [assets.json]   write a standalone app, painting or trained chat as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
 Use - for stdin. Results and errors are JSON except voice, render, glb, picture, extract, build, emit, version and help.`
@@ -123,6 +124,10 @@ async function main([command, file, input, ...rest]) {
     if (!process.stdout.write(png)) await once(process.stdout, 'drain')
     return
   }
+  if (command === 'ask' && file && input && !rest.length) {
+    const { compileChat } = await import('../src/chat.js')
+    return write(compileChat(json(await read(file, 10 * 1024 * 1024)))(input))
+  }
   if (command === 'mcp' && !input && (!file || file === '--playground')) {
     const bridge = file ? await (await import('./playground.js')).playground() : null
     try {
@@ -146,6 +151,12 @@ async function main([command, file, input, ...rest]) {
   }
   if (command === 'build') {
     const source = await read(file, paintLimit * 3)
+    if (source.trimStart().startsWith('{')) {
+      if (input) throw new BuddyError('E_ARGUMENT', 'Chat builds take no assets')
+      if (source.length > 10 * 1024 * 1024) throw new BuddyError('E_LIMIT', 'Chat model exceeds 10 MiB')
+      const { chatPage } = await import('./chat-page.js')
+      return write(await chatPage(json(source)))
+    }
     if (isPainting(source)) {
       if (input) throw new BuddyError('E_ARGUMENT', 'Painting programs take no assets')
       const { paintingPage } = await import('./painting.js')
@@ -163,6 +174,10 @@ async function main([command, file, input, ...rest]) {
     const report = check(text)
     if (!report.ok) process.exitCode = 1
     return write(report)
+  }
+  if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*chat\s/.test(text)) {
+    const { trainChat } = await import('./train-chat.js')
+    return trainChat(text)
   }
   const { model, metrics, predictions } = train(text)
   return write(command === 'train' ? model : { metrics, predictions })
