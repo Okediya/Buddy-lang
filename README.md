@@ -1,8 +1,14 @@
 # Buddy Lang
 
-Buddy Lang is an open-source programming language for making scenes, animations, paintings, sound, apps and small AI models. You write a plain text `.buddy` file. A person can edit it by hand. An AI agent can write it, check it and fix errors using line numbers and structured diagnostics.
+**An open-source programming language for creating worlds and teaching AI how they work.**
 
-**A Buddy program can also generate training data.** Write a scene once, change its gravity or camera, then render each version with the correct answers saved alongside it. A model can learn from what the camera saw. You can go back to the code to find out exactly how an example was made.
+Our goal is for AI to observe a real event, recreate it in editable Buddy code, and run experiments in that world. By comparing its predictions with what actually happens, the AI could learn where its simulation is wrong and revise the code.
+
+**Today, you can train a model on a world you write.** In [First Bounce](DATASET.md), one `.buddy` file describes a falling ball. We vary gravity, render each drop and save the gravity setting alongside the images. A small model learns to estimate gravity from how far the ball moves between two frames. You can inspect the code, change a setting and repeat the experiment.
+
+[**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
+
+[Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
 
 **0.5.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
@@ -12,13 +18,11 @@ Buddy Lang is an open-source programming language for making scenes, animations,
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-[**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
-
-[Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
-
 **Which version do I need?** The npm developer preview is `0.5.0`. Use the [GitHub checkout](#run-the-full-editor-from-source) for `drop on`, `buddy dataset`, the experiments in `examples/reality/`, [speech timing](VOICE.md#time-a-line-in-this-checkout) and [instrument notes](VOICE.md#instruments-in-this-checkout). Those changes are unreleased. The public playground can train small dense models. Run dataset generation locally.
 
 ## What you can make
+
+You write a plain text `.buddy` file. A person can edit it by hand. An AI agent can write it, check it and fix errors using line numbers and structured diagnostics.
 
 | Start with | What Buddy does | Try it |
 |---|---|---|
