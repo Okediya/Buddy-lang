@@ -155,6 +155,10 @@ test('MCP negotiation and tools are bounded and side effect free', () => {
     replies.map((r) => r.id),
     [1, 2, 3],
   )
+  const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  assert.deepEqual(replies[0].result.serverInfo, { name, version })
+  assert.equal(cli(['--version']).stdout.trim(), version)
+  assert.equal(cli(['--help']).stdout.split('\n')[0], 'Buddy Lang ' + version)
   assert.equal(replies[1].result.tools.length, 5)
   assert.equal(JSON.parse(replies[2].result.content[0].text).metrics.train.accuracy, 1)
   assert(

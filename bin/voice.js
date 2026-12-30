@@ -17,7 +17,7 @@ export async function voiceFile(source) {
     throw new BuddyError(
       'E_SPEECH',
       error.code === 'ENOENT' || error.code === 'ERR_MODULE_NOT_FOUND'
-        ? 'Prepare the voice files with python3 python/voice_assets.py or set BUDDY_VOICE_ASSETS.'
+        ? 'Run python3 node_modules/buddy-lang/python/voice_assets.py (python3 python/voice_assets.py in a checkout) or set BUDDY_VOICE_ASSETS.'
         : error.message,
     )
   }

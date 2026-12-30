@@ -1,5 +1,6 @@
 import { check, emit, parseProgram, schema, BuddyError } from './agent.js'
 import { train } from './ml.js'
+import pkg from '../package.json' with { type: 'json' }
 
 const source = { source: { type: 'string', maxLength: 65536 } }
 const tools = [
@@ -83,7 +84,7 @@ export function request(message, bridge) {
           ? params.protocolVersion
           : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'buddy-lang', version: '0.4.0' },
+        serverInfo: { name: pkg.name, version: pkg.version },
       }
       break
     }

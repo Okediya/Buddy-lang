@@ -6,8 +6,10 @@ import { BuddyError, check, parseProgram, emit, schema } from '../src/agent.js'
 import { train, predict } from '../src/ml.js'
 import { request } from '../src/protocol.js'
 import { isPainting, paintLimit } from '../src/painting.js'
+import pkg from '../package.json' with { type: 'json' }
 
-const help = `Buddy Lang 0.4.0
+const help = `Buddy Lang ${pkg.version}
+  buddy --version                  print the installed version
   buddy voice FILE                 synthesize speech and sound to stereo WAV on stdout
   buddy render FILE [width] [samples] [seconds]   render world (C++17) or painting (width only) to PNG
   buddy glb WORLD                  export one sculpt as animated GLB to stdout
@@ -23,7 +25,7 @@ const help = `Buddy Lang 0.4.0
   buddy build FILE [assets.json]   write a standalone app or painting as HTML
   buddy serve MODEL [port]         loopback inference and NDJSON streaming
   buddy mcp [--playground]         stdio MCP tools with optional local browser pairing
-Use - for stdin. Results and errors are JSON except voice, render, glb, picture, extract, build, emit and help.`
+Use - for stdin. Results and errors are JSON except voice, render, glb, picture, extract, build, emit, version and help.`
 
 async function write(value) {
   if (!process.stdout.write(typeof value === 'string' ? value : JSON.stringify(value) + '\n'))
@@ -83,6 +85,7 @@ async function serve(bridge) {
 }
 async function main([command, file, input, ...rest]) {
   if (!command || command === '--help' || command === 'help') return write(help)
+  if (command === '--version' || command === '-v') return write(pkg.version + '\n')
   if (command === 'voice' && file && input === undefined) {
     const { voiceFile } = await import('./voice.js')
     const wav = await voiceFile(await read(file, 262144))

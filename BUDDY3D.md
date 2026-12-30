@@ -48,7 +48,17 @@ Depth is estimated from one viewpoint. The renderer projects the original colors
 
 ## Write a photo program
 
-The commands and APIs below are available from this checkout. Use Node 22.13 or newer. The published 0.4.0 package predates Buddy3D.
+Use Node.js 22.13 or newer. The npm package includes the photo parser, picture tools, mesh and GLB APIs, and a sample apple sculpt.
+
+```sh
+npm install buddy-lang@0.5.0
+npx buddy check node_modules/buddy-lang/examples/photos/lake.buddy
+npx buddy glb node_modules/buddy-lang/buddy3d/examples/apple.buddy > apple.glb
+npx buddy picture node_modules/buddy-lang/examples/rove-gt.buddy > car.buddy3d
+npx buddy extract car.buddy3d > car.buddy
+```
+
+The remaining examples use paths from the source checkout. In a project with the npm package, import the picture APIs from `buddy-lang/picture` and the photo parser from `buddy-lang/photo`.
 
 ```buddy
 photo "Moraine Lake" depth 0.65 focus 0.5

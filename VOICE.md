@@ -46,9 +46,20 @@ Both `say` and `sound` accept the following settings in any order.
 
 A program can include 48 events and 720 characters of speech, with up to 160 characters per line. The finished mix is limited to 60 seconds. Explicit sound durations and pauses together can total up to 180 seconds across overlaps. The speech adapter also limits phonetic input to 260 tokens per line and 1,800 per render. Split unusually dense text into shorter clips. Speech length depends on pronunciation, so a valid script may still exceed the time limit at render time. Room effects can add up to 0.45 seconds of tail.
 
-## Render offline from a checkout
+## Render offline
 
-Use Node.js 22.13 or newer. The npm 0.4.0 release predates this feature. Checking, JSON round trips and sound effects work without voice assets.
+Use Node.js 22.13 or newer. Checking, JSON round trips and sound effects work without voice assets. For speech, run the Python 3.9+ setup once from your project directory, then render from that same directory.
+
+```sh
+npm install buddy-lang@0.5.0
+npx buddy voice node_modules/buddy-lang/examples/voice/shore.buddy > shore.wav
+python3 node_modules/buddy-lang/python/voice_assets.py
+npx buddy voice node_modules/buddy-lang/examples/voice/storm.buddy > lights-out.wav
+```
+
+### From a source checkout
+
+Use the shorter paths below from the repository root.
 
 ```sh
 node bin/buddy.js check examples/voice/storm.buddy

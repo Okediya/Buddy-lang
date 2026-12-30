@@ -2,13 +2,13 @@
 
 Buddy Lang is an open-source language for 2D paintings, 3D scenes, speech and sound, interactive web apps and small machine learning programs. Every program is a UTF-8 `.buddy` file. A person can write it in an editor. An agent can generate typed JSON, validate the result and use precise diagnostics to repair it.
 
-**0.4.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
+**0.5.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
-[Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a 360° colored mesh in your browser. Download the Buddy code, an animated GLB or a depth picture. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world from this checkout.
+[Buddy3D](https://getbuddyai.app/buddy3d/) turns a photo into a 360° colored mesh in your browser. Download the Buddy code, an animated GLB or a depth picture. [Read the file format and program guide](BUDDY3D.md) to package a photo or a full 3D world with the CLI.
 
-[Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md). Voice is available in the playground and from this checkout. The published 0.4.0 package predates it.
+[Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
 ## Get started
 
@@ -21,6 +21,20 @@ npm install buddy-lang
 npx buddy --help
 npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy
+```
+
+In 0.5.0 you can also render a nine-second soundscape and export a rotating 3D mesh. Both commands work offline after installation.
+
+```sh
+npx buddy voice node_modules/buddy-lang/examples/voice/shore.buddy > shore.wav
+npx buddy glb node_modules/buddy-lang/buddy3d/examples/apple.buddy > apple.glb
+```
+
+For spoken dialogue, use Python 3.9+ once to download the [optional speech files](VOICE.md#render-offline). The CLI then synthesizes speech locally.
+
+```sh
+python3 node_modules/buddy-lang/python/voice_assets.py
+npx buddy voice node_modules/buddy-lang/examples/voice/storm.buddy > lights-out.wav
 ```
 
 Choose **Connect AI** to [pair a local MCP agent](AGENTS.md#pair-with-the-playground) or [ask a compatible provider](TUTORIALS.md#ask-an-agent-for-a-change) for a draft. Review the code before running it. Never share secrets in playground links.

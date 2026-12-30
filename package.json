@@ -1,6 +1,6 @@
 {
   "name": "buddy-lang",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -20,6 +20,7 @@
     "./reconstruct": "./src/reconstruct.js",
     "./asset-glb": "./src/asset-glb.js",
     "./picture": "./src/picture.js",
+    "./photo": "./src/photo.js",
     "./photo-stage": "./src/photo-stage.js",
     "./painting": "./src/painting.js",
     "./web": "./src/web.js",
@@ -29,6 +30,8 @@
     "src",
     "bin",
     "examples",
+    "buddy3d/examples/apple.buddy",
+    "buddy3d/credits.txt",
     "python",
     "LANGUAGE.md",
     "AI.md",
@@ -92,7 +95,7 @@
   "bin": {
     "buddy": "bin/buddy.js"
   },
-  "description": "Layered 2D paintings, 3D scenes, typed web apps and local ML programs with a CLI, MCP server and PyTorch backend.",
+  "description": "Code speech, sound effects, 2D paintings, 3D scenes, web apps and local ML models with the Buddy Lang CLI and MCP server.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Okediya/Buddy-lang.git"
@@ -108,6 +111,9 @@
     "2d",
     "painting",
     "3d",
+    "buddy3d",
+    "text-to-speech",
+    "sound-effects",
     "machine-learning",
     "mcp",
     "playground",

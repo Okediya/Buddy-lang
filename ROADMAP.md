@@ -1,6 +1,6 @@
 # Buddy Lang roadmap
 
-**0.4.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
+**0.5.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
 
 The preview is for experiments and small projects. Priorities can change with feedback. Future work has no promised dates. We track each area by what someone can reproduce today and what remains to prove.
 
@@ -9,6 +9,8 @@ The preview is for experiments and small projects. Priorities can change with fe
 | Language and debugging | Typed app state, functions, conditions, bounded loops, components, JSON Schema and CLI diagnostics | Check more branches before execution. Add source ranges, completions and repair examples. |
 | 2D painting | [Layered paintings](PAINTING.md), deterministic brush rendering, replay and PNG export | Improve large-program editing and brush controls. Character rigging and timeline-based 2D animation remain open. |
 | 3D, motion and games | Extruded text, scenes, controls, charts, keyframes, animated objects and offline WebM export | Test camera controls and performance on low-end phones. Prototype longer timelines and import of external 3D meshes with size limits. |
+| Voice and sound | [Eight English speakers and nine sound effects](VOICE.md), timing, stereo mixing and WAV output | Test pronunciation and latency on more devices. Explore additional languages. |
+| Buddy3D | [Depth pictures, sculpted meshes and animated GLB export](BUDDY3D.md) | Improve side views and test reconstruction with more camera angles. A single photo leaves hidden surfaces uncertain. |
 | Web apps | Responsive grids, accessible HTML controls, metadata, named image assets, explicit host grants, API and SQLite examples | Add keyboard and screen reader tests, more responsive templates and clearer permission errors. |
 | Tensors and ML | Tensor math, deterministic dense classification and regression in JS, Python clustering | Verify numeric agreement across runtimes using shared datasets and tolerances. |
 | Python and architectures | PyTorch modules for CNNs and causal transformers, browser shape checks | Broaden layer coverage and publish repeatable shape, training and memory tests. |
