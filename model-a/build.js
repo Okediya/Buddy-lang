@@ -65,14 +65,32 @@ await build({
   loader: { '.buddy': 'text' },
 })
 files.push(...entries, 'licenses.txt')
+// A first visit can load HTML before the CDN has invalidated its scripts.
+// Give the HTML's two build-dependent links content-specific URLs as well.
+let html = read(output('index.html'), 'utf8')
+for (const file of ['app.js', 'style.css']) {
+  const id = createHash('sha256')
+    .update(read(output(file)))
+    .digest('hex')
+    .slice(0, 20)
+  html = html.replace('./' + file + '"', './' + file + '?v=' + id + '"')
+}
+write(output('index.html'), html)
 const hash = createHash('sha256')
-for (const file of files) hash.update(file).update(read(output(file)))
+const manifest = files.map((file) => {
+  const body = read(output(file))
+  hash.update(file).update(body)
+  return [
+    file === 'index.html' ? './' : file,
+    'sha256-' + createHash('sha256').update(body).digest('base64'),
+  ]
+})
 const service = read('model-a/sw.js', 'utf8')
 hash.update(service)
 write(
   output('sw.js'),
   service
     .replace('__REVISION__', hash.digest('hex').slice(0, 20))
-    .replace('__FILES__', JSON.stringify(files.map((f) => (f === 'index.html' ? './' : f)))),
+    .replace('__FILES__', JSON.stringify(manifest)),
 )
 console.log('Built Model A in ' + outdir)

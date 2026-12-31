@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 const server = createServer(async (req, res) => {
-  const file = req.url.slice('/model-a/'.length) || 'index.html'
+  const file = req.url.split('?')[0].slice('/model-a/'.length) || 'index.html'
   if (!req.url.startsWith('/model-a/') || !/^[\w.-]+$/.test(file)) return res.writeHead(404).end()
   try {
     const data = await readFile('site-dist/model-a/' + file)
@@ -88,6 +88,9 @@ try {
         'model-a.buddy',
         'relations.buddy',
         'assistant.buddy',
+        'app.js',
+        'style.css',
+        'licenses.txt',
       ]) {
         const data = await page.evaluate(async (name) => (await fetch('./' + name)).text(), path)
         if (path.endsWith('.buddy'))
