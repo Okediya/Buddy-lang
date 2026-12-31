@@ -1,3 +1,4 @@
+import { relationContext, relationReader, isFact } from './relations.js'
 import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
@@ -10,9 +11,11 @@ export function conversation(source, artifact, readMessage, questions, features)
   const ask = compileChat(artifact)
   const verify = corroborate(features ?? [], ask)
   const match = questions ? questionIndex(questions, features) : null
-  let lookup = null
+  let lookup = null,
+    readLinks = null
   function setText(text) {
     lookup = text ? indexText(text) : null
+    readLinks = text ? relationReader(text, true) : null
   }
   function decode(request) {
     if (!request) return ''
@@ -23,9 +26,17 @@ export function conversation(source, artifact, readMessage, questions, features)
     capabilities: {
       readMessage,
       calculate,
+      relationContext,
+      inferRelations(message, memory, previous) {
+        if (readLinks) return readLinks(message)
+        if (/^remember\b/i.test(message)) return ''
+        return relationReader(memory)(message, previous)
+      },
       memoryEdit(message, memory) {
         if (/^forget (?:my notes|what i (?:said|told you)|everything)[.!]?$/i.test(message)) return ''
-        const fact = message.match(/^remember(?: that| this)?(?:\s*:\s*|\s+)(.+)$/i)?.[1]?.trim()
+        const fact =
+          message.match(/^remember(?: that| this)?(?:\s*:\s*|\s+)(.+)$/i)?.[1]?.trim() ??
+          (isFact(message) ? message : '')
         if (
           !fact ||
           message.endsWith('?') ||
@@ -58,6 +69,7 @@ export function conversation(source, artifact, readMessage, questions, features)
       readText: (query, previous) => lookup?.(query, previous) ?? '',
       clearText: () => {
         lookup = null
+        readLinks = null
         return false
       },
       normalize: (text) => words(text).join(' '),

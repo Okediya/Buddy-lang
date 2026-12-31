@@ -1,5 +1,4 @@
-import { topicFeatures } from './meaning.js'
-import { chatPlan, words, compactChat } from 'buddy-lang/chat'
+import { chatPlan, compactChat } from 'buddy-lang/chat'
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -15,6 +14,8 @@ for (const file of ['model-a.buddy', 'assistant.buddy']) {
   copyFileSync('examples/chat/' + file, output(file))
   files.push(file)
 }
+copyFileSync('examples/ml/relations.buddy', output('relations.buddy'))
+files.push('relations.buddy')
 copyFileSync(
   'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
   output('inter.woff2'),
@@ -22,7 +23,7 @@ copyFileSync(
 files.push('inter.woff2')
 const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt']
 write(output('licenses.txt'), notices.map((f) => read(f, 'utf8')).join('\n\n'))
-// Distribute only the wording of the public questions in the matcher.
+// The client builds its indexes from the offline copy of the Buddy training file.
 const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
 const model = JSON.parse(read('model-a/weights.json', 'utf8'))
 if (
@@ -32,17 +33,12 @@ if (
   JSON.stringify(plan.outputs) !== JSON.stringify(model.outputs)
 )
   throw new Error('Model A source and weights do not match')
-const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
 write(output('compact.json'), JSON.stringify(compactChat(model, 6)) + '\n')
 files.push('compact.json')
 const entries = ['app.js']
 await build({
   entryPoints: entries.map((n) => 'model-a/' + n),
   outdir,
-  define: {
-    MODEL_A_TOPICS: JSON.stringify(topicFeatures(plan.nodes)),
-    MODEL_A_QUESTIONS: JSON.stringify(questions),
-  },
   bundle: true,
   format: 'esm',
   minify: true,

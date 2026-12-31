@@ -17,7 +17,43 @@ The Juniper workshop costs 18 euros.
 
 Ask “When does the Juniper workshop start?” and then “How much does it cost?” You should see the relevant sentences with their line numbers. **Summarize** picks up to three sentences in their original order. Remove the attachment to return to general chat. This works offline and uses only the selected text. Avoid sensitive information on shared devices.
 
-In a normal chat, try “Remember that my bicycle is violet.” Then ask “What color is my bicycle?” The Buddy program stores recent facts you explicitly mark, up to 3,000 characters in this chat. “Show my notes” lists them and “Forget my notes” clears that memory. Previous messages remain visible until you start a new chat or reload. Both actions clear facts and remove the attachment. This never updates the weights.
+In a normal chat, try “Remember that my bicycle is violet.” Then ask “What color is my bicycle?” The Buddy program keeps recent facts you explicitly mark and simple relationship statements it recognizes, up to 3,000 characters in this chat. “Show my notes” lists them and “Forget my notes” clears that memory. Previous messages remain visible until you start a new chat or reload. Both actions clear facts and remove the attachment. This never updates the weights.
+
+## Connect facts offline
+
+Open [Model A](https://getbuddyai.app/model-a/) and choose **Connect facts**. The app asks “Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?” It answers **Kira** and quotes both statements. Ask “Who is the slowest?” and it uses the same facts to answer **Drew**. You can change the names or try these in a new chat.
+
+| Try this | Expected answer |
+|---|---|
+| The badge is in the bag. The bag is inside the locker. Is the badge inside the locker? | Yes |
+| Luna is a finch. All finches are birds. All birds have wings. Does Luna have wings? | Yes |
+| Jo is older than Sam. Lee is older than Sam. Who is the oldest? | There is too little information to compare Jo and Lee. |
+| Jo is older than Sam. Sam is older than Jo. Who is the youngest? | The facts conflict. |
+
+Give statements separately to save them as chat notes. Facts inside a question carry into follow-up questions until you supply another set or leave that topic. With **Add text**, the app uses the attached text alone and cites the line numbers. Remove the attachment to use chat notes again.
+
+### What the second model learns
+
+The [Buddy app](examples/chat/assistant.buddy) manages conversation state. A local [JavaScript reader](model-a/relations.js) recognizes a limited set of English phrases for comparisons, order, location, categories and traits. It represents each fact as an arrow and searches for paths between the things you asked about. For example, “Drew is slower than Ana” gives an arrow from Ana to Drew on the speed graph. Height and age use separate graphs.
+
+The [Buddy model](examples/ml/relations.buddy) receives only the directions along each candidate path. Each of six slots has two numbers. `1 0` follows an arrow, `0 1` goes against it and `0 0` leaves a slot empty. Six hidden ReLU units and three output scores give 99 trainable parameters. The model predicts forward, reverse or inconclusive. The reader rejects low scores, checks for contradictions and quotes the facts behind an answer. The original 573,541-parameter chat model stays unchanged.
+
+The reader can miss facts or misread unfamiliar wording. Use short sentences, explicit names and one relationship per statement. It limits each path to six links and each graph to 64 facts, with a smaller search budget for questions like “Who is tallest?” Check the quoted evidence before relying on an answer. The web app and this checkout include the reader. The npm 0.6.1 chat command runs the original model alone.
+
+### Reproduce the experiment
+
+From the repository root, use Node.js 22.13 or newer. The [downloadable training file](https://getbuddyai.app/model-a/relations.buddy) is also available in the app settings.
+
+```sh
+node bin/buddy.js check examples/ml/relations.buddy
+node bin/buddy.js run examples/ml/relations.buddy
+node bin/buddy.js train examples/ml/relations.buddy > my-relations.json
+node --test tests/relations.test.js
+```
+
+To regenerate both the examples and the [bundled weights](model-a/relations.json), run `npm run train:relations`. The [generator](scripts/train-relations.mjs) labels each path by following its arrows. Buddy trains from seed 17 for 500 epochs on 232 patterns with one to three links. The [tests](tests/relations.test.js) confirm that removing the evaluation rows leaves the trained weights unchanged.
+
+The model classified all 496 longer patterns correctly, including 452 inconclusive paths and 22 in each direction. We compared architectures on these patterns during development. A separate check passed 72 generated English questions with shuffled statements across eight relationships, split evenly among yes, no and insufficient evidence. These checks cover a small, controlled task. They do not measure understanding of arbitrary conversation.
 
 ## Write your first model
 
@@ -145,7 +181,7 @@ node bin/buddy.js build small.json > small.html
 
 The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artifacts, groups 32 numbers at a time, and stores integer codes with a shared scale. The new `buddy.chat.q1` format supports 4, 6 (default) or 8 bits per code. The JavaScript equivalent is `compactChat(model, 6)` from `buddy-lang/chat`. Both decoders and `ask --cpu` expand weights to 32-bit floats on load. This saves storage. Working memory still includes the expanded model. Keep the original file for new exports and check quality on your own queries.
 
-The site caches only the 6-bit version. Model A's weights file shrank from 3,075,988 bytes to 686,273 bytes. In the local browser test, the whole offline cache held about 0.96 MB of response bodies, down from 3.31 MB. These are uncompressed asset sizes, excluding browser metadata. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
+The site caches only the 6-bit version of the chat model. Its weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file so it can avoid shipping a duplicate question list. In the local browser test, the whole offline cache including the relation model held about 0.95 MB of response bodies, down from 3.31 MB. These are uncompressed asset sizes, excluding browser metadata. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
 ## How the site handles conversation
 

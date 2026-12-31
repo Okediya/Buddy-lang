@@ -12,6 +12,8 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 **Offline chat preview** · The [web app](https://getbuddyai.app/model-a/) uses a 6-bit copy of Model A. Its offline files total less than 1 MB. Add text to search a local file or type “Remember that my bicycle is violet” to give it a fact for this chat. The [compact export tools](CHAT.md#make-an-offline-model-smaller) are in this checkout. The npm release still uses full precision.
 
+**Connect facts** · Try “Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?” Then ask “Who is the slowest?” The app quotes the facts it used. A [second model trained in Buddy Lang](examples/ml/relations.buddy) learns how directions combine along a chain of up to six facts. [See how to retrain it and what the tests cover](CHAT.md#connect-facts-offline).
+
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)

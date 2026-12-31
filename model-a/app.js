@@ -1,3 +1,5 @@
+import { chatPlan, words } from 'buddy-lang/chat'
+import { topicFeatures } from './meaning.js'
 import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
@@ -130,8 +132,16 @@ async function submit(text) {
   current = text.trim()
   try {
     await app.dispatch('send')
-    const { response, sceneReady, generated, calculation, relatedPrompt, reading, remembered } =
-      app.state()
+    const {
+      response,
+      sceneReady,
+      generated,
+      calculation,
+      relatedPrompt,
+      reading,
+      remembered,
+      inferred,
+    } = app.state()
     input.value = ''
     document.body.classList.add('chat')
     thread.hidden = false
@@ -151,6 +161,9 @@ async function submit(text) {
         }
       }
       item.answer.append(link)
+    } else if (inferred && response.includes('\n\n')) {
+      const [summary, proof] = response.split('\n\n')
+      item.answer.append(node('strong', summary), node('div', proof, 'support'))
     } else item.answer.textContent = response
     if (relatedPrompt) {
       const label = relatedPrompt[0].toUpperCase() + relatedPrompt.slice(1)
@@ -160,15 +173,19 @@ async function submit(text) {
     }
     actions(
       item,
-      reading
-        ? 'Local text · ' + sourceUI.label()
-        : remembered
-          ? 'Your message'
-          : generated
-            ? 'Model A'
-            : calculation
-              ? 'Calculator'
-              : 'Buddy app',
+      inferred
+        ? reading
+          ? 'Relation model · ' + sourceUI.label()
+          : 'Relation model'
+        : reading
+          ? 'Local text · ' + sourceUI.label()
+          : remembered
+            ? 'Your message'
+            : generated
+              ? 'Model A'
+              : calculation
+                ? 'Calculator'
+                : 'Buddy app',
     )
     fit()
     scroll()
@@ -205,10 +222,14 @@ $('new').onclick = async () => {
 }
 async function load() {
   try {
-    const response = await fetch('./compact.json')
-    if (!response.ok) throw new Error('Unavailable weights')
+    const [response, training] = await Promise.all([fetch('./compact.json'), fetch('./model-a.buddy')])
+    if (!response.ok || !training.ok) throw new Error('Unavailable model files')
     const model = await response.json()
-    app = conversation(source, model, () => current, MODEL_A_QUESTIONS, MODEL_A_TOPICS)
+    const plan = chatPlan(await training.text())
+    if (plan.network !== model.network || plan.rows.length !== model.examples)
+      throw new Error('Incompatible training file')
+    const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
+    app = conversation(source, model, () => current, questions, topicFeatures(plan.nodes))
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
       model.examples +
@@ -222,7 +243,7 @@ async function load() {
       (app.engine === 'wasm' ? 'Buddy CPU (WebAssembly)' : 'JavaScript fallback')
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text
-    const icons = { learn: 'code', draw: 'box', joke: 'smile' }
+    const icons = { learn: 'code', draw: 'box', joke: 'smile', reason: 'links' }
     $('examples').replaceChildren(
       ...choices.map(({ text, id }) =>
         button(

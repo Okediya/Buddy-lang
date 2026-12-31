@@ -1,5 +1,7 @@
 app "Model A" description "Short conversations and simple 3D code on your device."
 
+state facts: string = ""
+state inferred: string = ""
 state memory: string = ""
 state edited: string = ""
 state remembered: string = ""
@@ -24,6 +26,7 @@ heading "What’s on your mind?"
 button "What is Buddy Lang?", learn
 button "Draw a blue ball", draw
 button "Tell me a joke", joke
+button "Connect facts", reason
 
 on learn
   set suggestion = "What is Buddy Lang?"
@@ -35,86 +38,105 @@ on joke
   set suggestion = "Tell me a joke"
 end
 
+on reason
+  set suggestion = "Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?"
+end
+
 on send
   call readMessage() -> message
   call hasText() -> reading
   set remembered = ""
-  if reading
-    set sceneReady = false
+  call inferRelations(message, memory, facts) -> inferred
+  if inferred != ""
+    if reading == false
+      call relationContext(message, facts) -> facts
+    end
+    set response = inferred
     set generated = false
     set calculation = ""
-    set topic = ""
-    set shape = ""
-    set relatedPrompt = ""
-    call readText(message, previous) -> response
-    if response == ""
-      set response = "I couldn’t find that in your text. Try another keyword or ask for a summary."
-    else
-      set previous = message
-    end
-  else
-    call normalize(message) -> prompt
-    call calculate(message) -> calculation
-    call recall(prompt) -> recallName
-    call introduction(message) -> response
     set sceneReady = false
     set relatedPrompt = ""
-    set generated = false
-    call memoryEdit(message, memory) -> edited
-    call memoryReply(message, memory) -> remembered
-    if memory != edited
-      set memory = edited
+    set shape = ""
+    set topic = ""
+  else
+    set facts = ""
+    if reading
+      set sceneReady = false
+      set generated = false
+      set calculation = ""
       set topic = ""
       set shape = ""
-      if memory == ""
-        set response = "I cleared the facts you asked me to remember."
+      set relatedPrompt = ""
+      call readText(message, previous) -> response
+      if response == ""
+        set response = "I couldn’t find that in your text. Try another keyword or ask for a summary."
       else
-        set response = "I’ll remember that for this chat."
+        set previous = message
       end
     else
-      if remembered != ""
-        set response = remembered
+      call normalize(message) -> prompt
+      call calculate(message) -> calculation
+      call recall(prompt) -> recallName
+      call introduction(message) -> response
+      set sceneReady = false
+      set relatedPrompt = ""
+      set generated = false
+      call memoryEdit(message, memory) -> edited
+      call memoryReply(message, memory) -> remembered
+      if memory != edited
+        set memory = edited
         set topic = ""
         set shape = ""
+        if memory == ""
+          set response = "I cleared the facts you asked me to remember."
+        else
+          set response = "I’ll remember that for this chat."
+        end
       else
-        if calculation != ""
-          set response = calculation
+        if remembered != ""
+          set response = remembered
           set topic = ""
           set shape = ""
         else
-          if response != ""
-            set person = response
-            set response = "Nice to meet you, " + person + "."
+          if calculation != ""
+            set response = calculation
+            set topic = ""
+            set shape = ""
           else
-            if recallName
-              if person != ""
-                set response = "You told me your name is " + person + "."
-              else
-                set response = "I don’t know your name yet. Try saying “My name is …”"
-              end
+            if response != ""
+              set person = response
+              set response = "Nice to meet you, " + person + "."
             else
-              if more(prompt) and topic != ""
-                set prompt = topic
-              end
-              if shape != ""
-                call recolor(prompt, shape) -> prompt
-              end
-              call generate(prompt) -> response
-              set generated = response != ""
-              if generated
-                call nextQuestion(prompt) -> topic
-                call sceneShape(response) -> shape
-                if shape != ""
-                  set response = "world \"Studio\" grid off focus 1\n" + response
-                  set sceneReady = true
+              if recallName
+                if person != ""
+                  set response = "You told me your name is " + person + "."
+                else
+                  set response = "I don’t know your name yet. Try saying “My name is …”"
                 end
               else
-                set topic = ""
-                call related(prompt) -> relatedPrompt
-                if relatedPrompt != ""
-                  set response = "I haven’t learned that yet. I can explain a related topic."
+                if more(prompt) and topic != ""
+                  set prompt = topic
+                end
+                if shape != ""
+                  call recolor(prompt, shape) -> prompt
+                end
+                call generate(prompt) -> response
+                set generated = response != ""
+                if generated
+                  call nextQuestion(prompt) -> topic
+                  call sceneShape(response) -> shape
+                  if shape != ""
+                    set response = "world \"Studio\" grid off focus 1\n" + response
+                    set sceneReady = true
+                  end
                 else
-                  set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+                  set topic = ""
+                  call related(prompt) -> relatedPrompt
+                  if relatedPrompt != ""
+                    set response = "I haven’t learned that yet. I can explain a related topic."
+                  else
+                    set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+                  end
                 end
               end
             end
@@ -128,11 +150,14 @@ on send
 end
 
 on changeText
+  set facts = ""
   set previous = ""
   call hasText() -> reading
 end
 
 on clear
+  set facts = ""
+  set inferred = ""
   set memory = ""
   set edited = ""
   set remembered = ""

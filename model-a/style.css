@@ -428,6 +428,16 @@ footer a:hover {
   width: 16px;
   height: 16px;
 }
+.support {
+  margin-top: 10px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid #aba3ec;
+  color: #4d4a67;
+  font-size: 0.93rem;
+}
+#examples button:nth-child(4) svg {
+  color: #268269;
+}
 .actions {
   display: flex;
   gap: 3px;

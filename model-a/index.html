@@ -24,6 +24,12 @@
             d="M20 11.5 11.4 20a6 6 0 0 1-8.5-8.5l9.2-9.1a4 4 0 0 1 5.7 5.6l-9.2 9.2a2 2 0 0 1-2.8-2.9l8.6-8.5"
           />
         </symbol>
+        <symbol id="links" viewBox="0 0 24 24">
+          <circle cx="5" cy="6" r="3" />
+          <circle cx="19" cy="6" r="3" />
+          <circle cx="12" cy="18" r="3" />
+          <path d="M6.5 8.6 10.5 15.4M17.5 8.6 13.5 15.4M8 6h8" />
+        </symbol>
         <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
         <symbol id="adjust" viewBox="0 0 24 24">
           <path d="M3 7h9m5 0h4M3 17h4m5 0h9" />
@@ -187,10 +193,11 @@
         <p id="availability">Saving this page and the model for offline use…</p>
       </div>
       <p>
-        The app matches similar questions and calculates basic math. Say “Remember that” to save a fact
-        for this chat. Add text to search your own notes offline. Messages and notes stay in this tab.
-        Reload or start a new chat to clear them. Model A can misunderstand questions or give incorrect
-        answers.
+        A second model with 99 parameters connects up to six facts. Try “Ari is older than Jo. Jo is
+        older than Kai. Is Ari older than Kai?” Simple relationship statements and facts marked “Remember
+        that” stay in this chat. Select Add text to search your notes offline. Messages and notes stay in
+        this tab. Reload or start a new chat to clear them. Model A can misunderstand questions or give
+        incorrect answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"
@@ -199,6 +206,7 @@
       </p>
       <div class="links">
         <a href="./model-a.buddy" download>Training code</a
+        ><a href="./relations.buddy" download>Relation training</a
         ><a href="./assistant.buddy" download>App code</a
         ><a href="./compact.json" download>6-bit weights</a
         ><a href="./weights.json" download>32-bit weights (online)</a

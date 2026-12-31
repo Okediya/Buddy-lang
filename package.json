@@ -44,6 +44,9 @@
     "AGENTS.md",
     "model-a/weights.json",
     "model-a/session.js",
+    "model-a/relations.js",
+    "model-a/relations.json",
+    "scripts/train-relations.mjs",
     "model-a/questions.js",
     "model-a/meaning.js",
     "model-a/arithmetic.js",
@@ -90,6 +93,7 @@
     "test:voice": "node tests/voice.mjs",
     "build:chat-engine": "node scripts/build-chat.mjs",
     "model-a": "node model-a/build.js",
+    "train:relations": "node scripts/train-relations.mjs",
     "test:chat": "npm run model-a && node tests/chat.mjs",
     "test:site": "node tests/site.mjs"
   },

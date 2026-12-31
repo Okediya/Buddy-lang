@@ -80,6 +80,7 @@ try {
       const total = Object.values(local.sizes).reduce((a, b) => a + b, 0)
       console.log('Cache payload', total, 'bytes')
       assert(total < 1000000)
+      assert(local.sizes['/model-a/relations.buddy'] > 0)
 
       await page.getByText('Draw a blue ball', { exact: true }).click()
       const reply = () => page.locator('.answer').last().innerText()
@@ -104,6 +105,19 @@ try {
       await page.locator('.answer').filter({ hasText: /Earth/ }).last().waitFor()
       await page.locator('#new').click()
       assert.equal(await page.locator('.answer').count(), 0)
+      await page.getByRole('button', { name: 'Connect facts', exact: true }).click()
+      await page
+        .locator('.answer')
+        .filter({ hasText: /Kira is the fastest/ })
+        .waitFor()
+      assert.equal(await page.locator('.actions small').last().innerText(), 'Relation model')
+      assert.match(await send('Who is the slowest?'), /Drew is the slowest/)
+      await page.screenshot({ path: 'test-output/model-a-' + screen + '-facts.png' })
+      assert.match(await send('Mars is a glider.'), /remember/)
+      assert.match(await send('Every glider is a vehicle.'), /remember/)
+      assert.match(await send('Is Mars a vehicle?'), /^Yes/)
+      await page.locator('#new').click()
+      assert(!/^Yes/.test(await send('Is Mars a vehicle?')))
       assert.match(await send('What is my name?'), /don’t know/)
       assert.match(await send('who are you'), /Model A/)
       assert.match(await send('Explain gravity'), /Earth/)
@@ -114,8 +128,11 @@ try {
       await page.locator('#attach').click()
       await page
         .locator('#source-text')
-        .fill('Comet club meets on Friday at 9 am.\nComet club costs 32 dollars.')
+        .fill(
+          'Comet club meets on Friday at 9 am.\nComet club costs 32 dollars.\nThe badge is in the bag.\nThe bag is in the locker.',
+        )
       await page.locator('#source-save').click()
+      assert.match(await send('Is the badge inside the locker?'), /^Yes.*Line 3.*Line 4/s)
       assert.match(await send('When does Comet club meet?'), /Line 1.*Friday/)
       assert.match(await send('How much does it cost?'), /Line 2.*32 dollars/)
       assert.match(await send('Who designed the telescope?'), /couldn’t find/)
