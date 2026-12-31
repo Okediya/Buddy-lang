@@ -1,5 +1,5 @@
 import { relationContext, relationReader, isFact } from './relations.js'
-import { definition, recallDefinition, teachHint, wordReader } from './context.js'
+import { definition, recallDefinition, teachHint, wordReader, question } from './context.js'
 import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
@@ -12,6 +12,24 @@ export function conversation(source, artifact, readMessage, questions, features,
   const ask = compileChat(artifact)
   const verify = corroborate(features ?? [], ask)
   const match = questions ? questionIndex(questions, features) : null
+  const known = new Set(questions)
+  let dictionary = null
+  function dictionaryQuery(message, previous) {
+    const request = question(message)
+    if (request?.explicit) {
+      const prompt = words(message).join(' ')
+      if (!request.context && !/^define\b/i.test(message) && (known.has(prompt) || match?.(prompt)))
+        return
+      return { word: request.name.toLowerCase(), text: request.context }
+    }
+    if (
+      previous &&
+      words(message).includes(previous) &&
+      !message.endsWith('?') &&
+      !/^(?:remember|forget|explain|draw|tell|show|write|give|make)\b/i.test(message)
+    )
+      return { word: previous, text: message }
+  }
   let lookup = null,
     readLinks = null
   function setText(text) {
@@ -27,6 +45,15 @@ export function conversation(source, artifact, readMessage, questions, features,
     capabilities: {
       readMessage,
       calculate,
+      englishLookup(message, previous, memory, meaning) {
+        if (!dictionary || meaning || definition(message) || recallDefinition(message, memory)) return ''
+        const query = dictionaryQuery(message, previous)
+        if (!query) return ''
+        return dictionary.lookup(query.word, query.text)
+      },
+      englishSubject(message, previous) {
+        return dictionaryQuery(message, previous)?.word ?? ''
+      },
       taughtPrompt(message) {
         const item = definition(message)
         return item ? 'What does ' + item.name + ' mean?' : ''
@@ -160,5 +187,11 @@ export function conversation(source, artifact, readMessage, questions, features,
       },
     },
   })
-  return Object.assign(app, { engine: ask.engine, setText })
+  return Object.assign(app, {
+    engine: ask.engine,
+    setText,
+    setEnglish(reader) {
+      dictionary = reader
+    },
+  })
 }

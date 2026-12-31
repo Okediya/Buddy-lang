@@ -1,6 +1,7 @@
 import { createApp, parseApp } from './app.js'
 import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat/plan.js'
 import { maxMerges } from './chat/bytepair.js'
+import { parsePretrain, pretrainLine, languageRanges, objectives, parameterCount } from './pretrain.js'
 import {
   parse,
   format,
@@ -41,6 +42,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'pretrain':
+      return parsePretrain(source)
     case 'chat':
       return parseChat(source)
     case 'voice':
@@ -74,7 +77,11 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'chat') {
+    if (kind === 'pretrain') {
+      const [config] = parsePretrain(source)
+      const { label, objective, vocabulary, width } = config
+      summary = { title: label, objective, vocabulary, maxParameters: parameterCount(vocabulary, width) }
+    } else if (kind === 'chat') {
       const { config, inputs, outputs, parameters, rows } = chatPlan(source)
       summary = {
         title: config.label,
@@ -172,6 +179,16 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'pretrain')
+    return [
+      node('pretrain', {
+        label: string(80),
+        objective: { enum: objectives },
+        ...Object.fromEntries(
+          Object.entries(languageRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
+        ),
+      }),
+    ]
   if (kind === 'chat')
     return [
       node(
@@ -271,21 +288,23 @@ export function schema(kind = 'world') {
     type: 'array',
     minItems: ['network', 'voice', 'chat'].includes(kind) ? 2 : 1,
     maxItems:
-      kind === 'chat'
-        ? 1 + chatLimits.rows
-        : kind === 'voice'
-          ? voiceLimits.events + voiceLimits.notes + 1
-          : kind === 'photo'
-            ? 1
-            : kind === 'painting'
-              ? paintNodes
-              : kind === 'world'
-                ? 181
-                : kind === 'network'
-                  ? 33
-                  : kind === 'app'
-                    ? 32768
-                    : 8550,
+      kind === 'pretrain'
+        ? 1
+        : kind === 'chat'
+          ? 1 + chatLimits.rows
+          : kind === 'voice'
+            ? voiceLimits.events + voiceLimits.notes + 1
+            : kind === 'photo'
+              ? 1
+              : kind === 'painting'
+                ? paintNodes
+                : kind === 'world'
+                  ? 181
+                  : kind === 'network'
+                    ? 33
+                    : kind === 'app'
+                      ? 32768
+                      : 8550,
     prefixItems: [head],
     items: tail.length ? { oneOf: tail } : false,
   }
@@ -332,7 +351,8 @@ export function emit(nodes) {
       fail(i)
     for (const k of Object.keys(n))
       if (!Object.hasOwn(s.properties, k) || !matches(n[k], s.properties[k])) fail(i)
-    if (kind === 'chat') source += chatLine(n)
+    if (kind === 'pretrain') source += pretrainLine(n)
+    else if (kind === 'chat') source += chatLine(n)
     else if (kind === 'voice') source += voiceLine(n)
     else if (kind === 'app')
       source +=

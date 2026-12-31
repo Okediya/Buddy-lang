@@ -34,7 +34,7 @@ export function definition(text) {
   return { name, value: strip(match[2]) }
 }
 
-function question(message) {
+export function question(message) {
   const text = strip(message)
   const match =
     /^(?:please |can you )?(?:what does (?:the word )?(.+?) mean|(?:define|explain|what is the meaning of|what['’]s the meaning of|what is|what['’]s|meaning of) (?:a |an |the word )?(.+?))(?:(?: (?:in this sentence|in|when|here|as in)\b[ :,-]*|[,:] +)(.*)|$)/iu.exec(

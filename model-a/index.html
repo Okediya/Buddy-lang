@@ -147,6 +147,9 @@
           </div>
         </form>
         <div id="examples" aria-label="Conversation starters"></div>
+        <button id="english-open" type="button" hidden>
+          <svg><use href="#book" /></svg><span>English pack</span>
+        </button>
       </section>
     </main>
     <footer>
@@ -186,6 +189,14 @@
       </button>
       <img src="./buddy.svg" width="52" height="52" alt="" />
       <h2 id="title">Model A</h2>
+      <section class="english-pack">
+        <strong>English vocabulary</strong>
+        <p id="english-status" role="status">Optional offline word meanings</p>
+        <div>
+          <button id="english-toggle" disabled>Download</button>
+          <a href="./licenses.txt" target="_blank" rel="noopener">WordNet 3.0 license</a>
+        </div>
+      </section>
       <p>
         A small transformer trained from scratch with Buddy Lang. Try a short question about AI, coding
         or science. Ask for a colored shape or type a calculation like 15% of 260.
@@ -196,11 +207,11 @@
         <p id="availability">Saving this page and the model for offline use…</p>
       </div>
       <p>
-        Try “What does bank mean?” and reply with a sentence. The context model recognizes 16 words with
-        several meanings. Teach a word by typing “Zavi means a tiny blue robot.” A separate 99-parameter
-        model connects up to six facts. Add text to search local notes. Messages and definitions stay in
-        this tab. Reload or start a new chat to clear them. Model A can misunderstand questions or give
-        incorrect answers.
+        Try “What does bank mean?” and reply with a sentence. The built-in context model recognizes 16
+        words with several meanings. Teach a word by typing “Zavi means a tiny blue robot.” A separate
+        99-parameter model connects up to six facts. Add text to search local notes. Messages and
+        definitions stay in this tab. Reload or start a new chat to clear them. Model A can misunderstand
+        questions or give incorrect answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"

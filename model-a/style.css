@@ -372,6 +372,7 @@ footer a:hover {
   margin: 0;
 }
 .chat #welcome,
+.chat #english-open,
 .chat #examples {
   display: none;
 }
@@ -540,6 +541,41 @@ dialog p {
 .facts p {
   font-size: 0.84rem;
   margin: 6px 0 12px;
+}
+#english-open {
+  display: flex;
+  margin: -8px auto 16px;
+  padding: 7px 12px;
+  background: transparent;
+  font-size: 0.82rem;
+  color: #554a9c;
+  gap: 6px;
+}
+#english-open svg {
+  width: 16px;
+  height: 16px;
+}
+#english-open:hover:not(:disabled) {
+  background: #f1efff;
+}
+.english-pack {
+  background: #f3f1ff;
+  padding: 16px;
+  border-radius: 18px;
+  margin-top: 16px;
+}
+.english-pack div {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+#english-toggle {
+  background: #4036a2;
+  color: white;
+  padding: 10px 15px;
+  font-size: 0.86rem;
 }
 .links {
   gap: 16px;

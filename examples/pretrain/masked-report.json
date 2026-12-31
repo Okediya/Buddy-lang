@@ -1,0 +1,38 @@
+{
+  "config": {
+    "kind": "pretrain",
+    "label": "Model A masked",
+    "objective": "masked",
+    "vocabulary": 16384,
+    "width": 64,
+    "window": 5,
+    "epochs": 4,
+    "rate": 0.04,
+    "seed": 17
+  },
+  "parameters": 2113471,
+  "vocabulary": 16384,
+  "words": 2652166,
+  "history": [
+    6.0581513944065595,
+    5.658747714425295,
+    5.476161555676527,
+    5.346106337926804
+  ],
+  "dev": {
+    "words": 83655,
+    "unknown": 3280,
+    "targets": 83653,
+    "loss": 5.741028253732876,
+    "perplexity": 311.384428624621,
+    "unigramPerplexity": 801.4312757802259
+  },
+  "test": {
+    "words": 84869,
+    "unknown": 4179,
+    "targets": 84866,
+    "loss": 5.793364178836947,
+    "perplexity": 328.11500726641646,
+    "unigramPerplexity": 788.2674680648142
+  }
+}

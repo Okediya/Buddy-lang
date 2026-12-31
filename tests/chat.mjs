@@ -50,7 +50,9 @@ try {
       page.on('console', (msg) => {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
+      let englishDownloads = 0
       page.on('request', (req) => {
+        if (req.url().endsWith('/english-v1.bin')) englishDownloads++
         if (!req.url().startsWith(url) || req.url().endsWith('/weights.json') || req.method() !== 'GET')
           errors.push(req.url())
       })
@@ -207,9 +209,40 @@ try {
       await page.locator('#new').click()
       assert(await page.locator('#attached').isHidden())
       assert(!/violet/.test(await send('What color is my bicycle?')))
+      assert.equal(englishDownloads, 0, 'The offline core must not fetch the optional pack')
+      await page.locator('#new').click()
+      await page.locator('#english-open').click()
+      const toggle = page.locator('#english-toggle')
+      if (!offline) {
+        assert.match(await toggle.innerText(), /Download/)
+        await toggle.click()
+      }
+      await page.getByRole('button', { name: 'Remove pack' }).waitFor()
+      assert.equal(englishDownloads, offline ? 0 : 1)
+      await page.screenshot({ path: 'test-output/model-a-' + screen + '-english-options.png' })
+      await page.locator('#close').click()
+      assert.match(await send('Define glacier'), /mass of ice/)
+      assert.match(await page.locator('.actions small').last().innerText(), /English pack/)
+      assert.match(
+        await send('What does trunk mean in a car?'),
+        /1\. noun — compartment in an automobile/,
+      )
+      await page.screenshot({ path: 'test-output/model-a-' + screen + '-english.png' })
+      assert.match(await send('The trunk of a tree.'), /1\. noun — the main stem of a tree/)
+      assert.match(await send('Explain a loop'), /repeat/i)
+      assert.match(await send('Glacier means a blue cat.'), /remember/)
+      assert.match(await send('Define glacier'), /blue cat/)
       if (offline) {
         await page.reload()
         await page.getByText('Ready offline', { exact: true }).waitFor()
+        assert.match(await send('Define glacier'), /mass of ice/)
+        await page.locator('#settings').click()
+        await toggle.click()
+        await page.getByRole('button', { name: /Download ·/ }).waitFor()
+        await page.locator('#close').click()
+        assert(!/mass of ice/.test(await send('Define glacier')))
+        assert.equal(await page.evaluate(() => caches.has('buddy-english-v1')), false)
+        assert.equal(englishDownloads, 0)
         assert.match(await send('Hello'), /Model A/)
         const standalone = await context.newPage()
         const exported = join(path, 'exported.html')

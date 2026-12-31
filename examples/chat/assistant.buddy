@@ -4,6 +4,7 @@ state facts: string = ""
 state inferred: string = ""
 state focus: string = ""
 state meaning: string = ""
+state entry: string = ""
 state memory: string = ""
 state edited: string = ""
 state remembered: string = ""
@@ -59,18 +60,24 @@ on send
   set remembered = ""
   call inferRelations(message, memory, facts) -> inferred
   set meaning = ""
+  set entry = ""
   if reading == false and inferred == ""
     call wordReply(message, focus, memory) -> meaning
+    call englishLookup(message, focus, memory, meaning) -> entry
   end
   if meaning != ""
     call wordSubject(message, focus) -> focus
   else
-    set focus = ""
+    if entry != ""
+      call englishSubject(message, focus) -> focus
+    else
+      set focus = ""
+    end
   end
-  if inferred != "" or meaning != ""
-    if meaning != ""
+  if inferred != "" or meaning != "" or entry != ""
+    if entry != "" or meaning != ""
       set facts = ""
-      set response = meaning
+      set response = entry + meaning
     else
       if reading == false
         call relationContext(message, facts) -> facts
@@ -179,6 +186,7 @@ on send
 end
 
 on changeText
+  set entry = ""
   set facts = ""
   set focus = ""
   set meaning = ""
@@ -187,6 +195,7 @@ on changeText
 end
 
 on clear
+  set entry = ""
   set facts = ""
   set focus = ""
   set meaning = ""

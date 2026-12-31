@@ -1,0 +1,38 @@
+{
+  "config": {
+    "kind": "pretrain",
+    "label": "Model A English",
+    "objective": "next",
+    "vocabulary": 16384,
+    "width": 64,
+    "window": 5,
+    "epochs": 4,
+    "rate": 0.04,
+    "seed": 17
+  },
+  "parameters": 2113471,
+  "vocabulary": 16384,
+  "words": 2652166,
+  "history": [
+    6.22423286417009,
+    5.885742045967231,
+    5.717632827277703,
+    5.5953081130652675
+  ],
+  "dev": {
+    "words": 83655,
+    "unknown": 3280,
+    "targets": 82624,
+    "loss": 5.802910321717979,
+    "perplexity": 331.2622380643752,
+    "unigramPerplexity": 801.41824512481
+  },
+  "test": {
+    "words": 84869,
+    "unknown": 4179,
+    "targets": 82778,
+    "loss": 5.911113151719302,
+    "perplexity": 369.1168098180951,
+    "unigramPerplexity": 799.0577766725232
+  }
+}

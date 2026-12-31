@@ -16,6 +16,8 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 **Word meanings** · Ask “What does bank mean?” and try two sentences, one about money and one about a river. A [small context model](examples/chat/context.buddy) helps distinguish 38 meanings of 16 words. You can also [teach the app a new word for this chat](CHAT.md#explore-word-meanings). The [new tokenizer](CHAT.md#train-with-byte-pairs) can encode unfamiliar Unicode text. The model still needs examples to learn what words mean.
 
+**Pretrain on plain text** · The [English experiment](PRETRAIN.md) trained two 2.1-million-parameter models from scratch on 2.65 million words. The [web app](https://getbuddyai.app/model-a/) offers a separate **English pack** with 76,883 dictionary entries. Try “Define glacier” and “What does trunk mean in a car?” WordNet supplies the definitions. A model trained to predict missing words helps rank them. The pack adds 4.4 MB only if you choose to download it.
+
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)

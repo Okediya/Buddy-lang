@@ -17,7 +17,10 @@ const help = `Buddy Lang ${pkg.version}
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|voice|painting|photo|app|model|network|chat print JSON Schema
+  buddy schema world|voice|painting|photo|app|model|network|chat|pretrain print JSON Schema
+  buddy train FILE.buddy CORPUS.txt   pretrain a word model on plain text
+  buddy score MODEL.json HELDOUT.txt  evaluate word predictions against word frequencies
+  buddy complete MODEL.json "prefix"  predict the next word or fill one [MASK]
   buddy parse FILE                 emit typed JSON nodes
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
@@ -154,7 +157,7 @@ async function main([command, file, input, ...rest]) {
   if (
     !file ||
     rest.length ||
-    (!(command === 'train' && ['--cpu', '--torch'].includes(input)) &&
+    (!['train', 'score', 'complete'].includes(command) &&
       command !== 'predict' &&
       command !== 'build' &&
       command !== 'serve' &&
@@ -162,6 +165,15 @@ async function main([command, file, input, ...rest]) {
   )
     throw new BuddyError('E_ARGUMENT', 'See buddy --help')
   if (command === 'schema') return write(schema(file))
+  if (command === 'score' || command === 'complete') {
+    if (!file || !input || rest.length || (file === '-' && input === '-'))
+      throw new BuddyError('E_ARGUMENT', 'Supply a model and a separate text input')
+    const { compileLanguage, corpusLimit } = await import('../src/pretrain.js')
+    const language = compileLanguage(json(await read(file, 24 * 1024 * 1024)))
+    return write(
+      command === 'score' ? language.score(await read(input, corpusLimit)) : language.predict(input),
+    )
+  }
   if (command === 'emit') return write(emit(json(await read(file, 24 * 1024 * 1024))))
   if (command === 'serve') {
     const { listen } = await import('./inference.js')
@@ -194,7 +206,20 @@ async function main([command, file, input, ...rest]) {
     if (!report.ok) process.exitCode = 1
     return write(report)
   }
+  if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*pretrain\s/.test(text)) {
+    if (!input || rest.length || (file === '-' && input === '-'))
+      throw new BuddyError('E_ARGUMENT', 'Use buddy train FILE.buddy CORPUS.txt')
+    const { trainLanguage, corpusLimit } = await import('../src/pretrain.js')
+    return write(
+      trainLanguage(text, await read(input, corpusLimit), {
+        onEpoch: ({ epoch, loss }) =>
+          console.error('Epoch ' + epoch + '   word loss ' + loss.toFixed(5)),
+      }),
+    )
+  }
   if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*chat\s/.test(text)) {
+    if (input !== undefined && !['--cpu', '--torch'].includes(input))
+      throw new BuddyError('E_ARGUMENT', 'Chat training takes --cpu or --torch')
     if (input === '--torch') {
       const { trainTorch } = await import('./train-chat.js')
       return trainTorch(text)

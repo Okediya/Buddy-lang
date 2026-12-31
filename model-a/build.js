@@ -31,7 +31,11 @@ copyFileSync(
   output('inter.woff2'),
 )
 files.push('inter.woff2')
-const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt']
+const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt', 'model-a/wordnet-license.txt']
+const packName = 'english-v1.bin'
+const pack = read('model-a/' + packName)
+// Optional, installed only on request and kept outside the core service worker.
+write(output(packName), pack)
 write(output('licenses.txt'), notices.map((f) => read(f, 'utf8')).join('\n\n'))
 // The client builds its indexes from the offline copy of the Buddy training file.
 const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
@@ -50,6 +54,11 @@ await build({
   entryPoints: entries.map((n) => 'model-a/' + n),
   outdir,
   bundle: true,
+  define: {
+    ENGLISH_DIGEST: JSON.stringify(createHash('sha256').update(pack).digest('hex')),
+    ENGLISH_BYTES: String(pack.length),
+    ENGLISH_FILE: JSON.stringify(packName),
+  },
   format: 'esm',
   minify: true,
   target: 'es2022',

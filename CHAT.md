@@ -21,6 +21,8 @@ In a normal chat, try “Remember that my bicycle is violet.” Then ask “What
 
 ## Explore word meanings
 
+For a larger vocabulary, select **English pack** on [Model A](https://getbuddyai.app/model-a/), then **Download**. The pack adds 4.4 MB and can be removed in settings. It includes definitions, related words and a set of learned word vectors. Try “Define lighthouse” or “What does pupil mean in a human eye?” The [pretraining guide](PRETRAIN.md) explains the data, how meanings are ranked and where the model makes mistakes. The following features work with the base download alone.
+
 Select **Word meanings** on [Model A](https://getbuddyai.app/model-a/). Ask “What does bank mean?” The app asks for context. Try “I deposited money at the bank.” Then try “I sat on the bank of a river.” You can also ask in a single message, such as “What does bat mean in baseball?”
 
 The experiment covers 38 meanings of 16 English words. Try **bank, bark, bat, cell, crane, date, key, light, match, model, mouse, pitch, python, spring, train** or **wave**. There are other meanings even for these words. You may get a clarification or a wrong answer.
@@ -247,7 +249,7 @@ The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artif
 
 The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
-The [service worker](model-a/sw.js) stores the two six-bit weight arrays as raw bytes and uses gzip for the downloadable Buddy programs where the browser supports it. It reconstructs the original files for offline use. The [browser test](tests/chat.mjs) compares them byte for byte. The complete set of cached response bodies including the relation model measured about 0.85 MB in Chromium, or about 0.97 MB with plain source files. Browser metadata, HTTP caches, initial network transfer and working memory are separate. The full-precision chat download is available online.
+The [service worker](model-a/sw.js) stores the two six-bit weight arrays as raw bytes and uses gzip for the downloadable Buddy programs where the browser supports it. It reconstructs the original files for offline use. The [browser test](tests/chat.mjs) compares them byte for byte. The base set of cached response bodies including the relation model measured about 0.86 MB in Chromium, or about 0.98 MB with plain source files. The optional English pack uses its own cache. Browser metadata, HTTP caches, initial network transfer and working memory are separate. The full-precision chat download is available online.
 
 ## How the site handles conversation
 

@@ -1,5 +1,6 @@
 import { chatPlan, words } from 'buddy-lang/chat'
 import { examplesFor } from './context.js'
+import { englishControls } from './english-controls.js'
 import { topicFeatures } from './meaning.js'
 import { sourceControls } from './source.js'
 import { conversation } from './session.js'
@@ -144,6 +145,7 @@ async function submit(text) {
       inferred,
       meaning,
       focus,
+      entry,
     } = app.state()
     input.value = ''
     document.body.classList.add('chat')
@@ -164,6 +166,10 @@ async function submit(text) {
         }
       }
       item.answer.append(link)
+    } else if (entry) {
+      const [title, ...definitions] = entry.split('\n\n')
+      item.answer.append(node('strong', title))
+      for (const line of definitions) item.answer.append(node('div', line, 'support'))
     } else if (inferred && response.includes('\n\n')) {
       const [summary, proof] = response.split('\n\n')
       item.answer.append(node('strong', summary), node('div', proof, 'support'))
@@ -185,23 +191,25 @@ async function submit(text) {
     }
     actions(
       item,
-      meaning
-        ? meaning.endsWith('?')
-          ? 'Clarification'
-          : 'Context model'
-        : inferred
-          ? reading
-            ? 'Relation model · ' + sourceUI.label()
-            : 'Relation model'
-          : reading
-            ? 'Local text · ' + sourceUI.label()
-            : remembered
-              ? 'Your message'
-              : generated
-                ? 'Model A'
-                : calculation
-                  ? 'Calculator'
-                  : 'Buddy app',
+      entry
+        ? 'English pack · WordNet 3.0'
+        : meaning
+          ? meaning.endsWith('?')
+            ? 'Clarification'
+            : 'Context model'
+          : inferred
+            ? reading
+              ? 'Relation model · ' + sourceUI.label()
+              : 'Relation model'
+            : reading
+              ? 'Local text · ' + sourceUI.label()
+              : remembered
+                ? 'Your message'
+                : generated
+                  ? 'Model A'
+                  : calculation
+                    ? 'Calculator'
+                    : 'Buddy app',
     )
     fit()
     scroll()
@@ -289,6 +297,7 @@ async function load() {
         ),
       ),
     )
+    await englishControls(app)
     setBusy(false)
     cachePage()
   } catch {

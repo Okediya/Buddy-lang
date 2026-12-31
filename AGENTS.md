@@ -13,6 +13,7 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | `app` | Components, typed functions, state and workflows | [App reference](APPS.md) |
 | `model` | Train a classifier or regressor locally | [Iris](examples/ml/iris.buddy) |
 | `chat` | Train a small conversational transformer and use it offline | [Chat guide](CHAT.md) |
+| `pretrain` | Predict the next word or a masked word in a text corpus | [Pretraining](PRETRAIN.md) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
 
 For a new chat model that must preserve punctuation, unfamiliar words or emoji, add `tokenizer bytepair 256` at the end of the header. See [byte-pair training](CHAT.md#train-with-byte-pairs). The limit of 94 tokens applies to each complete training pair. Count tokens with `chatPlan` and check both known and unseen prompts. Byte coverage alone does not measure understanding.

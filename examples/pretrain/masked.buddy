@@ -1,0 +1,2 @@
+// Use words on both sides of a hidden target.
+pretrain "Model A masked" objective masked vocabulary 16384 width 64 window 5 epochs 4 rate 0.04 seed 17
