@@ -83,7 +83,7 @@ A program can include 256 notes, 48 other events and 720 characters of speech, w
 Use Node.js 22.13 or newer. Checking, JSON round trips and sound effects work without voice assets. For speech, run the Python 3.9+ setup once from your project directory, then render from that same directory.
 
 ```sh
-npm install buddy-lang@0.6.0
+npm install buddy-lang@0.6.1
 npx buddy voice node_modules/buddy-lang/examples/voice/shore.buddy > shore.wav
 python3 node_modules/buddy-lang/python/voice_assets.py
 npx buddy voice node_modules/buddy-lang/examples/voice/storm.buddy > lights-out.wav

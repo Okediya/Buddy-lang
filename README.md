@@ -8,13 +8,13 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 [**Talk to Model A**](https://getbuddyai.app/model-a/) · [Train your first chat model](CHAT.md) · [Read the Buddy source](examples/chat/model-a.buddy)
 
-Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. The website and this checkout include the retrained model. The npm package at 0.6.0 includes the earlier model and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
+Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. Buddy Lang 0.6.1 includes the same 573,541 weights used on the website, the full training set and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
 
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
 
-**0.6.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
+**0.6.1 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
@@ -22,7 +22,9 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-**New in 0.6.0** · [Train a chat model](CHAT.md), generate [labeled datasets](DATASET.md), simulate falling objects, or try [timed speech and instrument notes](VOICE.md). The public playground trains dense models. Run chat training and dataset generation locally.
+**New in 0.6.1** · [Train a chat model](CHAT.md) with up to 2,048 prompts or try the updated Model A offline.
+
+You can also generate [labeled datasets](DATASET.md), simulate falling objects, or try [timed speech and instrument notes](VOICE.md). The public playground trains dense models. Run chat training and dataset generation locally.
 
 ## What you can make
 
@@ -48,7 +50,7 @@ Try **3D scene**, **2D art**, **Voice**, **Web app**, **ML model** or **PyTorch*
 With Node.js 22.13 or newer, install the CLI and try a bundled example.
 
 ```sh
-npm install buddy-lang@0.6.0
+npm install buddy-lang@0.6.1
 npx buddy --help
 npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy

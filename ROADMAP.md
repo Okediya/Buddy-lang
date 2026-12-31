@@ -1,6 +1,6 @@
 # Buddy Lang roadmap
 
-**0.6.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
+**0.6.1 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
 
 The preview is for experiments and small projects. Priorities can change with feedback. Future work has no promised dates. We track each area by what someone can reproduce today and what remains to prove.
 

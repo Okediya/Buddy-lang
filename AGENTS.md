@@ -81,7 +81,7 @@ Use Node.js 22.13 or newer and a local MCP client on the same computer as your b
   "mcpServers": {
     "buddy": {
       "command": "npx",
-      "args": ["--yes", "--package", "buddy-lang@0.6.0", "buddy", "mcp", "--playground"]
+      "args": ["--yes", "--package", "buddy-lang@0.6.1", "buddy", "mcp", "--playground"]
     }
   }
 }

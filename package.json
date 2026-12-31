@@ -1,6 +1,6 @@
 {
   "name": "buddy-lang",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -43,6 +43,9 @@
     "APPS.md",
     "AGENTS.md",
     "model-a/weights.json",
+    "model-a/session.js",
+    "model-a/questions.js",
+    "model-a/arithmetic.js",
     "scripts/build-chat.mjs",
     "scripts/bench.js",
     "scripts/painting/fit.mjs",
