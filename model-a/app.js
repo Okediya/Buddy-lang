@@ -1,3 +1,4 @@
+import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
 import { silk } from './silk.js'
@@ -107,7 +108,16 @@ async function cachePage() {
 let app,
   busy = false,
   current = ''
+const sourceUI = sourceControls(
+  () => app,
+  () => {
+    fit()
+    input.focus()
+  },
+  submit,
+)
 function setBusy(value) {
+  for (const id of ['attach', 'detach', 'summarize', 'source-name']) $(id).disabled = value || !app
   busy = value
   $('send').disabled = value || !app
   $('new').disabled = value
@@ -120,7 +130,8 @@ async function submit(text) {
   current = text.trim()
   try {
     await app.dispatch('send')
-    const { response, sceneReady, generated, calculation, relatedPrompt } = app.state()
+    const { response, sceneReady, generated, calculation, relatedPrompt, reading, remembered } =
+      app.state()
     input.value = ''
     document.body.classList.add('chat')
     thread.hidden = false
@@ -147,7 +158,18 @@ async function submit(text) {
       retry.className = 'related'
       item.col.append(retry)
     }
-    actions(item, generated ? 'Model A' : calculation ? 'Calculator' : 'Buddy app')
+    actions(
+      item,
+      reading
+        ? 'Local text · ' + sourceUI.label()
+        : remembered
+          ? 'Your message'
+          : generated
+            ? 'Model A'
+            : calculation
+              ? 'Calculator'
+              : 'Buddy app',
+    )
     fit()
     scroll()
   } catch {
@@ -173,6 +195,7 @@ $('new').onclick = async () => {
   voice.stop()
   say()
   if (app) await app.dispatch('clear')
+  sourceUI.reset()
   input.value = ''
   log.replaceChildren()
   document.body.classList.remove('chat')
@@ -182,10 +205,10 @@ $('new').onclick = async () => {
 }
 async function load() {
   try {
-    const response = await fetch('./weights.json')
+    const response = await fetch('./compact.json')
     if (!response.ok) throw new Error('Unavailable weights')
     const model = await response.json()
-    app = conversation(source, model, () => current, MODEL_A_QUESTIONS)
+    app = conversation(source, model, () => current, MODEL_A_QUESTIONS, MODEL_A_TOPICS)
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
       model.examples +
@@ -194,6 +217,8 @@ async function load() {
       ' layers · ' +
       model.config.heads +
       ' attention heads · ' +
+      model.bits +
+      '-bit download · ' +
       (app.engine === 'wasm' ? 'Buddy CPU (WebAssembly)' : 'JavaScript fallback')
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text

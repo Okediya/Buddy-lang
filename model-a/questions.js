@@ -1,3 +1,4 @@
+import { rephrase, meaningIndex } from './meaning.js'
 import { words } from 'buddy-lang/chat'
 
 // This index holds only questions. A match supplies a better phrasing to
@@ -68,7 +69,8 @@ function near(a, b) {
   )
 }
 
-export function questionIndex(questions) {
+export function questionIndex(questions, features = []) {
+  const semantic = meaningIndex(features)
   const exact = new Set(questions),
     vocabulary = new Set(),
     frequencies = new Map()
@@ -108,7 +110,7 @@ export function questionIndex(questions) {
     }
     return suggestion
   }
-  function match(prompt) {
+  function nearest(prompt) {
     if (exact.has(prompt)) return prompt
     prompt = prompt
       .replace(
@@ -170,5 +172,39 @@ export function questionIndex(questions) {
     }
     return high >= 0.63 ? best : ''
   }
-  return Object.assign(match, { related })
+  function match(prompt) {
+    if (exact.has(prompt)) return prompt
+    const cleaned = rephrase(prompt)
+    if (!cleaned) return ''
+    if (exact.has(cleaned)) return cleaned
+    if (
+      /^who (?:built|created|developed|made|programmed|invented) /.test(cleaned) &&
+      !/\b(?:you|model a)\b/.test(cleaned)
+    )
+      return ''
+    if (
+      /^how (?:old|tall|big|much|long|many|heavy|fast)\b/.test(cleaned) &&
+      !/\b(?:you|your)\b/.test(cleaned) &&
+      !/^how many (?:planets|continents)/.test(cleaned)
+    )
+      return ''
+    if (/\b(?:not|no|never|isn't|don't|except|instead of|other than|doesn't)\b/.test(cleaned)) return ''
+    if (/\b(?:invented|price|costs?|today's|boiling|temperature|buy|owns)\b/.test(cleaned)) return ''
+    return nearest(cleaned) || nearest(prompt) || semantic(cleaned)
+  }
+  // Compose two independent definitions. Don't silently drop an unknown side.
+  function comparison(prompt) {
+    const pair = prompt.match(
+      /^(?:(?:can you |what is the |what's the |explain the |tell me the |the )?(?:difference between |compare ))?(.{1,52}?) (vs|versus|and|with|to) (.{1,52})$/,
+    )
+    if (!pair || !/\b(?:compare|difference between|vs|versus)\b/.test(prompt)) return null
+    const parts = [pair[1], pair[3]].map((s) => s.replace(/^(?:an?|the) /, ''))
+    const questions = parts.map((s) =>
+      ['explain ' + s, 'what is ' + s, 'what is a ' + s, 'what is an ' + s, 'what are ' + s].find((q) =>
+        exact.has(q),
+      ),
+    )
+    return questions.every(Boolean) && questions[0] !== questions[1] ? questions : []
+  }
+  return Object.assign(match, { related, comparison })
 }

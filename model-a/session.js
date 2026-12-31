@@ -1,17 +1,65 @@
+import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
 import { createApp } from 'buddy-lang/app'
 import { parse } from 'buddy-lang/language'
-import { compileChat, words } from 'buddy-lang/chat'
+import { compileChat, words, indexText } from 'buddy-lang/chat'
 
 // Named, local capabilities only. Text from the network is never executed.
-export function conversation(source, artifact, readMessage, questions) {
+export function conversation(source, artifact, readMessage, questions, features) {
   const ask = compileChat(artifact)
-  const match = questions ? questionIndex(questions) : null
+  const verify = corroborate(features ?? [], ask)
+  const match = questions ? questionIndex(questions, features) : null
+  let lookup = null
+  function setText(text) {
+    lookup = text ? indexText(text) : null
+  }
+  function decode(request) {
+    if (!request) return ''
+    const { text, coverage, confidence, complete } = ask(request)
+    return complete && coverage === 1 && confidence >= 0.8 ? text : ''
+  }
   const app = createApp(source, {
     capabilities: {
       readMessage,
       calculate,
+      memoryEdit(message, memory) {
+        if (/^forget (?:my notes|what i (?:said|told you)|everything)[.!]?$/i.test(message)) return ''
+        const fact = message.match(/^remember(?: that| this)?(?:\s*:\s*|\s+)(.+)$/i)?.[1]?.trim()
+        if (
+          !fact ||
+          message.endsWith('?') ||
+          /^(?:my name|me|what|when|where|how|who)\b/i.test(fact) ||
+          !words(fact).length ||
+          fact.includes('\0')
+        )
+          return memory
+        const all = [fact, ...memory.split('\n').filter((s) => s && s !== fact)]
+        while (all.join('\n').length > 3000) all.pop()
+        return all.join('\n')
+      },
+      memoryReply(message, memory) {
+        if (!memory) return ''
+        if (
+          /^(?:what (?:did i (?:tell you|ask you to remember)|do you remember)|show my notes)[?.!]?$/i.test(
+            message,
+          )
+        )
+          return memory
+        if (!/^(?:what|when|how|who|where|which|why|remind me|tell me about)\b/i.test(message)) return ''
+        try {
+          const hit = indexText(memory)(message.replace(/^remind me(?: of| about)? /i, ''))
+          return hit.replace(/^Line \d+ · /, '')
+        } catch {
+          return ''
+        }
+      },
+      hasText: () => Boolean(lookup),
+      readText: (query, previous) => lookup?.(query, previous) ?? '',
+      clearText: () => {
+        lookup = null
+        return false
+      },
       normalize: (text) => words(text).join(' '),
       recall: (prompt) =>
         /^(?:(?:do you )?remember my name|who am i|what(?: is|'s) my name|tell me my name|what did i say my name was)$/.test(
@@ -60,15 +108,19 @@ export function conversation(source, artifact, readMessage, questions) {
       related: (prompt) => match?.related(prompt) ?? '',
       generate(prompt) {
         const cleaned = prompt
-          .replace(/\b(please|kindly|could you|would you)\b/g, '')
+          .replace(/\b(please|kindly|could you|would you mind|would you)\b/g, '')
           .trim()
           .replace(/ +/g, ' ')
         if (!cleaned || words(cleaned).length > 32 || cleaned.length > 1024) return ''
+        const pair = match?.comparison(cleaned)
+        if (pair) {
+          const responses = pair.map(decode)
+          return responses.length === 2 && responses.every(Boolean) && responses[0] !== responses[1]
+            ? responses.join('\n\n')
+            : ''
+        }
         const request = match ? match(cleaned) : cleaned
-        if (!request) return ''
-        const { text, coverage, confidence, complete } = ask(request)
-        if (!complete || coverage < 1 || confidence < 0.8) return ''
-        return text
+        return request ? decode(request) : verify(cleaned)
       },
       sceneShape(line) {
         if (!/^(sphere|box|tree|cylinder) at 0 1 0 color #[a-f0-9]{6}$/.test(line)) return ''
@@ -76,5 +128,5 @@ export function conversation(source, artifact, readMessage, questions) {
       },
     },
   })
-  return Object.assign(app, { engine: ask.engine })
+  return Object.assign(app, { engine: ask.engine, setText })
 }

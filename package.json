@@ -45,6 +45,7 @@
     "model-a/weights.json",
     "model-a/session.js",
     "model-a/questions.js",
+    "model-a/meaning.js",
     "model-a/arithmetic.js",
     "scripts/build-chat.mjs",
     "scripts/bench.js",

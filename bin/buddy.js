@@ -22,6 +22,7 @@ const help = `Buddy Lang ${pkg.version}
   buddy emit FILE                  validate JSON nodes and write source
   buddy run FILE                   train and report metrics and predictions
   buddy train FILE [--cpu|--torch] export weights as JSON (chat defaults to bundled C/Wasm)
+  buddy compact MODEL [4|6|8]      quantize chat weights for offline inference (default 6 bits)
   buddy ask MODEL "question" [--cpu] generate a chat reply offline from trained JSON
   buddy predict MODEL '[0,1]'      load a saved model and infer
   buddy build FILE [assets.json]   write a standalone app, painting or trained chat as HTML
@@ -123,6 +124,10 @@ async function main([command, file, input, ...rest]) {
     const png = render(await read(file, paintLimit * 3), { width, samples, time })
     if (!process.stdout.write(png)) await once(process.stdout, 'drain')
     return
+  }
+  if (command === 'compact' && file && !rest.length) {
+    const { compactChat } = await import('../src/chat.js')
+    return write(compactChat(json(await read(file, 10 * 1024 * 1024)), Number(input ?? 6)))
   }
   if (
     command === 'ask' &&

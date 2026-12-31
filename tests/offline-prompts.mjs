@@ -1,0 +1,48 @@
+// Written after choosing the compact checkpoint and matching rules.
+// Keep these separate from prompts used for development.
+export const fresh = [
+  ['What sort of things can you create for me?', /scene|code|shape|draw/i],
+  ['Are you a human being?', /model|machine|software|human/i],
+  ['Can we use this app even if my internet goes down?', /offline|download/i],
+  ['How should a beginner get started in Buddy Lang?', /world|shape|code|program|npm/i],
+  ['Give me a simple definition of a database', /data|information/i],
+  ['Is there a way to train my own chatbot?', /train|pair/i],
+  ['How would you describe a token to a beginner?', /piece|text|word/i],
+  ['In AI, why do we need examples for training?', /learn|adjust|predict/i],
+  ['Can you compare HTML with CSS?', /html.*css/is],
+  ['What do people mean when they say open source?', /code|share|change/i],
+  ['Why does the Earth spin?', /angular momentum|formation/i],
+  ['How many planets orbit the Sun?', /eight|8/i],
+  ['What are the main colors in a rainbow?', /violet/i],
+  ['What causes the change of seasons?', /tilt/i],
+  ['Name the capital city of Brazil', /Bras[ií]lia/i],
+  ['Paris is the capital of which country?', /France/],
+  ['Which is bigger, Earth or Jupiter?', /Jupiter.*(?:bigger|largest)|largest.*Jupiter/i],
+  ['I could really use a joke right now', /robot|cloud|ladder|byte/i],
+  ['Could you give me advice on studying?', /study|practice|review|memory/i],
+  ['Would you paint a black ball please?', /sphere at 0 1 0 color #/],
+]
+
+// Additional check after freezing the matcher. No exact training prompts.
+export const heldOut = [
+  ['Hey there, who are you exactly?', /Model A/i],
+  ['Are my conversations saved somewhere?', /tab|device|local/i],
+  ['Why should I use Buddy Lang?', /world|animation|simulation|create/i],
+  ['Can you describe an API in plain English?', /program|communicate/i],
+  ['How could I make a website from scratch?', /page|html/i],
+  ['Would you explain what a GPU does?', /graphic|calculation/i],
+  ['What happens during model training?', /learn|adjust|example/i],
+  ['How are training and testing different?', /test.*train|train.*test/is],
+  ['What is a prompt in everyday language?', /question|instruction/i],
+  ['Compare a database with a variable', /database.*variable/is],
+  ['Give me an example of gravity in action', /ball|fall/i],
+  ['How does the sun help plants grow?', /sugar|sunlight|plant/i],
+  ['How does sound travel through the air?', /vibrat/i],
+  ['What does an atom consist of?', /nucleus|electron|proton/i],
+  ['How come the sky is blue during the day?', /scatter/i],
+  ['Which country has Madrid as its capital?', /Spain/],
+  ['What is the capital city of Egypt called?', /Cairo/],
+  ['Could you draw me a green cylinder?', /cylinder at 0 1 0 color #/],
+  ['I am exhausted today. Any advice?', /rest|break|tired/i],
+  ['Do you know any good stories?', /robot|story|moon|star/i],
+]

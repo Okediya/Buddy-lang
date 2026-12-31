@@ -637,3 +637,96 @@ dialog p {
     transition: none !important;
   }
 }
+
+#attach {
+  color: #534c76;
+  min-height: 38px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+#attach svg,
+#attached svg {
+  width: 17px;
+  height: 17px;
+}
+#attached,
+.source-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#attached {
+  padding: 6px 8px 6px 12px;
+  margin: 0 0 10px;
+  background: #f0f0ff;
+  color: #433ba3;
+  border-radius: 14px;
+}
+#source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  white-space: nowrap;
+  min-width: 0;
+  margin-right: auto;
+}
+#detach {
+  padding: 6px;
+}
+#source-dialog {
+  width: min(94vw, 540px);
+  padding: 24px;
+}
+#source-text {
+  background: #f6f6fd;
+  border-radius: 16px;
+  height: clamp(110px, 30dvh, 300px);
+  max-height: 32dvh;
+  padding: 14px;
+  font-size: 1rem;
+  resize: vertical;
+}
+#source-text:focus-visible {
+  box-shadow: 0 0 0 2px #9c98e2;
+}
+#source-error {
+  color: #98214d;
+}
+.source-actions button {
+  min-height: 40px;
+  padding: 0 13px;
+}
+#choose-file {
+  margin-right: auto;
+  color: var(--pop);
+  background: #eeedff;
+}
+#source-save {
+  background: #191924;
+  color: white;
+}
+.actions small {
+  max-width: 55%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  #attach span {
+    display: none;
+  }
+  #attach {
+    padding: 0 8px;
+  }
+  #source-dialog {
+    padding: 18px;
+  }
+  .source-actions {
+    gap: 3px;
+  }
+  .source-actions button {
+    padding: 0 10px;
+    font-size: 0.82rem;
+  }
+}

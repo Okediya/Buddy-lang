@@ -51,7 +51,8 @@ try {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
       page.on('request', (req) => {
-        if (!req.url().startsWith(url) || req.method() !== 'GET') errors.push(req.url())
+        if (!req.url().startsWith(url) || req.url().endsWith('/weights.json') || req.method() !== 'GET')
+          errors.push(req.url())
       })
       await page.goto(url)
       await page.getByText('Ready offline', { exact: true }).waitFor()
@@ -62,12 +63,29 @@ try {
       await page.locator('#settings').click()
       assert.match(await page.locator('#state').innerText(), /573,541/)
       assert.match(await page.locator('#stats').innerText(), /WebAssembly/)
+      assert.match(await page.locator('#stats').innerText(), /6-bit/)
       await page.locator('#close').click()
+      const local = await page.evaluate(async () => {
+        const keys = (await caches.keys()).filter((k) => k.startsWith('buddy-model-a-'))
+        const cache = await caches.open(keys[0])
+        const items = await cache.keys()
+        const sizes = {}
+        for (const req of items)
+          sizes[new URL(req.url).pathname] = (await (await cache.match(req)).arrayBuffer()).byteLength
+        return { count: keys.length, sizes }
+      })
+      assert.equal(local.count, 1)
+      assert(!local.sizes['/model-a/weights.json'])
+      assert(local.sizes['/model-a/compact.json'] < 700000)
+      const total = Object.values(local.sizes).reduce((a, b) => a + b, 0)
+      console.log('Cache payload', total, 'bytes')
+      assert(total < 1000000)
+
       await page.getByText('Draw a blue ball', { exact: true }).click()
       const reply = () => page.locator('.answer').last().innerText()
       const send = async (text) => {
         const n = await page.locator('.answer').count()
-        await page.locator('textarea').fill(text)
+        await page.locator('#message').fill(text)
         await page.keyboard.press('Enter')
         await page.locator('.answer').nth(n).waitFor()
         return reply()
@@ -90,6 +108,40 @@ try {
       assert.match(await send('who are you'), /Model A/)
       assert.match(await send('Explain gravity'), /Earth/)
       assert.match(await send('Tell me more'), /ball/)
+      assert.match(await send('Compare a CPU and a GPU'), /CPU.*GPU/is)
+      assert.match(await send('Remember that my bicycle is violet.'), /remember/)
+      assert.match(await send('What color is my bicycle?'), /violet/)
+      await page.locator('#attach').click()
+      await page
+        .locator('#source-text')
+        .fill('Comet club meets on Friday at 9 am.\nComet club costs 32 dollars.')
+      await page.locator('#source-save').click()
+      assert.match(await send('When does Comet club meet?'), /Line 1.*Friday/)
+      assert.match(await send('How much does it cost?'), /Line 2.*32 dollars/)
+      assert.match(await send('Who designed the telescope?'), /couldn’t find/)
+      await page.locator('#message').fill('draft')
+      await page.locator('#summarize').click()
+      await page
+        .locator('.answer')
+        .filter({ hasText: /Friday.*32 dollars/s })
+        .waitFor()
+      assert.equal(await page.locator('#message').inputValue(), 'draft')
+      await page.screenshot({ path: 'test-output/model-a-' + screen + '-source.png' })
+      await page.locator('#detach').click()
+      assert.match(await send('Hello'), /Model A/)
+      await page.locator('#attach').click()
+      await page.locator('#source-file').setInputFiles({
+        name: 'book.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from('Lime Street was written by Ana. <img src=x>'),
+      })
+      await page.locator('#source-save').click()
+      assert.match(await send('Who wrote Lime Street?'), /Ana/)
+      assert.match(await send('summary'), /<img src=x>/)
+      assert.equal(await page.locator('.answer img').count(), 0)
+      await page.locator('#new').click()
+      assert(await page.locator('#attached').isHidden())
+      assert(!/violet/.test(await send('What color is my bicycle?')))
       if (offline) {
         await page.reload()
         await page.getByText('Ready offline', { exact: true }).waitFor()
@@ -98,7 +150,7 @@ try {
         const exported = join(path, 'exported.html')
         await writeFile(
           exported,
-          await chatPage(JSON.parse(await readFile('model-a/weights.json', 'utf8'))),
+          await chatPage(JSON.parse(await readFile('site-dist/model-a/compact.json', 'utf8'))),
         )
         standalone.on('request', (req) => errors.push(req.url()))
         await standalone.setContent(await readFile(exported, 'utf8'))

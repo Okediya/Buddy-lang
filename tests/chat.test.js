@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync as read } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { parseProgram, emit, check, schema } from 'buddy-lang/agent'
-import { chatPlan, compileChat, words } from 'buddy-lang/chat'
+import { chatPlan, compileChat, compactChat, words } from 'buddy-lang/chat'
 import { conversation } from '../model-a/session.js'
 import { chatPage } from '../bin/chat-page.js'
 
@@ -57,6 +57,7 @@ test('diagnose invalid chat source and refuse malformed artifacts', () => {
   assert.throws(() => ask('hello '.repeat(96)), /94 words/)
 })
 test('all 48 held-out color and object prompts decode to valid Buddy scenes', () => {
+  const compact = compileChat(compactChat(model))
   const known = new Set(plan.nodes.slice(1).map((n) => words(n.label).join(' ')))
   for (const [kind, syn, color, hex] of [
     ['sphere', 'ball', 'blue', '#326bff'],
@@ -72,6 +73,9 @@ test('all 48 held-out color and object prompts decode to valid Buddy scenes', ()
           (color === 'orange' ? prefix.replace(/ a $/, ' an ') : prefix) + color + ' ' + name
         assert(!known.has(prompt))
         const result = ask(prompt)
+        const small = compact(prompt)
+        assert.equal(small.text, expected, prompt)
+        assert(small.complete && small.confidence >= 0.8)
         assert.equal(result.text, expected, prompt)
         assert(result.complete && result.coverage === 1 && result.confidence >= 0.8)
         assert(check('world "Studio" grid off focus 1\n' + result.text).ok)

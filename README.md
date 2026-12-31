@@ -8,7 +8,9 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 [**Talk to Model A**](https://getbuddyai.app/model-a/) · [Train your first chat model](CHAT.md) · [Read the Buddy source](examples/chat/model-a.buddy)
 
-Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. Buddy Lang 0.6.1 includes the same 573,541 weights used on the website, the full training set and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
+Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. Buddy Lang 0.6.1 includes the original 573,541 weights, the full training set and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
+
+**Offline chat preview** · The [web app](https://getbuddyai.app/model-a/) uses a 6-bit copy of Model A. Its offline files total less than 1 MB. Add text to search a local file or type “Remember that my bicycle is violet” to give it a fact for this chat. The [compact export tools](CHAT.md#make-an-offline-model-smaller) are in this checkout. The npm release still uses full precision.
 
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 

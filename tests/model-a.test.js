@@ -1,18 +1,19 @@
+import { topicFeatures } from '../model-a/meaning.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync as read } from 'node:fs'
-import { chatPlan, compileChat, trainChat, words } from 'buddy-lang/chat'
+import { chatPlan, compileChat, compactChat, trainChat, words } from 'buddy-lang/chat'
 import { conversation } from '../model-a/session.js'
 import { calculate } from '../model-a/arithmetic.js'
 import { development, challenge, unsupported } from './model-a-prompts.mjs'
 
-const artifact = JSON.parse(read('model-a/weights.json', 'utf8'))
+const artifact = compactChat(JSON.parse(read('model-a/weights.json', 'utf8')))
 const source = read('examples/chat/assistant.buddy', 'utf8')
 const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
 const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
 function open() {
   let message
-  const app = conversation(source, artifact, () => message, questions)
+  const app = conversation(source, artifact, () => message, questions, topicFeatures(plan.nodes))
   return {
     reset: () => app.dispatch('clear'),
     async ask(text) {
@@ -43,7 +44,7 @@ for (const [label, samples] of [
     }
     t.diagnostic('Concept matches out of ' + samples.length + ' prompts. Raw ' + direct + ', app ' + web)
     assert(direct >= (samples === development ? 25 : 8))
-    assert(web >= (samples === development ? 34 : 5))
+    assert(web >= (samples === development ? 38 : 17))
   })
 }
 test('unsupported subjects are declined', async () => {

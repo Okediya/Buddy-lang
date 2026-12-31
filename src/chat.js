@@ -1,10 +1,12 @@
+export { indexText, textLimit } from './chat/reading.js'
+import { quantize, unpack } from './chat/quantize.js'
 import wasm from './chat/decode-wasm.js'
 import { instantiate, decodeWith } from './chat/engine.js'
 export { trainChat } from './chat/train.js'
 import { decoder } from './chat-inference.js'
-import {BuddyError} from './syntax.js'
-import {chatLimits, chatRanges, words} from './chat/plan.js'
-export {chatLimits,chatRanges,chatLine,words,chatPlan,parseChat} from './chat/plan.js'
+import { BuddyError } from './syntax.js'
+import { chatLimits, chatRanges, words } from './chat/plan.js'
+export { chatLimits, chatRanges, chatLine, words, chatPlan, parseChat } from './chat/plan.js'
 
 export function compileChat(model, { engine = 'auto' } = {}) {
   if (!['auto', 'wasm', 'js'].includes(engine))
@@ -30,12 +32,19 @@ export function compileChat(model, { engine = 'auto' } = {}) {
   return Object.assign(ask, { engine: selected })
 }
 
-export function chatWithDecoder(model, makeDecoder) {
+export function compactChat(model, bits = 6) {
+  if (model?.format !== 'buddy.chat.v1')
+    throw new BuddyError('E_MODEL', 'Start with original buddy.chat.v1 weights')
+  const data = readModel(model).data
+  return { ...model, format: 'buddy.chat.q1', bits, weights: quantize(data, bits) }
+}
+
+function readModel(model) {
   const bad = () => {
-    throw new BuddyError('E_MODEL', 'Invalid buddy.chat.v1 artifact')
+    throw new BuddyError('E_MODEL', 'Invalid buddy.chat artifact')
   }
-  if (model?.format !== 'buddy.chat.v1') bad()
-  const { config, inputs, outputs, weights } = model
+  if (model?.format !== 'buddy.chat.v1' && model?.format !== 'buddy.chat.q1') bad()
+  const { config, inputs, outputs } = model
   const { context, vocabulary } = chatLimits
   for (const k of ['width', 'heads', 'layers']) {
     const n = config?.[k],
@@ -56,22 +65,12 @@ export function chatWithDecoder(model, makeDecoder) {
       bad()
   }
   const size = (vocab + context) * d + layers * (12 * d * d + 13 * d) + vocab * (d + 1)
-  if (
-    model.parameters !== size ||
-    typeof weights !== 'string' ||
-    weights.length !== 4 * Math.ceil((size * 4) / 3)
-  )
-    bad()
-  let binary
-  try {
-    binary = atob(weights)
-  } catch {
-    bad()
-  }
-  if (binary.length !== size * 4) bad()
-  const bytes = new DataView(Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer)
-  const data = Float32Array.from({ length: size }, (_, i) => bytes.getFloat32(i * 4, true))
-  if (!data.every(Number.isFinite)) bad()
+  if (model.parameters !== size) bad()
+  return { data: unpack(model, size, bad), config, inputs, outputs, vocab, context, offset }
+}
+
+export function chatWithDecoder(model, makeDecoder) {
+  const { data, config, inputs, outputs, vocab, context, offset } = readModel(model)
   const run = makeDecoder(data, config, vocab, context, offset)
   const ids = new Map(inputs.map((word, i) => [word, i + 4]))
   return (message) => {

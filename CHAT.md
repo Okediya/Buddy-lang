@@ -6,6 +6,19 @@ Model A is a small English chat experiment. It learns from question and answer p
 
 Open the page online once. When **Ready offline** appears, bookmark the exact address, including the trailing slash. Reopen it in the same browser profile. The browser stores the page and model locally. Clearing site data or browser storage eviction can remove them. The separate 3D playground and external links need a connection.
 
+### Ask about something new
+
+On [Model A](https://getbuddyai.app/model-a/), press **Add text** (the paperclip on a phone). Paste notes or open a UTF-8 text file, then choose **Use text**. Try these two lines.
+
+```text
+The Juniper workshop begins on Saturday at 9 am.
+The Juniper workshop costs 18 euros.
+```
+
+Ask “When does the Juniper workshop start?” and then “How much does it cost?” You should see the relevant sentences with their line numbers. **Summarize** picks up to three sentences in their original order. Remove the attachment to return to general chat. This works offline and uses only the selected text. Avoid sensitive information on shared devices.
+
+In a normal chat, try “Remember that my bicycle is violet.” Then ask “What color is my bicycle?” The Buddy program stores recent facts you explicitly mark, up to 3,000 characters in this chat. “Show my notes” lists them and “Forget my notes” clears that memory. Previous messages remain visible until you start a new chat or reload. Both actions clear facts and remove the attachment. This never updates the weights.
+
 ## Write your first model
 
 Save this as `sprout.buddy`, or use [the example](examples/chat/tiny.buddy).
@@ -120,11 +133,27 @@ console.log(compileChat(sprout)('hi'))
 
 The low-level `ask` function drops unknown words. Its `coverage` reports the fraction recognized. The `confidence` field is the lowest selected-token probability, including the end marker. It does not measure factual correctness. Check `complete` and validate any generated code before use.
 
+## Make an offline model smaller
+
+The [compact model](https://getbuddyai.app/model-a/compact.json) and the commands below require the current GitHub checkout. The published 0.6.1 CLI uses full precision. Existing downloads at [weights.json](https://getbuddyai.app/model-a/weights.json) still work with it. You can use the web app without installing anything.
+
+```sh
+node bin/buddy.js compact model-a/weights.json 6 > small.json
+node bin/buddy.js ask small.json "Explain inference"
+node bin/buddy.js build small.json > small.html
+```
+
+The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artifacts, groups 32 numbers at a time, and stores integer codes with a shared scale. The new `buddy.chat.q1` format supports 4, 6 (default) or 8 bits per code. The JavaScript equivalent is `compactChat(model, 6)` from `buddy-lang/chat`. Both decoders and `ask --cpu` expand weights to 32-bit floats on load. This saves storage. Working memory still includes the expanded model. Keep the original file for new exports and check quality on your own queries.
+
+The site caches only the 6-bit version. Model A's weights file shrank from 3,075,988 bytes to 686,273 bytes. In the local browser test, the whole offline cache held about 0.96 MB of response bodies, down from 3.31 MB. These are uncompressed asset sizes, excluding browser metadata. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
+
 ## How the site handles conversation
 
 [The Buddy app](examples/chat/assistant.buddy) manages greetings by name, topic follow-ups and shape edits through local [host functions](model-a/session.js). Try “Draw a blue ball” followed by “Make it red”. When the model generates a recognized object line, the app adds a world header and links to the playground. The model itself receives one prompt at a time. The site labels app replies separately. The [local calculator](model-a/arithmetic.js) handles short arithmetic expressions like `15% of 260` and labels the result **Calculator**.
 
-The web app builds a [search index](model-a/questions.js) of the training questions. It checks for common variations in wording and spelling, then sends a matching prompt to the model. The model still generates each token of the reply. Supported color and shape combinations go directly to the decoder. Prompts for generation are limited to 32 words after cleanup. If the app cannot match a question, it may offer a shorter one to tap. It also declines incomplete or low-confidence answers. The app can still match the wrong question or decline a useful one. The CLI and standalone HTML use the model directly and skip these site features.
+The web app [matches questions](model-a/questions.js) using common word forms and spelling variants. A [topic index](model-a/meaning.js) links words in training questions and replies to possible prompts. It can find a subject using clues, such as the words “plants” and “sugar”. For some unfamiliar prompts the app also checks whether the raw model and a matching topic independently produce the same answer. A comparison such as “CPU vs GPU” can call the model twice and show both definitions. The matching logic is a feature of the app. The transformer still sees a single prompt at a time. The CLI and standalone HTML use the model directly.
+
+Prompts for model generation are limited to 32 words after cleanup. The app can still pick a poor match, miss an answer or produce an incorrect one. For unknown questions, it may offer a shorter question to tap. The separate [text reader](src/chat/reading.js) accepts up to 100,000 characters and 5,000 sentence fragments. It uses word forms, a small English synonym list, weighted term matching and the previous question to select quotes. It can miss a relevant sentence or quote a sentence that only partly answers the question. File text is treated as data. No file is uploaded or sent to the model.
 
 The site keeps messages in the current tab. Reloading or starting a new chat clears the conversation. Dictation requires browser support for on-device English speech recognition and may require installing a language pack. Read-aloud requires a local English voice. Text chat works independently.
 
@@ -134,21 +163,23 @@ Run `npm run model-a` to build the full site into `site-dist/model-a/`. Serve th
 
 We trained the current model from scratch for 32 passes with the native CPU trainer. It has 573,541 learned parameters. Its 1,859 examples come from 223 `pair` statements plus alternative questions written with `also`. Many examples teach the same reply. This is a small English model that often repeats the examples. It does not learn from your chat.
 
-We compared the [previous model and app](https://github.com/Okediya/Buddy-lang/tree/v0.6.0) with this version using the same [wording checks](tests/model-a-prompts.mjs). The exact prompts are absent from the training set. We used the 40 development prompts to guide the work and wrote the 20 harder prompts separately. These small sets help us compare versions. They cannot predict general conversation quality.
+The compact web app reuses the 0.6.1 checkpoint. We compared it with the [0.6.1 app](https://github.com/Okediya/Buddy-lang/tree/v0.6.1). We reset the chat for each question and tested whether the first generated answer contained an expected term. The [original checks](tests/model-a-prompts.mjs) and [additional checks](tests/offline-prompts.mjs) are small English samples. They measure changes to this app and can count a partially relevant reply as a match. They do not measure general accuracy.
 
-| Prompts with an expected term in the reply | Previous model alone | New model alone | Previous app | New app |
-| --- | ---: | ---: | ---: | ---: |
-| Development questions | 13/40 | 35/40 | 2/40 | 38/40 |
-| Harder phrasing | 5/20 | 10/20 | 2/20 | 7/20 |
+| Wording checks | 0.6.1 app | Compact app |
+| --- | ---: | ---: |
+| Development prompts | 38/40 | 39/40 |
+| Harder prompts used while improving matching | 7/20 | 19/20 |
+| Additional prompts used to assess the fallback | 2/20 | 9/20 |
+| New prompts after matching rules were frozen | 5/20 | 12/20 |
 
-[The test](tests/model-a.test.js) resets the conversation for each question and checks the first reply with a regular expression. A match can be misleading and a correct paraphrase can miss. Declines and related-question suggestions count as misses. The raw model drops unfamiliar words and sometimes guesses. The app is more cautious. It declined all ten unsupported requests we checked.
+The last set has no exact training questions. One prompt in the additional set also occurs in training. Even in the last set, a reply explaining how to start a Buddy project matched the word “world” without explaining why to use Buddy Lang. Both apps declined the ten unsupported prompts in the original checks. The raw 6-bit decoder retained the full model’s scores of 35/40 and 10/20 on the first two sets. The higher site scores come from the app’s matching and comparison features.
 
 We also withheld every example of a blue sphere, yellow box, orange cylinder and pink tree. The [drawing test](tests/chat.test.js) tries two names and six prompt templates per combination, checks that the expected lines were absent during training, and parses the generated scenes. All 48 decoded correctly. This only tests recombining familiar objects and colors. The [original PyTorch weights](https://github.com/Okediya/Buddy-lang/blob/48b31e50caf3e50b8db3cfde1d35d8b5276808bb/model-a/weights.json) remain available for comparison.
 
-This command runs just the conversation checks and prints both scores.
+This command runs the conversation checks and prints the current scores.
 
 ```sh
-node --test tests/model-a.test.js
+node --test tests/model-a.test.js tests/compact.test.js
 ```
 
 Run `npm test` for the language, finite-difference gradient and model checks. Use `BUDDY_TEST_CC=1 npm test` to include direct CPU compilation and weight interoperability. Run `npm run test:chat` with Chromium installed to test the website online, after a browser restart with the origin stopped, and after an offline reload. Set `CHROMIUM` to your browser executable if it is outside `/usr/bin/chromium`.

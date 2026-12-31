@@ -19,6 +19,11 @@
   <body>
     <svg id="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
+        <symbol id="clip" viewBox="0 0 24 24">
+          <path
+            d="M20 11.5 11.4 20a6 6 0 0 1-8.5-8.5l9.2-9.1a4 4 0 0 1 5.7 5.6l-9.2 9.2a2 2 0 0 1-2.8-2.9l8.6-8.5"
+          />
+        </symbol>
         <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
         <symbol id="adjust" viewBox="0 0 24 24">
           <path d="M3 7h9m5 0h4M3 17h4m5 0h9" />
@@ -82,17 +87,34 @@
       <section id="dock">
         <p id="notice" role="status" hidden></p>
         <form id="composer">
+          <div id="attached" hidden>
+            <svg><use href="#clip" /></svg>
+            <button type="button" id="source-name" title="Review or edit text"></button>
+            <button type="button" id="summarize">Summarize</button>
+            <button type="button" id="detach" aria-label="Remove text">
+              <svg><use href="#x" /></svg>
+            </button>
+          </div>
           <textarea
             id="message"
             aria-label="Message Model A"
             rows="1"
-            maxlength="320"
+            maxlength="1024"
             placeholder="Message Model A…"
             autocomplete="off"
           ></textarea>
           <div class="controls">
             <button type="button" id="mode">
               <svg><use href="#down" /></svg><span>Saving locally…</span>
+            </button>
+            <button
+              type="button"
+              id="attach"
+              disabled
+              aria-label="Add text"
+              title="Ask about a text file or pasted notes"
+            >
+              <svg><use href="#clip" /></svg><span>Add text</span>
             </button>
             <button
               type="button"
@@ -122,6 +144,33 @@
       <svg><use href="#lock" /></svg><span>On this device</span><i></i>Built with
       <a href="/buddy-lang/">Buddy Lang</a>
     </footer>
+    <dialog id="source-dialog" aria-labelledby="source-title">
+      <h2 id="source-title">Ask about your text</h2>
+      <p>
+        Paste up to 100,000 characters or open a plain text file. Model A will quote relevant lines from
+        this text until you remove it. Everything stays in this tab.
+      </p>
+      <textarea
+        autofocus
+        id="source-text"
+        aria-label="Source text"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="Paste your notes here…"
+      ></textarea>
+      <input
+        type="file"
+        id="source-file"
+        accept=".txt,.md,.buddy,.csv,text/plain,text/markdown"
+        hidden
+      />
+      <p role="alert" id="source-error"></p>
+      <div class="source-actions">
+        <button id="choose-file">Open file</button>
+        <button id="source-cancel">Cancel</button>
+        <button id="source-save">Use text</button>
+      </div>
+    </dialog>
     <dialog id="options" aria-labelledby="title">
       <button id="close" aria-label="Close details" class="circle">
         <svg><use href="#x" /></svg>
@@ -138,9 +187,10 @@
         <p id="availability">Saving this page and the model for offline use…</p>
       </div>
       <p>
-        The app matches similar questions and uses a local calculator for math. Messages stay in this
-        tab. Reload or start a new chat to clear them. Model A can misunderstand questions or give
-        incorrect answers.
+        The app matches similar questions and calculates basic math. Say “Remember that” to save a fact
+        for this chat. Add text to search your own notes offline. Messages and notes stay in this tab.
+        Reload or start a new chat to clear them. Model A can misunderstand questions or give incorrect
+        answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"
@@ -149,7 +199,9 @@
       </p>
       <div class="links">
         <a href="./model-a.buddy" download>Training code</a
-        ><a href="./assistant.buddy" download>App code</a><a href="./weights.json" download>Weights</a
+        ><a href="./assistant.buddy" download>App code</a
+        ><a href="./compact.json" download>6-bit weights</a
+        ><a href="./weights.json" download>32-bit weights (online)</a
         ><a href="./licenses.txt" target="_blank" rel="noopener">Licenses</a>
       </div>
     </dialog>
