@@ -418,6 +418,16 @@ footer a:hover {
   padding-top: 4px;
   white-space: pre-wrap;
 }
+.related {
+  margin-top: 10px;
+  padding: 9px 14px;
+  color: #4036a2;
+  background: #edecff;
+}
+.related svg {
+  width: 16px;
+  height: 16px;
+}
 .actions {
   display: flex;
   gap: 3px;

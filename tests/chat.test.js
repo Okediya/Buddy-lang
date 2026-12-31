@@ -18,14 +18,14 @@ test('chat data, typed nodes, CLI training plan and exported weights agree', () 
     assert.deepEqual(parseProgram(emit(nodes)), nodes)
   }
   assert.equal(schema('chat').prefixItems[0].properties.kind.const, 'chat')
-  assert.equal(check(source).summary.examples, 751)
+  assert.equal(check(source).summary.examples, 1859)
   assert.equal(check(plan.network).ok, true)
   assert.equal(model.examples, plan.rows.length)
   for (const k of ['inputs', 'outputs', 'network', 'config', 'parameters'])
     assert.deepEqual(model[k], plan[k])
   assert.equal(model.loss.length, model.config.epochs)
   assert(model.loss.at(-1) < model.loss[0])
-  assert.equal(model.parameters, 183254)
+  assert.equal(model.parameters, 573541)
   const cli = execFileSync(process.execPath, ['bin/buddy.js', 'ask', 'model-a/weights.json', 'Hello!'])
   assert.deepEqual(JSON.parse(cli), ask('hello'))
 })
@@ -40,7 +40,10 @@ test('diagnose invalid chat source and refuse malformed artifacts', () => {
     ['pair "hey" "hey" more', 'E_EXTRA'],
   ])
     assert.equal(check('chat "Test"\n' + body).diagnostics[0].code, code)
-  assert.equal(check(source.replace('heads 4', 'heads 3')).diagnostics[0].code, 'E_SHAPE')
+  assert.equal(
+    check('chat "Invalid" width 8 heads 3 layers 1 epochs 1 rate 0.002 seed 17').diagnostics[0].code,
+    'E_SHAPE',
+  )
   for (const invalid of [
     null,
     {},
@@ -78,7 +81,12 @@ test('all 48 held-out color and object prompts decode to valid Buddy scenes', ()
 })
 test('the app distinguishes generated replies from memory and out-of-scope handling', async () => {
   let message
-  const session = conversation(app, model, () => message)
+  const session = conversation(
+    app,
+    model,
+    () => message,
+    plan.nodes.slice(1).map((n) => words(n.label).join(' ')),
+  )
   async function send(input, pattern, generated = true) {
     message = input
     await session.dispatch('send')

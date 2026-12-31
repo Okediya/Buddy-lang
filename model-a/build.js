@@ -1,3 +1,4 @@
+import { chatPlan, words } from 'buddy-lang/chat'
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -18,10 +19,22 @@ copyFileSync(
 files.push('inter.woff2')
 const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt']
 write(output('licenses.txt'), notices.map((f) => read(f, 'utf8')).join('\n\n'))
+// Distribute only the wording of the public questions in the matcher.
+const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
+const model = JSON.parse(read('model-a/weights.json', 'utf8'))
+if (
+  plan.rows.length !== model.examples ||
+  plan.network !== model.network ||
+  JSON.stringify(plan.inputs) !== JSON.stringify(model.inputs) ||
+  JSON.stringify(plan.outputs) !== JSON.stringify(model.outputs)
+)
+  throw new Error('Model A source and weights do not match')
+const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
 const entries = ['app.js']
 await build({
   entryPoints: entries.map((n) => 'model-a/' + n),
   outdir,
+  define: { MODEL_A_QUESTIONS: JSON.stringify(questions) },
   bundle: true,
   format: 'esm',
   minify: true,

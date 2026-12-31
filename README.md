@@ -8,7 +8,7 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 [**Talk to Model A**](https://getbuddyai.app/model-a/) · [Train your first chat model](CHAT.md) · [Read the Buddy source](examples/chat/model-a.buddy)
 
-Model A is a small experimental transformer trained from scratch on 751 examples. Ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. Version 0.6.0 adds a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
+Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. The website and this checkout include the retrained model. The npm package at 0.6.0 includes the earlier model and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
 
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 

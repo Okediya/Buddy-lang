@@ -120,7 +120,7 @@ async function submit(text) {
   current = text.trim()
   try {
     await app.dispatch('send')
-    const { response, sceneReady, generated } = app.state()
+    const { response, sceneReady, generated, calculation, relatedPrompt } = app.state()
     input.value = ''
     document.body.classList.add('chat')
     thread.hidden = false
@@ -141,7 +141,13 @@ async function submit(text) {
       }
       item.answer.append(link)
     } else item.answer.textContent = response
-    actions(item, generated ? 'Model A' : 'Buddy app')
+    if (relatedPrompt) {
+      const label = relatedPrompt[0].toUpperCase() + relatedPrompt.slice(1)
+      const retry = button(label, 'up', () => submit(label), true)
+      retry.className = 'related'
+      item.col.append(retry)
+    }
+    actions(item, generated ? 'Model A' : calculation ? 'Calculator' : 'Buddy app')
     fit()
     scroll()
   } catch {
@@ -179,7 +185,7 @@ async function load() {
     const response = await fetch('./weights.json')
     if (!response.ok) throw new Error('Unavailable weights')
     const model = await response.json()
-    app = conversation(source, model, () => current)
+    app = conversation(source, model, () => current, MODEL_A_QUESTIONS)
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
       model.examples +

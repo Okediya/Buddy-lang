@@ -7,10 +7,13 @@ state suggestion: string = ""
 state person: string = ""
 state shape: string = ""
 state topic: string = ""
+state calculation: string = ""
+state relatedPrompt: string = ""
+state recallName: bool = false
 state sceneReady: bool = false
 state generated: bool = false
 
-fn more(t: string): bool = t == "more" or t == "tell me more" or t == "another" or t == "another one" or t == "one more" or t == "give me an example"
+fn more(t: string): bool = t == "more" or t == "tell me more" or t == "another" or t == "another one" or t == "one more" or t == "give me an example" or t == "one more please" or t == "more please" or t == "next" or t == "what is the answer" or t == "i give up" or t == "can you tell me more"
 
 heading "What’s on your mind?"
 button "What is Buddy Lang?", learn
@@ -30,37 +33,52 @@ end
 on send
   call readMessage() -> message
   call normalize(message) -> prompt
+  call calculate(message) -> calculation
+  call recall(prompt) -> recallName
   call introduction(message) -> response
   set sceneReady = false
+  set relatedPrompt = ""
   set generated = false
-  if response != ""
-    set person = response
-    set response = "Nice to meet you, " + person + "."
+  if calculation != ""
+    set response = calculation
+    set topic = ""
+    set shape = ""
   else
-    if prompt == "what is my name" or prompt == "what's my name" or prompt == "do you remember my name"
-      if person != ""
-        set response = "You told me your name is " + person + "."
-      else
-        set response = "I don’t know your name yet. Try saying “My name is …”"
-      end
+    if response != ""
+      set person = response
+      set response = "Nice to meet you, " + person + "."
     else
-      if more(prompt) and topic != ""
-        set prompt = topic
-      end
-      if shape != ""
-        call recolor(prompt, shape) -> prompt
-      end
-      call generate(prompt) -> response
-      set generated = response != ""
-      if generated
-        call nextQuestion(prompt) -> topic
-        call sceneShape(response) -> shape
-        if shape != ""
-          set response = "world \"Studio\" grid off focus 1\n" + response
-          set sceneReady = true
+      if recallName
+        if person != ""
+          set response = "You told me your name is " + person + "."
+        else
+          set response = "I don’t know your name yet. Try saying “My name is …”"
         end
       else
-        set response = "I haven’t learned that yet. Try asking about Buddy Lang, gravity or a shape like a purple cube."
+        if more(prompt) and topic != ""
+          set prompt = topic
+        end
+        if shape != ""
+          call recolor(prompt, shape) -> prompt
+        end
+        call generate(prompt) -> response
+        set generated = response != ""
+        if generated
+          call nextQuestion(prompt) -> topic
+          call sceneShape(response) -> shape
+          if shape != ""
+            set response = "world \"Studio\" grid off focus 1\n" + response
+            set sceneReady = true
+          end
+        else
+          set topic = ""
+          call related(prompt) -> relatedPrompt
+          if relatedPrompt != ""
+            set response = "I haven’t learned that yet. I can explain a related topic."
+          else
+            set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+          end
+        end
       end
     end
   end
@@ -69,6 +87,8 @@ on send
 end
 
 on clear
+  set calculation = ""
+  set recallName = false
   set person = ""
   set shape = ""
   set topic = ""
@@ -77,5 +97,6 @@ on clear
   set suggestion = ""
   set response = ""
   set sceneReady = false
+  set relatedPrompt = ""
   set generated = false
 end

@@ -11,7 +11,7 @@ export const chatRanges = {
   rate: [0.00001, 0.1],
   seed: [0, 2147483647],
 }
-export const chatLimits = { rows: 768, context: 96, vocabulary: 2048 }
+export const chatLimits = { rows: 2048, context: 96, vocabulary: 2048 }
 export const words = (text) =>
   text
     .normalize('NFKC')
@@ -62,7 +62,7 @@ export function chatPlan(source) {
         fail('E_SHAPE', 'Width must divide evenly across heads', undefined, start)
       nodes.push(node)
     } else {
-      if (rows.length >= chatLimits.rows) fail('E_LIMIT', 'Use up to 768 examples', undefined, start)
+      if (rows.length >= chatLimits.rows) fail('E_LIMIT', 'Use up to 2048 examples', undefined, start)
       if (kind !== 'pair' && !(kind === 'also' && answer))
         fail('E_KIND', 'Use pair "question" "answer", then optional also lines', undefined, start)
       const label = quoted(320),

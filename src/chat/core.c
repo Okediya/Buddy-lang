@@ -12,7 +12,7 @@ __attribute__((import_module("math"), import_name("log"))) extern float logf(flo
 #include <math.h>
 #endif
 
-enum { D = 128, T = 96, H = 8, L = 4, V = 2048, N = 768,
+enum { D = 128, T = 96, H = 8, L = 4, V = 2048, N = 2048,
        MAX_PARAMS = (V + T)*D + L*(12*D*D + 13*D) + V*(D+1) };
 
 typedef struct { int w, b, in, out; } Layer;
