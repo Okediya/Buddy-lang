@@ -1,5 +1,6 @@
 import { createApp, parseApp } from './app.js'
 import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat/plan.js'
+import { maxMerges } from './chat/bytepair.js'
 import {
   parse,
   format,
@@ -77,6 +78,7 @@ export function check(source) {
       const { config, inputs, outputs, parameters, rows } = chatPlan(source)
       summary = {
         title: config.label,
+        ...(config.bytepair === undefined ? {} : { tokenizer: 'bytepair', merges: inputs.length - 256 }),
         vocabulary: inputs.length + outputs.length + 4,
         parameters,
         examples: rows.length,
@@ -172,15 +174,20 @@ function sceneNode(kind) {
 function contracts(kind) {
   if (kind === 'chat')
     return [
-      node('chat', {
-        label: string(80),
-        ...Object.fromEntries(
-          Object.entries(chatRanges).map(([key, range]) => [
-            key,
-            (key === 'rate' ? number : int)(...range),
-          ]),
-        ),
-      }),
+      node(
+        'chat',
+        {
+          label: string(80),
+          bytepair: int(0, maxMerges),
+          ...Object.fromEntries(
+            Object.entries(chatRanges).map(([key, range]) => [
+              key,
+              (key === 'rate' ? number : int)(...range),
+            ]),
+          ),
+        },
+        ['label', ...Object.keys(chatRanges)],
+      ),
       node('pair', { label: string(320), reply: string(900) }),
       node('also', { label: string(320) }),
     ]

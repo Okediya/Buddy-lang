@@ -310,6 +310,7 @@ textarea::placeholder {
   color: #920632;
 }
 #examples {
+  max-width: 560px;
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
@@ -417,6 +418,23 @@ footer a:hover {
 .answer {
   padding-top: 4px;
   white-space: pre-wrap;
+}
+.contexts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.contexts button.related {
+  white-space: normal;
+  height: auto;
+  text-align: left;
+  line-height: 1.45;
+  padding: 8px 12px;
+  margin: 0;
+}
+.contexts svg {
+  flex-shrink: 0;
 }
 .related {
   margin-top: 10px;

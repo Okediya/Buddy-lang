@@ -8,12 +8,20 @@ import { calculate } from '../model-a/arithmetic.js'
 import { development, challenge, unsupported } from './model-a-prompts.mjs'
 
 const artifact = compactChat(JSON.parse(read('model-a/weights.json', 'utf8')))
+const context = JSON.parse(read('model-a/context.json', 'utf8'))
 const source = read('examples/chat/assistant.buddy', 'utf8')
 const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
 const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
 function open() {
   let message
-  const app = conversation(source, artifact, () => message, questions, topicFeatures(plan.nodes))
+  const app = conversation(
+    source,
+    artifact,
+    () => message,
+    questions,
+    topicFeatures(plan.nodes),
+    context,
+  )
   return {
     reset: () => app.dispatch('clear'),
     async ask(text) {

@@ -70,7 +70,7 @@ def fit(plan):
     if sys.byteorder != "little":
         data.byteswap()
     result = {k: plan[k] for k in ["config", "network", "inputs", "outputs", "parameters"]}
-    result.update(format="buddy.chat.v1", examples=len(sequences),
+    result.update(format="buddy.chat.bpe.v1" if "bytepair" in cfg else "buddy.chat.v1", examples=len(sequences),
                   loss=history, weights=base64.b64encode(data).decode("ascii"))
     return result
 

@@ -2,6 +2,8 @@ app "Model A" description "Short conversations and simple 3D code on your device
 
 state facts: string = ""
 state inferred: string = ""
+state focus: string = ""
+state meaning: string = ""
 state memory: string = ""
 state edited: string = ""
 state remembered: string = ""
@@ -27,6 +29,8 @@ button "What is Buddy Lang?", learn
 button "Draw a blue ball", draw
 button "Tell me a joke", joke
 button "Connect facts", reason
+button "Word meanings", context
+button "Teach a word", teach
 
 on learn
   set suggestion = "What is Buddy Lang?"
@@ -42,16 +46,37 @@ on reason
   set suggestion = "Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?"
 end
 
+on context
+  set suggestion = "What does bank mean?"
+end
+on teach
+  set suggestion = "Zavi means a tiny blue robot."
+end
+
 on send
   call readMessage() -> message
   call hasText() -> reading
   set remembered = ""
   call inferRelations(message, memory, facts) -> inferred
-  if inferred != ""
-    if reading == false
-      call relationContext(message, facts) -> facts
+  set meaning = ""
+  if reading == false and inferred == ""
+    call wordReply(message, focus, memory) -> meaning
+  end
+  if meaning != ""
+    call wordSubject(message, focus) -> focus
+  else
+    set focus = ""
+  end
+  if inferred != "" or meaning != ""
+    if meaning != ""
+      set facts = ""
+      set response = meaning
+    else
+      if reading == false
+        call relationContext(message, facts) -> facts
+      end
+      set response = inferred
     end
-    set response = inferred
     set generated = false
     set calculation = ""
     set sceneReady = false
@@ -91,6 +116,7 @@ on send
           set response = "I cleared the facts you asked me to remember."
         else
           set response = "I’ll remember that for this chat."
+          call taughtPrompt(message) -> relatedPrompt
         end
       else
         if remembered != ""
@@ -131,11 +157,14 @@ on send
                   end
                 else
                   set topic = ""
-                  call related(prompt) -> relatedPrompt
-                  if relatedPrompt != ""
-                    set response = "I haven’t learned that yet. I can explain a related topic."
-                  else
-                    set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+                  call teachHint(message) -> response
+                  if response == ""
+                    call related(prompt) -> relatedPrompt
+                    if relatedPrompt != ""
+                      set response = "I haven’t learned that yet. I can explain a related topic."
+                    else
+                      set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+                    end
                   end
                 end
               end
@@ -151,12 +180,16 @@ end
 
 on changeText
   set facts = ""
+  set focus = ""
+  set meaning = ""
   set previous = ""
   call hasText() -> reading
 end
 
 on clear
   set facts = ""
+  set focus = ""
+  set meaning = ""
   set inferred = ""
   set memory = ""
   set edited = ""

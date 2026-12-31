@@ -1,4 +1,5 @@
 import { relationContext, relationReader, isFact } from './relations.js'
+import { definition, recallDefinition, teachHint, wordReader } from './context.js'
 import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
@@ -7,7 +8,7 @@ import { parse } from 'buddy-lang/language'
 import { compileChat, words, indexText } from 'buddy-lang/chat'
 
 // Named, local capabilities only. Text from the network is never executed.
-export function conversation(source, artifact, readMessage, questions, features) {
+export function conversation(source, artifact, readMessage, questions, features, contextModel) {
   const ask = compileChat(artifact)
   const verify = corroborate(features ?? [], ask)
   const match = questions ? questionIndex(questions, features) : null
@@ -26,6 +27,12 @@ export function conversation(source, artifact, readMessage, questions, features)
     capabilities: {
       readMessage,
       calculate,
+      taughtPrompt(message) {
+        const item = definition(message)
+        return item ? 'What does ' + item.name + ' mean?' : ''
+      },
+      teachHint,
+      ...(contextModel ? wordReader(contextModel) : { wordReply: () => '' }),
       relationContext,
       inferRelations(message, memory, previous) {
         if (readLinks) return readLinks(message)
@@ -36,7 +43,7 @@ export function conversation(source, artifact, readMessage, questions, features)
         if (/^forget (?:my notes|what i (?:said|told you)|everything)[.!]?$/i.test(message)) return ''
         const fact =
           message.match(/^remember(?: that| this)?(?:\s*:\s*|\s+)(.+)$/i)?.[1]?.trim() ??
-          (isFact(message) ? message : '')
+          (definition(message) || isFact(message) ? message : '')
         if (
           !fact ||
           message.endsWith('?') ||
@@ -45,12 +52,25 @@ export function conversation(source, artifact, readMessage, questions, features)
           fact.includes('\0')
         )
           return memory
-        const all = [fact, ...memory.split('\n').filter((s) => s && s !== fact)]
+        const replacement = definition(fact)?.name.normalize('NFC').toLowerCase()
+        const all = [
+          fact,
+          ...memory
+            .split('\n')
+            .filter(
+              (s) =>
+                s &&
+                s !== fact &&
+                (!replacement || definition(s)?.name.normalize('NFC').toLowerCase() !== replacement),
+            ),
+        ]
         while (all.join('\n').length > 3000) all.pop()
         return all.join('\n')
       },
       memoryReply(message, memory) {
         if (!memory) return ''
+        const taught = recallDefinition(message, memory)
+        if (taught) return taught
         if (
           /^(?:what (?:did i (?:tell you|ask you to remember)|do you remember)|show my notes)[?.!]?$/i.test(
             message,

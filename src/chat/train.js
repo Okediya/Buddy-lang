@@ -27,7 +27,7 @@ export function artifact(plan, params, loss, engine) {
   for (let i = 0; i < bytes.length; i += 8192)
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return {
-    format: 'buddy.chat.v1',
+    format: config.bytepair === undefined ? 'buddy.chat.v1' : 'buddy.chat.bpe.v1',
     engine,
     config,
     network,

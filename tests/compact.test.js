@@ -9,13 +9,14 @@ import { fresh, heldOut } from './offline-prompts.mjs'
 
 const original = JSON.parse(read('model-a/weights.json'))
 const model = compactChat(original)
+const context = JSON.parse(read('model-a/context.json', 'utf8'))
 const plan = chatPlan(read('examples/chat/model-a.buddy', 'utf8'))
 const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
 const features = topicFeatures(plan.nodes)
 const source = read('examples/chat/assistant.buddy', 'utf8')
 function open() {
   let message
-  const app = conversation(source, model, () => message, questions, features)
+  const app = conversation(source, model, () => message, questions, features, context)
   return {
     app,
     async send(s) {

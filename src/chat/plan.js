@@ -1,5 +1,6 @@
 import { BuddyError, lines } from '../syntax.js'
 import { parseNetwork } from '../network.js'
+import { trainBytePair, bytePairCodec, maxMerges } from './bytepair.js'
 
 // Prompts and replies have distinct vocabularies. 0 = padding, 1 = begin,
 // 2 = reply boundary, 3 = end. Word boundaries are part of reply tokens.
@@ -26,6 +27,7 @@ export function chatLine(n) {
       Object.keys(chatRanges)
         .map((key) => ' ' + key + ' ' + n[key])
         .join('') +
+      (n.bytepair === undefined ? '' : ' tokenizer bytepair ' + n.bytepair) +
       '\n'
     )
   return head + (n.kind === 'pair' ? ' ' + JSON.stringify(n.reply) : '') + '\n'
@@ -51,13 +53,18 @@ export function chatPlan(source) {
       const label = quoted(80),
         node = { kind, label }
       if (!label.trim()) fail('E_LABEL', 'Add a chat name', undefined, start)
-      if (peek() === undefined)
+      if (peek() === undefined || peek() === 'tokenizer')
         Object.assign(node, { width: 64, heads: 4, layers: 2, epochs: 55, rate: 0.003, seed: 17 })
       else
         for (const [k, [min, max]] of Object.entries(chatRanges)) {
           choice('Setting', [k])
           node[k] = number(k, min, max, k !== 'rate')
         }
+      if (peek() === 'tokenizer') {
+        take()
+        choice('Tokenizer', ['bytepair'])
+        node.bytepair = number('bytepair', 0, maxMerges, true)
+      }
       if (node.width % node.heads)
         fail('E_SHAPE', 'Width must divide evenly across heads', undefined, start)
       nodes.push(node)
@@ -66,27 +73,50 @@ export function chatPlan(source) {
       if (kind !== 'pair' && !(kind === 'also' && answer))
         fail('E_KIND', 'Use pair "question" "answer", then optional also lines', undefined, start)
       const label = quoted(320),
-        question = words(label)
-      if (!question.length) fail('E_DATA', 'Give the question at least one word', undefined, start)
-      const key = question.join(' ')
+        bytepair = nodes[0].bytepair !== undefined
+      const key = bytepair ? label : words(label).join(' ')
+      if (!key.trim()) fail('E_DATA', 'Give the question at least one word', undefined, start)
       if (seen.has(key))
         fail('E_DUPLICATE', 'The same question already appears in training', undefined, start)
       seen.add(key)
       if (kind === 'pair') answer = quoted(900)
-      const parts = answer.match(/\s*\S+/gu)
-      if (!parts) fail('E_DATA', 'Supply a nonempty answer', undefined, start)
-      longest = Math.max(longest, question.length + parts.length + 2)
-      if (longest > chatLimits.context)
-        fail('E_LIMIT', 'Use at most 94 words per training pair', undefined, start)
-      rows.push({ q: question.map((w) => id(inputs, w)), a: parts.map((w) => id(outputs, w)) })
-      if (inputs.size + outputs.size + 4 > chatLimits.vocabulary)
-        fail('E_LIMIT', 'Vocabulary exceeds 2048 tokens', undefined, start)
+      if (!answer.trim()) fail('E_DATA', 'Supply a nonempty answer', undefined, start)
+      if (bytepair) {
+        rows.push({ question: label, answer, start })
+      } else {
+        const question = key.split(' '),
+          parts = answer.match(/\s*\S+/gu)
+        longest = Math.max(longest, question.length + parts.length + 2)
+        if (longest > chatLimits.context)
+          fail('E_LIMIT', 'Use at most 94 words per training pair', undefined, start)
+        rows.push({ q: question.map((w) => id(inputs, w)), a: parts.map((w) => id(outputs, w)) })
+        if (inputs.size + outputs.size + 4 > chatLimits.vocabulary)
+          fail('E_LIMIT', 'Vocabulary exceeds 2048 tokens', undefined, start)
+      }
       nodes.push(kind === 'pair' ? { kind, label, reply: answer } : { kind, label })
     }
     if (peek() !== undefined) fail('E_EXTRA', 'Unexpected chat property')
   })
   if (!rows.length) throw new BuddyError('E_DATA', 'Include at least one question and answer pair')
   const { label, width, heads, layers } = nodes[0]
+  if (nodes[0].bytepair !== undefined) {
+    const texts = nodes.slice(1).flatMap((n) => (n.kind === 'pair' ? [n.label, n.reply] : [n.label]))
+    const vocab = trainBytePair(texts, nodes[0].bytepair)
+    const { encode } = bytePairCodec(vocab)
+    for (const token of vocab) {
+      id(inputs, token)
+      id(outputs, token)
+    }
+    const answers = new Map()
+    for (const [i, { question, answer, start }] of rows.entries()) {
+      const q = encode(question)
+      if (!answers.has(answer)) answers.set(answer, encode(answer))
+      const a = answers.get(answer)
+      if (q.length + a.length + 2 > chatLimits.context)
+        throw new BuddyError('E_LIMIT', 'Use at most 94 byte-pair tokens per training pair', start)
+      rows[i] = { q, a }
+    }
+  }
   const vocabulary = inputs.size + outputs.size + 4
   const network =
     [

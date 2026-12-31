@@ -14,6 +14,8 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 **Connect facts** · Try “Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?” Then ask “Who is the slowest?” The app quotes the facts it used. A [second model trained in Buddy Lang](examples/ml/relations.buddy) learns how directions combine along a chain of up to six facts. [See how to retrain it and what the tests cover](CHAT.md#connect-facts-offline).
 
+**Word meanings** · Ask “What does bank mean?” and try two sentences, one about money and one about a river. A [small context model](examples/chat/context.buddy) helps distinguish 38 meanings of 16 words. You can also [teach the app a new word for this chat](CHAT.md#explore-word-meanings). The [new tokenizer](CHAT.md#train-with-byte-pairs) can encode unfamiliar Unicode text. The model still needs examples to learn what words mean.
+
 [**Watch Gravity** · 64 seconds](https://buddy-gravity-film.lemonydoor128.chatgpt.site/) · [Download the 1080p MP4](https://buddy-gravity-film.lemonydoor128.chatgpt.site/Buddy-Lang-Gravity.mp4) · [Film source and credits](scripts/gravity/README.md)
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)

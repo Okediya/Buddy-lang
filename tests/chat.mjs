@@ -76,8 +76,28 @@ try {
       })
       assert.equal(local.count, 1)
       assert(!local.sizes['/model-a/weights.json'])
-      assert(local.sizes['/model-a/compact.json'] < 700000)
+      assert(local.sizes['/model-a/compact.json'] < 530000)
+      assert(local.sizes['/model-a/context.json'] < 125000)
+      let unpacked = 0
+      for (const path of [
+        'context.json',
+        'compact.json',
+        'context.buddy',
+        'model-a.buddy',
+        'relations.buddy',
+        'assistant.buddy',
+      ]) {
+        const data = await page.evaluate(async (name) => (await fetch('./' + name)).text(), path)
+        if (path.endsWith('.buddy'))
+          unpacked += Buffer.byteLength(data) - local.sizes['/model-a/' + path]
+        assert(
+          data === (await readFile('site-dist/model-a/' + path, 'utf8')),
+          path + ' should match the original',
+        )
+      }
       const total = Object.values(local.sizes).reduce((a, b) => a + b, 0)
+      console.log('Without source compression', total + unpacked, 'bytes')
+      assert(total + unpacked < 1000000)
       console.log('Cache payload', total, 'bytes')
       assert(total < 1000000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
@@ -105,6 +125,34 @@ try {
       await page.locator('.answer').filter({ hasText: /Earth/ }).last().waitFor()
       await page.locator('#new').click()
       assert.equal(await page.locator('.answer').count(), 0)
+      await page.getByRole('button', { name: 'Word meanings', exact: true }).click()
+      await page.locator('.contexts').last().waitFor()
+      assert.match(await reply(), /several meanings/)
+      await page.screenshot({ path: 'test-output/model-a-' + screen + '-meaning.png' })
+      await page.locator('.contexts button').first().click()
+      await page
+        .locator('.answer')
+        .filter({ hasText: /financial institution/ })
+        .last()
+        .waitFor()
+      assert.equal(await page.locator('.actions small').last().innerText(), 'Context model')
+      assert.match(await send('I sat on the river bank.'), /river/)
+      await page.locator('#new').click()
+      await page.getByRole('button', { name: 'Teach a word', exact: true }).click()
+      await page
+        .locator('.answer')
+        .filter({ hasText: /remember/ })
+        .last()
+        .waitFor()
+      await page.getByRole('button', { name: 'What does Zavi mean?', exact: true }).click()
+      await page
+        .locator('.answer')
+        .filter({ hasText: /tiny blue robot/ })
+        .last()
+        .waitFor()
+      await page.locator('#new').click()
+      assert(!/tiny blue robot/.test(await send('What is Zavi?')))
+      await page.locator('#new').click()
       await page.getByRole('button', { name: 'Connect facts', exact: true }).click()
       await page
         .locator('.answer')
@@ -174,6 +222,13 @@ try {
         await standalone.locator('input').fill('Who are you?')
         await standalone.keyboard.press('Enter')
         assert.match(await standalone.locator('.reply').innerText(), /Model A/)
+        await standalone.goto('about:blank')
+        await standalone.setContent(
+          await chatPage(JSON.parse(await readFile('site-dist/model-a/context.json', 'utf8'))),
+        )
+        await standalone.locator('input').fill('bank: river')
+        await standalone.keyboard.press('Enter')
+        assert.match(await standalone.locator('.reply').innerText(), /river/)
         console.log('Standalone HTML file passed')
       }
       console.log(screen, offline ? 'offline after browser restart and reload' : 'online', 'passed')

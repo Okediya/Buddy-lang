@@ -19,6 +19,45 @@ Ask “When does the Juniper workshop start?” and then “How much does it cos
 
 In a normal chat, try “Remember that my bicycle is violet.” Then ask “What color is my bicycle?” The Buddy program keeps recent facts you explicitly mark and simple relationship statements it recognizes, up to 3,000 characters in this chat. “Show my notes” lists them and “Forget my notes” clears that memory. Previous messages remain visible until you start a new chat or reload. Both actions clear facts and remove the attachment. This never updates the weights.
 
+## Explore word meanings
+
+Select **Word meanings** on [Model A](https://getbuddyai.app/model-a/). Ask “What does bank mean?” The app asks for context. Try “I deposited money at the bank.” Then try “I sat on the bank of a river.” You can also ask in a single message, such as “What does bat mean in baseball?”
+
+The experiment covers 38 meanings of 16 English words. Try **bank, bark, bat, cell, crane, date, key, light, match, model, mouse, pitch, python, spring, train** or **wave**. There are other meanings even for these words. You may get a clarification or a wrong answer.
+
+**Teach a word** tries a different feature. Type “Zavi means a tiny blue robot.” Ask “What does Zavi mean?” Type a new definition to replace the old one. You can also teach a one-word synonym like “Vorel means river” and ask “What does bank mean in ‘Beside the Vorel’?” The app keeps these notes in the current chat and never trains on your messages. “Forget my notes” removes definitions and other saved facts. New chat and reload clear the conversation.
+
+### How the context model works
+
+The [training program](examples/chat/context.buddy) defines a separate 120,260-parameter transformer with two layers and four attention heads. We trained it from scratch with the bundled C engine for 32 passes on 1,668 prompts. The [training script](scripts/train-context.mjs) combines [word meanings and clues](scripts/context-data.mjs) with [example sentences](scripts/context-examples.mjs) and short variations. Each input uses the target word followed by a colon and context. The model predicts a definition one token at a time.
+
+The [web reader](model-a/context.js) detects a word question and looks for familiar clues. It checks the model's predictions on individual clues and the sentence. It accepts only complete answers on the list of supported meanings for that word, with a minimum token probability of 0.8. It can use agreeing clues when the sentence alone gives an uncertain prediction. When confident results disagree or the reader lacks evidence, it asks for an example. The suggested sentences also appear in training. The [Buddy app](examples/chat/assistant.buddy) tracks the current word for follow-ups and clears it when the topic changes. Attached text stays separate.
+
+Try the raw model from this checkout with Node.js 22.13 or newer.
+
+```sh
+node bin/buddy.js ask model-a/context.json "bank: river"
+node bin/buddy.js ask model-a/context.json "bank: money"
+node bin/buddy.js check examples/chat/context.buddy
+node bin/buddy.js train examples/chat/context.buddy > my-context.json
+node bin/buddy.js compact my-context.json 6 > my-small-context.json
+node bin/buddy.js build my-small-context.json > context.html
+```
+
+The CLI and standalone page expect the training prompt format. Only the web app handles follow-ups and clarification. To regenerate the Buddy source and the six-bit checkpoint together, run `npm run train:context`. The app settings include the [source](https://getbuddyai.app/model-a/context.buddy) and [weights](https://getbuddyai.app/model-a/context.json).
+
+### What the context tests found
+
+We compared two checkpoints during development. The first trained on 1,554 examples. The second used 1,668, including more natural sentences. On the 38 development sentences, raw exact matches fell from 22 to 21 while the app improved from 33 to 35. We chose the second checkpoint for the app. It also reproduced 1,664 of its 1,668 training replies after compression.
+
+| Sentences | Raw exact definitions | App exact definitions | App asked for context | App missed the word question |
+| --- | ---: | ---: | ---: | ---: |
+| 38 used in development, one per meaning | 21 | 35 | 1 | 2 |
+| 10 harder sentences with unfamiliar clues | 1 | 0 | 10 | 0 |
+| 16 new sentences written after model selection | 8 | 10 | 4 | 2 |
+
+The [evaluation](tests/context.test.js) checks each [sentence](tests/context-prompts.mjs) against a specific definition. The raw model gets the target word and a lowercased sentence in its training format. The app first receives a question about the word and then the sentence as a follow-up. A missed question means the app routed the follow-up elsewhere. These examples use known target words and often reuse familiar clues. They give a narrow picture of performance. They do not establish general language understanding. Run `BUDDY_AUDIT_CHAT=1 node --test tests/context.test.js` to include the training replay.
+
 ## Connect facts offline
 
 Open [Model A](https://getbuddyai.app/model-a/) and choose **Connect facts**. The app asks “Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?” It answers **Kira** and quotes both statements. Ask “Who is the slowest?” and it uses the same facts to answer **Drew**. You can change the names or try these in a new chat.
@@ -127,6 +166,31 @@ chat "Model A" width 96 heads 4 layers 2 epochs 32 rate 0.0016 seed 17
 
 Buddy Lang 0.6.1 supports up to 2,048 prompts, 2,048 vocabulary entries including special tokens and 65,536 source characters. A question can be up to 320 characters and a reply up to 900. Together they must fit 94 tokens. Questions are normalized to lowercase Unicode words. Punctuation and case alone cannot distinguish questions. Replies split on whitespace and keep punctuation. Each reply token retains its preceding spaces.
 
+## Train with byte pairs
+
+In the current checkout, add `tokenizer bytepair` and the maximum number of merges to a chat header. The original tokenizer remains the default for existing programs. The npm 0.6.1 release predates this option.
+
+```text
+chat "Greetings" width 16 heads 2 layers 1 epochs 100 rate 0.006 seed 17 tokenizer bytepair 64
+pair "Hello?" "Hi!"
+also "hello"
+pair "👋" "🌍"
+```
+
+The [tokenizer](src/chat/bytepair.js) starts with all 256 UTF-8 bytes. It repeatedly joins common pairs within words, punctuation or whitespace. It learns up to 766 merges from the training prompts and replies. Omitting other settings is valid, as in `chat "Greetings" tokenizer bytepair 64`. Zero merges gives a byte-only model. The same merge rules apply to inputs and replies, which use separate embedding IDs. Two banks of 1,022 tokens and four special tokens fit the current vocabulary limit.
+
+Case, punctuation, spaces and accents survive encoding. Valid Unicode strings can be represented even if none of their words appeared in training. Small models can still invent confident answers. A coverage of 1 means the input was encoded in full. It says nothing about the model's understanding. A training pair still has a 94-token budget. Unfamiliar text can take several tokens per character. Invalid generated UTF-8 is marked incomplete.
+
+```js
+import { bytePairCodec, trainBytePair } from 'buddy-lang/chat'
+const vocab = trainBytePair(['train', 'trained', 'training'], 64)
+const codec = bytePairCodec(vocab)
+const ids = codec.encode('Yorùbá · 東京 👋')
+console.log(codec.decode(ids))
+```
+
+The new formats are `buddy.chat.bpe.v1` and `buddy.chat.bpe.q1`. The first 256 vocabulary entries are hexadecimal byte values. Each following entry records the two earlier token IDs joined by a colon, in merge order. Both installed C runtimes and the JavaScript decoder consume the same IDs. A word-based checkpoint needs retraining before it can use byte pairs.
+
 ## What Buddy runs
 
 The compiler turns `chat` into a typed Buddy network and tokenized training rows. The current Model A expands to this network.
@@ -181,7 +245,9 @@ node bin/buddy.js build small.json > small.html
 
 The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artifacts, groups 32 numbers at a time, and stores integer codes with a shared scale. The new `buddy.chat.q1` format supports 4, 6 (default) or 8 bits per code. The JavaScript equivalent is `compactChat(model, 6)` from `buddy-lang/chat`. Both decoders and `ask --cpu` expand weights to 32-bit floats on load. This saves storage. Working memory still includes the expanded model. Keep the original file for new exports and check quality on your own queries.
 
-The site caches only the 6-bit version of the chat model. Its weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file so it can avoid shipping a duplicate question list. In the local browser test, the whole offline cache including the relation model held about 0.95 MB of response bodies, down from 3.31 MB. These are uncompressed asset sizes, excluding browser metadata. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
+The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
+
+The [service worker](model-a/sw.js) stores the two six-bit weight arrays as raw bytes and uses gzip for the downloadable Buddy programs where the browser supports it. It reconstructs the original files for offline use. The [browser test](tests/chat.mjs) compares them byte for byte. The complete set of cached response bodies including the relation model measured about 0.85 MB in Chromium, or about 0.97 MB with plain source files. Browser metadata, HTTP caches, initial network transfer and working memory are separate. The full-precision chat download is available online.
 
 ## How the site handles conversation
 

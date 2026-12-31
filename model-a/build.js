@@ -10,12 +10,22 @@ mkdirSync(outdir, { recursive: true })
 copyFileSync('model-a/weights.json', output('weights.json'))
 const files = ['index.html', 'style.css', 'buddy.svg']
 for (const file of files) copyFileSync('model-a/' + file, output(file))
-for (const file of ['model-a.buddy', 'assistant.buddy']) {
+for (const file of ['model-a.buddy', 'assistant.buddy', 'context.buddy']) {
   copyFileSync('examples/chat/' + file, output(file))
   files.push(file)
 }
 copyFileSync('examples/ml/relations.buddy', output('relations.buddy'))
 files.push('relations.buddy')
+const contextPlan = chatPlan(read('examples/chat/context.buddy', 'utf8'))
+const contextModel = JSON.parse(read('model-a/context.json', 'utf8'))
+if (
+  contextPlan.network !== contextModel.network ||
+  contextPlan.rows.length !== contextModel.examples ||
+  JSON.stringify(contextPlan.inputs) !== JSON.stringify(contextModel.inputs)
+)
+  throw new Error('Context source and weights do not match')
+copyFileSync('model-a/context.json', output('context.json'))
+files.push('context.json')
 copyFileSync(
   'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
   output('inter.woff2'),

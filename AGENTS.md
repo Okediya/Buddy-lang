@@ -15,6 +15,8 @@ Start with a small program and run a check after every change. Use Node.js 22.13
 | `chat` | Train a small conversational transformer and use it offline | [Chat guide](CHAT.md) |
 | `network` | Construct a CNN or transformer using PyTorch | [Backend reference](AI.md) |
 
+For a new chat model that must preserve punctuation, unfamiliar words or emoji, add `tokenizer bytepair 256` at the end of the header. See [byte-pair training](CHAT.md#train-with-byte-pairs). The limit of 94 tokens applies to each complete training pair. Count tokens with `chatPlan` and check both known and unseen prompts. Byte coverage alone does not measure understanding.
+
 For a painting, try [A window](examples/paintings/light.buddy) first. Use the local CLI for large paintings such as Mona Lisa. MCP and the playground still cap source at 65,536 characters.
 
 For a reusable prop, generate a `sculpt` with [Buddy3D](BUDDY3D.md) and use the native player for movies. Large sculpt bands are supported by Buddy Lang 0.5.0 and the Buddy3D viewer.

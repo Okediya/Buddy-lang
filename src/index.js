@@ -3,7 +3,16 @@ export { BuddyError, check, emit, parseProgram, schema } from './agent.js'
 export { parse, format, props } from './language.js'
 export { parseModel, train, compile, predict } from './ml.js'
 export { parseNetwork } from './network.js'
-export { parseChat, chatPlan, compactChat, compileChat, indexText, trainChat } from './chat.js'
+export {
+  parseChat,
+  chatPlan,
+  compactChat,
+  compileChat,
+  indexText,
+  trainChat,
+  bytePairCodec,
+  trainBytePair,
+} from './chat.js'
 export { parsePainting, renderPainting } from './painting.js'
 export { createApp, parseApp } from './app.js'
 export { packPicture, packPhoto, readPicture } from './picture.js'
