@@ -6,6 +6,18 @@ const manifest = new Map(
 )
 const urls = [...manifest.keys()]
 async function download(url) {
+  // Reuse the largest file across releases only after checking the new
+  // manifest. Older versions kept this data in a separate opt-in cache.
+  if (url.endsWith('/english-v1.bin')) {
+    for (const key of await caches.keys()) {
+      if (key === version || (!key.startsWith(prefix) && key !== 'buddy-english-v1')) continue
+      const cached = await caches.match(url, { cacheName: key })
+      if (!cached?.ok) continue
+      const bytes = await cached.arrayBuffer()
+      const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+      if ('sha256-' + btoa(String.fromCharCode(...sum)) === manifest.get(url)) return new Response(bytes)
+    }
+  }
   // Never activate a cache assembled from different deployments.
   const response = await fetch(url + '?v=' + version, {
     cache: 'no-store',
@@ -16,7 +28,7 @@ async function download(url) {
 }
 // Public weight downloads use portable JSON. Store the large base64 field
 // as raw bytes on device and restore the same JSON for offline downloads.
-const weightFiles = urls.filter((url) => /\/(?:compact|context)\.json$/.test(url))
+const weightFiles = urls.filter((url) => /\/(?:compact|context|dialogue|code)\.json$/.test(url))
 // Keep the downloadable training sources available offline. Older browsers
 // can store these as plain text and still fit the same cache budget.
 const sources =
@@ -68,7 +80,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       for (const key of await caches.keys())
-        if (key.startsWith(prefix) && key !== version) await caches.delete(key)
+        if ((key.startsWith(prefix) && key !== version) || key === 'buddy-english-v1')
+          await caches.delete(key)
       await self.clients.claim()
     })(),
   )

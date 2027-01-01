@@ -79,7 +79,7 @@ export function chatPlan(source) {
       if (seen.has(key))
         fail('E_DUPLICATE', 'The same question already appears in training', undefined, start)
       seen.add(key)
-      if (kind === 'pair') answer = quoted(900)
+      if (kind === 'pair') answer = quoted(900, { multiline: true })
       if (!answer.trim()) fail('E_DATA', 'Supply a nonempty answer', undefined, start)
       if (bytepair) {
         rows.push({ question: label, answer, start })

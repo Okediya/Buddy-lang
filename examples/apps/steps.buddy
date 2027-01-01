@@ -1,0 +1,8 @@
+app "One step" description "Practice state by counting steps."
+state count: number = 0
+heading "Steps"
+text str(count)
+button "Add one", add
+on add
+  set count = count + 1
+end

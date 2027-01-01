@@ -3,22 +3,44 @@ import { definition, recallDefinition, teachHint, wordReader, question } from '.
 import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
+import { casual, dialogueReader } from './dialogue.js'
 import { createApp } from 'buddy-lang/app'
 import { parse } from 'buddy-lang/language'
 import { compileChat, words, indexText } from 'buddy-lang/chat'
 
 // Named, local capabilities only. Text from the network is never executed.
-export function conversation(source, artifact, readMessage, questions, features, contextModel) {
+export function conversation(source, artifact, readMessage, questions, features, contextModel, turns) {
   const ask = compileChat(artifact)
   const verify = corroborate(features ?? [], ask)
   const match = questions ? questionIndex(questions, features) : null
-  const known = new Set(questions)
-  let dictionary = null
+  let dictionary = null,
+    nextTopic = ''
+  const dialogue = turns
+    ? dialogueReader(
+        turns,
+        (p) => match?.(p),
+        () => dictionary,
+      )
+    : null
   function dictionaryQuery(message, previous) {
-    const request = question(message)
+    const cleaned = casual(message)
+      .replace(/^what does (?:a|an) /, 'what does ')
+      .replace(/ (?:in simple (?:terms|words)|in (?:plain english|everyday language))$/, '')
+    const original = question(message)
+    const request = original?.explicit ? original : question(cleaned)
+    const synonyms = cleaned.match(
+      /^(?:what(?:'s| is| are) |(?:can you )?(?:give|show) me )?(?:a |some )?(?:synonyms?|another word|similar words) (?:of|for|to) ([a-z]{3,32})$/,
+    )
+    if (synonyms) return { word: synonyms[1], synonyms: true }
     if (request?.explicit) {
+      if (/^(?:it|that|this|you|me|your|my|he|she|they|we|who|what)$/i.test(request.name)) return
       const prompt = words(message).join(' ')
-      if (!request.context && !/^define\b/i.test(message) && (known.has(prompt) || match?.(prompt)))
+      if (!/^define\b/i.test(message) && match?.(prompt)) return
+      if (
+        cleaned !== prompt &&
+        !/^define\b/.test(cleaned) &&
+        (match?.(cleaned) || dialogue?.subjectOf(cleaned))
+      )
         return
       return { word: request.name.toLowerCase(), text: request.context }
     }
@@ -49,6 +71,18 @@ export function conversation(source, artifact, readMessage, questions, features,
         if (!dictionary || meaning || definition(message) || recallDefinition(message, memory)) return ''
         const query = dictionaryQuery(message, previous)
         if (!query) return ''
+        if (query.synonyms) {
+          const entries = dictionary.rank(query.word)
+          if (!entries.length) return ''
+          const terms = [...new Set(entries.flatMap((e) => e.synonyms))].slice(0, 8)
+          return (
+            query.word +
+            '\n\n' +
+            (terms.length
+              ? 'Related words across possible meanings include ' + terms.join(', ') + '.'
+              : 'I don’t have a synonym for this word yet.')
+          )
+        }
         return dictionary.lookup(query.word, query.text)
       },
       englishSubject(message, previous) {
@@ -119,7 +153,12 @@ export function conversation(source, artifact, readMessage, questions, features,
         readLinks = null
         return false
       },
-      normalize: (text) => words(text).join(' '),
+      discuss(prompt, subject) {
+        const result = dialogue?.turn(prompt, subject)
+        nextTopic = result?.topic ?? dialogue?.subjectOf(prompt) ?? ''
+        return result?.answer ?? ''
+      },
+      subjectAfter: () => nextTopic,
       recall: (prompt) =>
         /^(?:(?:do you )?remember my name|who am i|what(?: is|'s) my name|tell me my name|what did i say my name was)$/.test(
           prompt,
@@ -133,7 +172,9 @@ export function conversation(source, artifact, readMessage, questions, features,
         const possible = message.match(/^(?:I['’]m|I am) (\p{Lu}[\p{L}'’-]{1,28})[.!]?$/u)?.[1]
         return possible && !artifact.inputs.includes(possible.toLowerCase()) ? possible : ''
       },
-      recolor(prompt, shape) {
+      normalize(text, shape) {
+        const prompt = words(text).join(' ')
+        if (!shape) return prompt
         const match =
           /^(?:make it |change it to |now |what about |turn it |make that )?(red|blue|yellow|orange|purple|pink|white|black|green)(?: instead)?$/.exec(
             prompt,
@@ -178,7 +219,7 @@ export function conversation(source, artifact, readMessage, questions, features,
             ? responses.join('\n\n')
             : ''
         }
-        const request = match ? match(cleaned) : cleaned
+        const request = match ? match(cleaned) || match(casual(cleaned)) : cleaned
         return request ? decode(request) : verify(cleaned)
       },
       sceneShape(line) {

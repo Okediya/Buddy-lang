@@ -6,14 +6,13 @@
 
 Pretraining learns patterns directly from ordinary text. Given “the dog ran”, one task predicts “ran” from “the dog”. The other asks which word fits between “the” and “ran”. Both learn a list of numbers for each common word. In the web app these numbers help choose which dictionary definition best fits a sentence.
 
-## Try the English pack
+## Try built-in English
 
-1. Open Model A online. Choose **English pack** under the conversation starters or open settings.
-2. Choose **Download**. The 4,397,512-byte file contains 76,883 English headwords, their definitions, some related words and the masked model's word vectors. It stays in a separate browser cache.
-3. Try “Define glacier”, then “What does trunk mean in a car?” Follow up with “The trunk of a tree.” The app shows up to three possible meanings with the most likely first. The source label is **English pack · WordNet 3.0**.
-4. Once the app and pack are ready offline, reopen the same address in the same browser profile. Choose **Remove pack** in settings to free the extra storage. Clearing site data also removes it.
+1. Open [Model A](https://getbuddyai.app/model-a/) online. The app automatically loads a 4,397,512-byte file with 76,883 English headwords, their definitions, related words and the masked model's word vectors.
+2. Try “Define glacier”, then “What does trunk mean in a car?” Follow up with “The trunk of a tree.” The app shows up to three possible meanings. Look for the **WordNet 3.0** label.
+3. Wait for **Ready offline** and reopen the same address in the same browser profile. Clearing site data removes the offline copy.
 
-The base app works without this download. Its offline cache measured about 0.86 MB in Chromium. Together they take about 5.26 MB of cached response bodies. Browser metadata, transfer size and working memory differ. The browser needs Cache Storage, Web Crypto and gzip decompression for the optional pack. The app checks the file size and SHA-256 before it stores or reads the data. Messages stay on the device.
+The full offline cache, including English, measured about 5.35 MB of response bodies in Chromium. Browser metadata, transfer size and working memory differ. Offline use requires Cache Storage, Web Crypto and gzip decompression. An update can reuse a saved dictionary if its SHA-256 matches the new manifest. Conversations stay on the device.
 
 The [dictionary reader](model-a/english.js) uses WordNet definitions and synonyms. It checks word overlap, related words and simple grammar cues. It adds similarity scores from the learned vectors. No model generates the dictionary text. Personal definitions take priority, and the original 16-word context feature and attached-text mode continue to work separately. A word can have more senses than we kept. Some definitions are dated or technical, and the ranking can be wrong.
 
@@ -84,7 +83,7 @@ We also tested [definition ranking](tests/english-prompts.mjs). On 20 developmen
 
 ## Reproduce the English experiment
 
-Run these commands from the repository root with Python 3, Node.js and curl. Python's standard library prepares the two archives. Buddy Lang performs the training. The source script verifies archive hashes and reads the contents in memory. The final command rebuilds the optional pack and license in this checkout.
+Run these commands from the repository root with Python 3, Node.js and curl. Python's standard library prepares the two archives. Buddy Lang performs the training. The source script verifies archive hashes and reads the contents in memory. The final command rebuilds the bundled dictionary and license in this checkout.
 
 ```sh
 mkdir -p test-output/words
@@ -97,4 +96,4 @@ node scripts/evaluate-english.mjs test-output/words/english.json
 node --test tests/pretrain.test.js
 ```
 
-The English pack retains single ASCII alphabetic headwords of 3–24 letters. It keeps up to five senses per word, preferring tagged entries and earlier senses. It removes example quotations, limits definition length and keeps up to three alternative names per sense. The [WordNet 3.0 license](model-a/wordnet-license.txt) applies to that material. Its notice is embedded in the pack and reproduced with the full training artifacts and site licenses. Check the public-domain status of the selected books in your jurisdiction before reuse. No complete book is shipped in the web app.
+The English data file retains single ASCII alphabetic headwords of 3–24 letters. It keeps up to five senses per word, preferring tagged entries and earlier senses. It removes example quotations, limits definition length and keeps up to three alternative names per sense. The [WordNet 3.0 license](model-a/wordnet-license.txt) applies to that material. Its notice is embedded in the file and reproduced with the full training artifacts and site licenses. Check the public-domain status of the selected books in your jurisdiction before reuse. No complete book is shipped in the web app.

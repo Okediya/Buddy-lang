@@ -73,7 +73,7 @@ export function lines(source, accept, diagnostics, limit = sourceLimit) {
     const fail = (code, message, hint, at = here()) => {
       throw new BuddyError(code, message, at, hint)
     }
-    function quoted(limit) {
+    function quoted(limit, { multiline = false } = {}) {
       let value
       try {
         value = JSON.parse(peek())
@@ -84,7 +84,7 @@ export function lines(source, accept, diagnostics, limit = sourceLimit) {
         typeof value !== 'string' ||
         !value.length ||
         value.length > limit ||
-        /[\x00-\x1f]/.test(value)
+        (multiline ? /[\x00-\x09\x0b-\x1f]/ : /[\x00-\x1f]/).test(value)
       )
         fail('E_STRING', 'Use 1–' + limit + ' printable characters')
       take()

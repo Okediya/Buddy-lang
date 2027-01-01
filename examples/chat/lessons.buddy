@@ -1,0 +1,181 @@
+chat "Model A explanations"
+
+// Each topic can be taught at different levels. Keep each answer self-contained.
+pair "simplify gravity" "Gravity is the pull between things that have mass. Earth pulls you toward the ground, and you pull on Earth too."
+pair "example gravity" "Toss a ball straight up. Earth keeps pulling it down, even on the way up. It slows, stops for an instant, then falls back into your hand."
+pair "deeper gravity" "Mass and energy curve spacetime. A falling object follows a natural path through that curved space and time. That's why astronauts can feel weightless while Earth's gravity still holds them in orbit."
+
+pair "simplify photosynthesis" "Plants use light to make their own food from water and carbon dioxide. They release oxygen along the way."
+pair "example photosynthesis" "A tomato plant uses sunlight falling on its leaves to make sugar. It moves some of that sugar into the tomatoes you eat."
+pair "deeper photosynthesis" "Chlorophyll absorbs light. The leaf uses that energy to split water and store chemical energy. It then uses that energy to build sugars from carbon dioxide."
+
+pair "simplify moon" "The Moon is a rocky world that goes around Earth. We see it because it reflects sunlight."
+pair "example moon" "Look at a half moon in daylight. The bright half faces the Sun, just as the lit side of a ball faces a lamp."
+pair "deeper moon" "Earth's gravity pulls the Moon inward while it moves sideways. The Moon keeps falling around Earth. As it travels, we see different portions of its sunlit half."
+
+pair "simplify sun" "The Sun is the star closest to Earth. It supplies the light and heat that sustain most life here."
+pair "example sun" "Stand in sunlight and then step into shade. The difference you feel is energy that took about eight minutes to travel from the Sun."
+pair "deeper sun" "Deep inside the Sun, hydrogen nuclei fuse into helium. A little mass is converted into energy, which eventually escapes as light and heat."
+
+pair "simplify water cycle" "Water moves between land, air and oceans. It rises as vapor and falls back as rain or snow."
+pair "example water cycle" "After rain a puddle disappears. Some water evaporates into the air, where cooling can turn it into tiny cloud droplets."
+pair "deeper water cycle" "Sunlight supplies energy for evaporation. Cooling condenses vapor into droplets, and gravity brings precipitation and runoff back to the ground and oceans."
+
+pair "simplify ai" "AI is software that can do tasks such as recognizing speech, finding patterns or answering a question."
+pair "example ai" "A phone can learn to recognize a face from examples taken under different lighting. When you unlock it, it compares what it sees to what it learned."
+pair "deeper ai" "Many AI systems adjust numbers inside a model to reduce errors on examples. Testing with new examples shows how well the pattern carries over."
+
+pair "simplify training" "Training is practice. A model makes a guess, measures the error and adjusts its weights to improve the next guess."
+pair "example training" "Show a model that 1 maps to 3 and 2 maps to 5. During training it can adjust a line until it learns to double a number and add one."
+pair "deeper training" "A loss function measures the error. Backpropagation computes how each weight affects that error. An optimizer uses those gradients to adjust the weights."
+
+pair "simplify inference" "Inference is using what a model has already learned to answer a new question."
+pair "example inference" "A model learned to double a number and add one. Giving it 6 and receiving 13 is inference."
+pair "deeper inference" "A chat model reads tokens and predicts the next token. It repeats that step with the growing reply until it reaches a stop token or a limit."
+
+pair "simplify weights" "Weights are numbers a model learns. Each one changes how much a signal matters."
+pair "example weights" "If a model multiplies an input of 3 by a weight of 2, that connection contributes 6. Changing the weight to 4 raises the contribution to 12."
+pair "deeper weights" "Each layer combines signals using weights. Training nudges those values to reduce errors. Keeping the values fixed lets the model reuse what it learned during inference."
+
+pair "simplify dataset" "A dataset is a collection of examples organized so you can learn from them or test an idea."
+pair "example dataset" "For a chatbot, pair three ways to ask for help with a useful answer. Keep a fourth phrasing aside to check whether the model understood."
+pair "deeper dataset" "Split examples into training, validation and test sets. Keep near-duplicates together so a model cannot pass simply by remembering a copy of a test question."
+
+pair "simplify neural network" "A neural network is a chain of small calculations that learns patterns from examples."
+pair "example neural network" "In a digit reader, one layer can respond to short strokes. Later layers can combine strokes into loops and recognize an eight."
+pair "deeper neural network" "Each layer mixes inputs with learned weights and applies a function. Nonlinear functions let the network represent relationships that a single straight line cannot capture."
+
+pair "simplify transformer" "A transformer is a neural network that uses attention to work out which parts of its input matter to each other."
+pair "example transformer" "In 'she deposited cash at the bank', attention can connect bank to deposited and cash, which helps distinguish it from a river bank."
+pair "deeper transformer" "Attention scores how strongly each token relates to other tokens, then blends their information. Several heads can pick up different relationships at once."
+
+pair "simplify token" "A token is a piece of text a model reads at a time. It can be a word, part of a word or punctuation."
+pair "example token" "One tokenizer might split walking into walk and ing. A different tokenizer might keep walking whole."
+pair "deeper token" "A tokenizer maps text to numeric IDs. A model looks up a learned vector for each ID and uses those vectors to predict what comes next."
+
+pair "simplify buddy lang" "Buddy Lang is an open-source programming language for creating worlds and teaching AI how they work."
+pair "example buddy lang" "You can describe a tree and a fox in a 3D scene, then add a button that changes the fox's size. Ask to see the code."
+pair "deeper buddy lang" "A Buddy file can hold examples, model settings or app logic. The runtime checks the program and runs it. The chat examples that teach me to recognize follow-ups are Buddy files too."
+
+pair "simplify programming" "Programming means writing instructions a computer can follow. Start with one thing you want it to do."
+pair "example programming" "Start with a counter. Give it a number, show the number, then add a button that increases it by one. Ask me for the code."
+pair "deeper programming" "Predict what should happen, run the smallest working program, and compare the result. Change one thing at a time so you can tell which instruction made the difference."
+
+pair "simplify loop" "A loop repeats a set of instructions."
+pair "example loop" "A loop can draw three cards by running the same instructions with the numbers 0, 1 and 2. Ask for the Buddy code to see it."
+pair "deeper loop" "Each pass is an iteration. In Buddy Lang, range(3) provides 0, 1 and 2, so the body runs exactly three times."
+
+pair "simplify function" "A function is a reusable set of instructions you can call by name."
+pair "example function" "A function called square takes a number and multiplies it by itself. Give it 4 and you get 16."
+pair "deeper function" "Parameters name the inputs. The function body uses those values to compute a result. A declared return type lets the language check what comes back."
+
+pair "simplify variable" "A variable gives a value a name so your program can use it later."
+pair "example variable" "A game can store your score in a variable. Each time you collect a coin, it adds one."
+pair "deeper variable" "The type describes what values are allowed. In a Buddy app, a state variable can change when someone taps a button."
+
+pair "simplify api" "An API is an agreed way for one program to ask another program to do something or return information."
+pair "example api" "A weather app sends a city to a weather service and gets back a forecast. The API defines how to ask and what the reply looks like."
+pair "deeper api" "An API specifies inputs, outputs and possible errors. A web API might use an HTTP request and reply with structured data such as JSON."
+
+pair "simplify database" "A database stores information so you can find, update and organize it."
+pair "example database" "A library can keep one record per book. A search for an author returns the books linked to that author."
+pair "deeper database" "An index keeps a searchable arrangement of selected values. That can speed up lookups, though each write must update the index too."
+
+pair "simplify percentage" "A percentage tells you how many parts out of a hundred."
+pair "example percentage" "If 15 of 60 seats are filled, divide 15 by 60 and multiply by 100. The result is 25%."
+pair "deeper percentage" "The starting amount matters. A 20% increase from 100 gives 120. A 20% decrease from 120 leaves 96."
+
+pair "simplify inflation" "Inflation means prices generally rise over time, so the same money buys less."
+pair "example inflation" "If a typical basket of groceries cost 100 last year and costs 110 now, the price of that basket rose by 10%."
+pair "deeper inflation" "Prices can rise when demand grows faster than supply or production becomes more expensive. Economists track a broad basket to distinguish inflation from a change in just one price."
+
+pair "simplify internet" "The internet connects computers across the world so they can exchange information."
+pair "example internet" "When you open a website, your device asks a server for the page. Data crosses networks in small packets and your browser puts it together."
+pair "deeper internet" "Routers forward packets based on destination addresses. Protocols specify how devices address, deliver and reassemble data."
+
+pair "simplify animation" "Animation creates the impression of motion by showing a sequence of changing frames."
+pair "example animation" "Set a sphere on the left at time zero and on the right three seconds later. The frames in between show its journey."
+pair "deeper animation" "Keyframes set properties at specific times. Interpolation fills in the intermediate values. Easing changes the speed between keyframes."
+
+// Short, open-ended turns. The app chooses the response for the current conversation.
+pair "overwhelmed" "That sounds like a lot to carry. What's weighing on you most right now?"
+pair "work" "When work piles up, even picking a starting point can feel hard. Do you want help making a plan, or would you like me to just listen?"
+pair "listen" "I'm listening. What happened?"
+pair "plan" "Write down what's due today. Pick the task with the nearest real deadline and give it ten minutes. What's one thing you could finish in that time?"
+pair "coding" "Pick one tiny project, like a counter. Start with a variable for the number and a button to change it. Ask me to show the code and we can start there."
+pair "repair" "I missed your point. Which part did I get wrong? You can say “I meant…” and name the topic."
+pair "english" "English is included automatically. Once this page says Ready offline, the dictionary works without a connection too."
+pair "updates" "When you're online, I check for published updates to my code, examples and models. They take effect in a new chat. Your messages stay in this tab and aren't used to retrain me."
+pair "offline" "Yes, you can chat offline. Open this page once while connected, wait for Ready offline, then use the same browser on this device."
+
+pair "simplify chatbot" "A chatbot is software that holds a conversation. Some chatbots follow rules and others use a model trained on examples."
+pair "example chatbot" "A plant care chatbot might recognize both 'does basil need sun?' and 'where should I plant basil?' and recommend a sunny spot. Ask for the Buddy code."
+pair "deeper chatbot" "A chatbot can combine several tools. In this app a small model predicts the kind of follow-up you want and a Buddy program remembers the topic."
+
+pair "simplify testing" "Testing checks how well a model handles examples that it didn't practice on."
+pair "example testing" "Train a model with three ways to greet someone, then test it with a fourth greeting it has never seen."
+pair "deeper testing" "Test examples should represent the situations where the model will be used. Keep a fresh set aside when making improvements so you can measure what transfers."
+
+pair "simplify earth" "Earth is the rocky planet we live on. It turns once a day and goes around the Sun once a year."
+pair "example earth" "Watch the shadow of a building during the day. It changes direction as Earth turns."
+pair "deeper earth" "Earth formed from moving gas and dust. As material came together, conservation of angular momentum kept it spinning. Very little slows it in space."
+
+pair "simplify sleep" "Sleep is a recurring period of rest when your brain and body carry out important tasks such as consolidating memories."
+pair "example sleep" "After practicing a new song, a night's sleep can help you remember the sequence the next day."
+pair "deeper sleep" "A daily body clock helps time sleep. The longer you're awake, the more pressure you usually feel to sleep. These two processes work together."
+
+pair "simplify algorithm" "An algorithm is a precise sequence of steps for solving a problem."
+pair "example algorithm" "To find a name in an alphabetical list, start halfway down. Compare the name and repeat on the half where it belongs."
+pair "deeper algorithm" "The search that halves a sorted list each time is called binary search. Doubling the list usually costs only one extra comparison."
+
+pair "simplify language model" "A language model learns patterns in text and uses them to predict which pieces of text fit together."
+pair "example language model" "Given 'I poured water into a', a model might predict 'glass' or 'cup'. The words before the gap help narrow the choices."
+pair "deeper language model" "During training the model compares its predictions with real text. During generation it predicts a token, adds that token to the text and repeats. A plausible continuation can still be factually wrong."
+
+pair "simplify prompt" "A prompt is the question or instruction you give a model."
+pair "example prompt" "Try 'Explain a loop in one sentence, then give a code example.' That prompt specifies both the topic and how you want the answer."
+pair "deeper prompt" "Useful prompts give the task, relevant background and any constraints. You can check understanding by asking for a concrete example."
+
+pair "simplify gpu" "A GPU is a processor that can do many similar calculations at once. It is often used for graphics and AI."
+pair "example gpu" "When rendering a game, a GPU can calculate colors for many pixels at the same time."
+pair "deeper gpu" "Neural networks use large groups of multiplications. Running many of them in parallel can speed up training when the data fits in memory."
+
+pair "simplify cpu" "A CPU is a general-purpose processor that runs instructions in your device."
+pair "example cpu" "This chat can run on a CPU. It reads your question, runs small models and sends the reply to the screen."
+pair "deeper cpu" "A CPU is designed to switch among many kinds of tasks, including ones where the next step depends on a previous result."
+
+// Extra examples for direct retrieval. Alternatives reuse the answer above them.
+pair "i can't sleep" "Is your mind busy, or are you just wide awake? If it's a racing thought, try writing it down with one thing you can do about it tomorrow."
+also "i can't fall asleep"
+also "i'm having trouble sleeping"
+also "i have trouble sleeping"
+pair "i need help with my homework" "What subject is it? You can paste the question or use Add text for your notes. Tell me which part is giving you trouble."
+also "can you help me with my homework"
+also "can you help me study"
+also "help me with homework"
+pair "how do i save money" "Start with your take-home income for one month. Subtract essential bills and food. Choose a small amount you can consistently set aside from what remains. Do you have a goal in mind?"
+also "how can i start saving"
+also "help me budget"
+also "how do i make a budget"
+pair "how do i prepare for an interview" "Choose one requirement from the job description. Practice telling a short story about a time you did it, what you did personally and how it turned out."
+also "i have a job interview"
+also "give me interview tips"
+pair "i need to write an apology" "Name what you did, acknowledge how it affected the person, then offer a concrete repair. For example, 'I'm sorry I missed our meeting. I kept you waiting. Can we reschedule at a time that suits you?'"
+also "how do i apologize"
+also "help me say sorry"
+pair "what can we talk about" "We can talk about your day, work through a small problem or explore a topic together. What have you been thinking about lately?"
+also "i'm bored"
+also "talk to me"
+also "let's have a conversation"
+also "let's chat"
+pair "how do i train a chatbot" "Start with one small subject. Write questions and useful replies as Buddy pairs, add alternate phrasings with also, then train and test on fresh questions. Ask me for the code."
+also "how do i make a chatbot"
+also "how can i build my own chatbot"
+also "how can i train my own model"
+pair "how do i start with buddy lang" "In the Buddy Lang playground, start with a world and a sphere. Change the color, then move the sphere. To try an interactive app, ask me for the Buddy Lang code."
+also "how do i use buddy lang"
+also "how do i get started with buddy lang"
+also "how do i learn buddy lang"
+pair "why does earth spin" "Earth formed from moving gas and dust. The material already had angular momentum, and very little in space slows the resulting spin."
+also "why does the earth rotate"
+also "why is earth spinning"

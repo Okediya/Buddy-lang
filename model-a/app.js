@@ -5,6 +5,7 @@ import { topicFeatures } from './meaning.js'
 import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
+import { updates } from './updates.js'
 import { silk } from './silk.js'
 import { voiceControls } from './voice.js'
 
@@ -88,28 +89,8 @@ function status(saved) {
     ? 'Saved in this browser. Bookmark this page to use it offline. Clearing site data removes the local copy.'
     : 'Offline storage is unavailable. Stay online to reopen this page.'
 }
-async function cachePage() {
-  if (!navigator.serviceWorker) return status(false)
-  try {
-    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' })
-    if (!reg.active && reg.installing) {
-      const worker = reg.installing
-      await new Promise((resolve, reject) => {
-        const check = () => {
-          if (worker.state === 'activated') resolve()
-          if (worker.state === 'redundant') reject(new Error('Could not install'))
-        }
-        worker.addEventListener('statechange', check)
-        check()
-      })
-    }
-    await navigator.serviceWorker.ready
-    status(true)
-  } catch {
-    status(false)
-  }
-}
 let app,
+  englishReady,
   busy = false,
   current = ''
 const sourceUI = sourceControls(
@@ -133,6 +114,8 @@ async function submit(text) {
   setBusy(true)
   current = text.trim()
   try {
+    if (/^(?:what|explain|define|tell me about|compare|synonyms?|meaning)\b/i.test(current))
+      await englishReady
     await app.dispatch('send')
     const {
       response,
@@ -146,6 +129,7 @@ async function submit(text) {
       meaning,
       focus,
       entry,
+      dialogue,
     } = app.state()
     input.value = ''
     document.body.classList.add('chat')
@@ -166,6 +150,8 @@ async function submit(text) {
         }
       }
       item.answer.append(link)
+    } else if (dialogue && /^(?:app|world|chat|model|painting|voice) "/.test(dialogue)) {
+      item.answer.append(node('pre', dialogue))
     } else if (entry) {
       const [title, ...definitions] = entry.split('\n\n')
       item.answer.append(node('strong', title))
@@ -192,24 +178,28 @@ async function submit(text) {
     actions(
       item,
       entry
-        ? 'English pack · WordNet 3.0'
-        : meaning
-          ? meaning.endsWith('?')
-            ? 'Clarification'
-            : 'Context model'
-          : inferred
-            ? reading
-              ? 'Relation model · ' + sourceUI.label()
-              : 'Relation model'
-            : reading
-              ? 'Local text · ' + sourceUI.label()
-              : remembered
-                ? 'Your message'
-                : generated
-                  ? 'Model A'
-                  : calculation
-                    ? 'Calculator'
-                    : 'Buddy app',
+        ? 'WordNet 3.0'
+        : dialogue
+          ? /^(?:app|world|chat|model|painting|voice) "/.test(dialogue)
+            ? 'Buddy code model · Verified'
+            : 'Buddy conversation'
+          : meaning
+            ? meaning.endsWith('?')
+              ? 'Clarification'
+              : 'Context model'
+            : inferred
+              ? reading
+                ? 'Relation model · ' + sourceUI.label()
+                : 'Relation model'
+              : reading
+                ? 'Local text · ' + sourceUI.label()
+                : remembered
+                  ? 'Your message'
+                  : generated
+                    ? 'Model A'
+                    : calculation
+                      ? 'Calculator'
+                      : 'Buddy app',
     )
     fit()
     scroll()
@@ -235,6 +225,7 @@ $('new').onclick = async () => {
   if (busy) return
   voice.stop()
   say()
+  if (!$('update-ready').hidden) return location.reload()
   if (app) await app.dispatch('clear')
   sourceUI.reset()
   input.value = ''
@@ -246,19 +237,40 @@ $('new').onclick = async () => {
 }
 async function load() {
   try {
-    const [response, training, context] = await Promise.all([
-      fetch('./compact.json'),
-      fetch('./model-a.buddy'),
-      fetch('./context.json'),
-    ])
-    if (!response.ok || !training.ok || !context.ok) throw new Error('Unavailable model files')
-    const model = await response.json()
-    const wordModel = await context.json()
-    const plan = chatPlan(await training.text())
+    const saved = updates(
+      async () => {
+        if (app) status(await englishControls(app))
+      },
+      () => {
+        $('update-ready').hidden = false
+      },
+    )
+    const [model, training, wordModel, turnModel, lessons, code, codeModel] = await Promise.all(
+      [
+        'compact.json',
+        'model-a.buddy',
+        'context.json',
+        'dialogue.json',
+        'lessons.buddy',
+        'code.buddy',
+        'code.json',
+      ].map(async (name) => {
+        const integrity = MODEL_INTEGRITY[name]
+        const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), { integrity })
+        if (!response.ok) throw new Error('Unavailable model files')
+        return name.endsWith('.json') ? response.json() : response.text()
+      }),
+    )
+    const plan = chatPlan(training)
     if (plan.network !== model.network || plan.rows.length !== model.examples)
       throw new Error('Incompatible training file')
     const questions = plan.nodes.slice(1).map((n) => words(n.label).join(' '))
-    app = conversation(source, model, () => current, questions, topicFeatures(plan.nodes), wordModel)
+    app = conversation(source, model, () => current, questions, topicFeatures(plan.nodes), wordModel, {
+      model: turnModel,
+      lessons,
+      code,
+      codeModel,
+    })
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
       model.examples +
@@ -272,6 +284,10 @@ async function load() {
       (app.engine === 'wasm' ? 'Buddy CPU (WebAssembly)' : 'JavaScript fallback') +
       ' · Context model with ' +
       wordModel.parameters.toLocaleString('en-US') +
+      ' parameters · Conversation model with ' +
+      turnModel.parameters.toLocaleString('en-US') +
+      ' parameters · Code model with ' +
+      codeModel.parameters.toLocaleString('en-US') +
       ' parameters'
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text
@@ -297,9 +313,11 @@ async function load() {
         ),
       ),
     )
-    await englishControls(app)
+    englishReady = saved.then(async (available) => {
+      const english = await englishControls(app)
+      status(available && english)
+    })
     setBusy(false)
-    cachePage()
   } catch {
     say('Model A could not load. Reconnect and reload to try again.')
     status(false)

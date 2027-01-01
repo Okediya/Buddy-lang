@@ -205,7 +205,10 @@ function contracts(kind) {
         },
         ['label', ...Object.keys(chatRanges)],
       ),
-      node('pair', { label: string(320), reply: string(900) }),
+      node('pair', {
+        label: string(320),
+        reply: { ...string(900), pattern: '^[^\\u0000-\\u0009\\u000b-\\u001f]+$' },
+      }),
       node('also', { label: string(320) }),
     ]
   if (kind === 'voice') {

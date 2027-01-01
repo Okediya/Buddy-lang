@@ -1,0 +1,253 @@
+import { check } from 'buddy-lang/agent'
+import { unsupported } from './model-a-prompts.mjs'
+import { compileChat } from 'buddy-lang/chat'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { words, chatPlan, compactChat } from 'buddy-lang/chat'
+import { topicFeatures } from '../model-a/meaning.js'
+import { conversation } from '../model-a/session.js'
+import { englishReader } from '../model-a/english.js'
+import { codeDataset } from '../scripts/lesson-code.mjs'
+
+const read = (name) => readFileSync('examples/chat/' + name + '.buddy', 'utf8')
+const json = (name) => JSON.parse(readFileSync('model-a/' + name + '.json'))
+const model = compactChat(json('weights'), 6)
+const plan = chatPlan(read('model-a'))
+const english = englishReader(JSON.parse(gunzipSync(readFileSync('model-a/english-v1.bin'))))
+function open() {
+  let message
+  const app = conversation(
+    read('assistant'),
+    model,
+    () => message,
+    plan.nodes.slice(1).map((n) => words(n.label).join(' ')),
+    topicFeatures(plan.nodes),
+    json('context'),
+    { model: json('dialogue'), code: codeDataset(), codeModel: json('code'), lessons: read('lessons') },
+  )
+  app.setEnglish(english)
+  return {
+    app,
+    async ask(q) {
+      message = q
+      await app.dispatch('send')
+      return app.state().response
+    },
+  }
+}
+
+const stories = [
+  [
+    'Can you tell me how gravity works?',
+    ['Could you put that in easier words?', /pull|fall/i],
+    ['how about a real life example?', /drop|fall|ball|jump/i],
+    ['what did I just ask about?', /gravity/i],
+  ],
+  [
+    'What is photosynthesis?',
+    ['break it down for me please', /plant.*(food|sugar)/i],
+    ['where would i see that in real life?', /leaf|plant|tree|algae/i],
+    ['and what about the moon?', /earth|orbit/i],
+    ['how come?', /gravity|sunlight/i],
+  ],
+  [
+    'Explain training',
+    ['how is that different from inference?', /train.*inference|inference.*train/is],
+    ['no I meant weights', /number|parameter/i],
+    ['could u give me a practical example', /weight|input|score/i],
+  ],
+  [
+    'What is a loop?',
+    ['can i see the buddy code for that', /for |repeat /i],
+    ['what about a function instead', /function|reusable/i],
+    ['show the code please', /fn /],
+  ],
+  [
+    'define glacier',
+    ['say that in simple english', /ice/i],
+    ['can you compare that with an iceberg?', /glacier.*iceberg/is],
+  ],
+  [
+    '',
+    ['yo buddy im kinda overwhelmed today', /stress|weighing|overwhelm|worry|mind/i],
+    ['work is the problem', /work|task|deadline/i],
+  ],
+  [
+    '',
+    ['idk how to start learning to code', /code|project|program/i],
+    ['thats not what i was asking', /mean|miss|which|instead/i],
+  ],
+  ['', ['pls what does a nebula mean?', /gas|cloud/i], ['whats a mammal btw', /milk|vertebrate/i]],
+  [
+    '',
+    ['can i use this if my wifi goes out', /offline|connection/i],
+    ['do i need to get the english pack first', /built in|included|automatically/i],
+  ],
+  [
+    '',
+    ['what is inflation in simple terms', /prices|money/i],
+    ['give me one concrete example', /price|buy|cost/i],
+  ],
+]
+test('everyday questions and follow-ups in order', async (t) => {
+  let total = 0,
+    ok = 0
+  const { ask, app } = open()
+  for (const [first, ...rest] of stories) {
+    await app.dispatch('clear')
+    if (first) await ask(first)
+    for (const [q, re] of rest) {
+      const answer = await ask(q)
+      total++
+      if (re.test(answer)) ok++
+      else t.diagnostic(q + ' -> ' + answer.slice(0, 95))
+    }
+  }
+  t.diagnostic(ok + ' of ' + total + ' matched the expected concepts')
+  assert.equal(ok, total)
+})
+
+test('Buddy code model exactly reproduces each checked program, including newlines', () => {
+  const source = codeDataset()
+  const ask = compileChat(json('code'))
+  let expected
+  const distinct = new Set()
+  for (const n of chatPlan(source).nodes.slice(1)) {
+    expected = n.reply ?? expected
+    const answer = ask(n.label)
+    assert(answer.complete)
+    assert.equal(answer.text, expected)
+    assert(check(answer.text).ok)
+    distinct.add(answer.text)
+  }
+  assert.equal(distinct.size, 8)
+  assert.throws(() => chatPlan('chat "Bad"\npair "a\\nb" "c"'), /printable/)
+  assert.throws(() => chatPlan('chat "Bad"\npair "a" "b\\tc"'), /printable/)
+})
+test('topic reset, attachment boundaries, memory, source validation and unsupported prompts', async () => {
+  const { app, ask } = open()
+  await ask('Remember that my bicycle is green.')
+  await ask('Explain gravity')
+  assert.equal(app.state().subject, 'gravity')
+  await app.dispatch('clear')
+  assert.equal(app.state().subject, '')
+  assert.doesNotMatch(await ask('Give me an example'), /gravity|Earth/)
+  await ask('Explain gravity')
+  app.setText('The project starts in May.')
+  await app.dispatch('changeText')
+  assert.equal(app.state().subject, '')
+  assert.match(await ask('Show me the code for that'), /couldn’t find/)
+  await app.dispatch('clear')
+  assert.match(await ask('Do you train on our chats?'), /stay in this tab/)
+  assert.match(await ask('What is a chatbot?'), /chatbot/i)
+  assert.match(await ask('show me the code'), /^chat "Sprout"/)
+  for (const q of unsupported) {
+    await app.dispatch('clear')
+    assert.match(await ask(q), /haven’t learned/, q)
+  }
+})
+test('additional multi-turn probe after the initial development set', async (t) => {
+  const sessions = [
+    [
+      'Explain a database',
+      ['Could you show me an everyday example?', /library|record|book/i],
+      ['I meant a variable instead', /name|value/i],
+      ['Can you write that in Buddy Lang?', /^app /],
+    ],
+    [
+      'Tell me about the sun',
+      ['Can you explain that more simply?', /star|light/i],
+      ['What about Earth instead?', /planet|sun/i],
+      ['Why is it spinning?', /angular momentum/i],
+    ],
+    [
+      'What are neural networks?',
+      ['Describe that like I am five', /patterns|examples|calculations/i],
+      ['Do you have an example of this?', /digit|stroke/i],
+    ],
+    [
+      'Define lighthouse',
+      ['Compare that with a beacon', /lighthouse.*beacon/is],
+      ['Can you remind me of the topic?', /beacon/i],
+    ],
+    [
+      'What is a loop?',
+      ['Now explain functions', /function|reusable/i],
+      ['Can I see that as code?', /fn square/],
+    ],
+    [
+      'I am under a lot of pressure',
+      ['my deadlines', /work|plan/i],
+      ['I just want you to listen', /listen|happened/i],
+    ],
+    [
+      'What is training?',
+      ['Can you go into the details?', /gradient|backpropagation|loss/i],
+      ['Is it different from testing?', /testing.*training|training.*testing/is],
+    ],
+  ]
+  const { app, ask } = open()
+  let matches = 0,
+    total = 0
+  for (const [prompt, ...follow] of sessions) {
+    await app.dispatch('clear')
+    await ask(prompt)
+    for (const [q, pattern] of follow) {
+      const response = await ask(q)
+      if (pattern.test(response)) matches++
+      else t.diagnostic(q + ' -> ' + response.slice(0, 70))
+      total++
+    }
+  }
+  t.diagnostic(matches + ' of ' + total + ' additional turns matched')
+  assert.equal(total, 16)
+  assert.equal(matches, total)
+})
+
+// Freeze these prompts separately from dialogue training and development.
+test('unseen follow-up wording, one fresh session per question', async (t) => {
+  const probe = [
+    ['Explain AI', 'How might I use it in real life?', /phone|face/i],
+    ['What is a variable?', 'Could you say that more simply please?', /name|value/i],
+    ['Explain photosynthesis', 'What is a good example of it?', /leaves|tomato/i],
+    ['What is training?', 'How does that compare to inference?', /inference.*train|train.*inference/is],
+    ['Tell me about the Moon', 'Could you explain why that happens?', /gravity|sunlight/i],
+    ['What is a function?', 'Can you give me some Buddy code?', /fn square/],
+    ['What is a CPU?', 'Ok but how about a GPU?', /parallel|processor|calculations/i],
+    ['Explain neural networks', 'How do they work exactly?', /layer|weight/i],
+    ['What is a dataset?', 'What did we start talking about?', /dataset/i],
+    ['What is an API?', 'Could you give me one everyday example?', /weather|forecast/i],
+    ['What is programming?', 'Let me see that written in Buddy Lang', /app "One step"/],
+    ['What is a language model?', 'Why do they make mistakes?', /prediction|factually|predict/i],
+    ['What is gravity?', 'Explain it as if I was a child', /fall|pull/i],
+    ['What is a database?', 'What is it good for?', /data|record|library|information/i],
+    ['Define canyon', 'What about a valley instead?', /valley/i],
+    ['Can we talk?', 'I had a tough day at work', /happened|weighing|work|hard/i],
+    ['What is an algorithm?', 'Could you run me through an example?', /list|search/i],
+    ['What is inflation?', 'Put that in really plain English', /prices|money/i],
+    ['What is the Sun?', 'Sorry I meant the Moon', /reflect|orbit|rocky/i],
+    ['What is a chatbot?', 'Write the Buddy code for it', /chat "Sprout"/],
+  ]
+  const known = new Set(
+    ['model-a', 'dialogue', 'lessons'].flatMap((name) =>
+      chatPlan(read(name))
+        .nodes.slice(1)
+        .map((n) => words(n.label).join(' ')),
+    ),
+  )
+  const { app, ask } = open()
+  let matched = 0
+  for (const [initial, question, pattern] of probe) {
+    assert(!known.has(words(question).join(' ')), question)
+    await app.dispatch('clear')
+    await ask(initial)
+    const answer = await ask(question)
+    if (pattern.test(answer)) matched++
+    else t.diagnostic(question + ' -> ' + answer.slice(0, 80))
+  }
+  t.diagnostic(matched + ' of ' + probe.length + ' fresh follow-ups matched')
+  assert.equal(probe.length, 20)
+  assert(matched >= 13, 'Check the fresh follow-up results for regressions')
+})

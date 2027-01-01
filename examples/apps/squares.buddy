@@ -1,0 +1,6 @@
+app "Squares" description "Call a function once for each number."
+fn square(x: number): number = x * x
+heading "The first three squares"
+for i in range(3)
+  text str(square(i + 1))
+end

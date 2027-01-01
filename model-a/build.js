@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync as write, mkdirSync, copyFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
+import { codeDataset } from '../scripts/lesson-code.mjs'
 const outdir = 'site-dist/model-a'
 const output = (name) => join(outdir, name)
 mkdirSync(outdir, { recursive: true })
@@ -10,9 +11,28 @@ mkdirSync(outdir, { recursive: true })
 copyFileSync('model-a/weights.json', output('weights.json'))
 const files = ['index.html', 'style.css', 'buddy.svg']
 for (const file of files) copyFileSync('model-a/' + file, output(file))
-for (const file of ['model-a.buddy', 'assistant.buddy', 'context.buddy']) {
+for (const file of [
+  'model-a.buddy',
+  'assistant.buddy',
+  'context.buddy',
+  'dialogue.buddy',
+  'lessons.buddy',
+]) {
   copyFileSync('examples/chat/' + file, output(file))
   files.push(file)
+}
+write(output('code.buddy'), codeDataset())
+files.push('code.buddy')
+for (const name of ['dialogue', 'code']) {
+  const weights = JSON.parse(read('model-a/' + name + '.json', 'utf8'))
+  if (
+    createHash('sha256')
+      .update(read(output(name + '.buddy')))
+      .digest('hex') !== weights.sourceHash
+  )
+    throw Error(name + ' training changed. Run node scripts/train-dialogue.mjs')
+  copyFileSync('model-a/' + name + '.json', output(name + '.json'))
+  files.push(name + '.json')
 }
 copyFileSync('examples/ml/relations.buddy', output('relations.buddy'))
 files.push('relations.buddy')
@@ -34,7 +54,7 @@ files.push('inter.woff2')
 const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt', 'model-a/wordnet-license.txt']
 const packName = 'english-v1.bin'
 const pack = read('model-a/' + packName)
-// Optional, installed only on request and kept outside the core service worker.
+files.push(packName)
 write(output(packName), pack)
 write(output('licenses.txt'), notices.map((f) => read(f, 'utf8')).join('\n\n'))
 // The client builds its indexes from the offline copy of the Buddy training file.
@@ -55,6 +75,19 @@ await build({
   outdir,
   bundle: true,
   define: {
+    MODEL_INTEGRITY: JSON.stringify(
+      Object.fromEntries(
+        files
+          .filter((name) => /\.(json|buddy)$/.test(name))
+          .map((name) => [
+            name,
+            'sha256-' +
+              createHash('sha256')
+                .update(read(output(name)))
+                .digest('base64'),
+          ]),
+      ),
+    ),
     ENGLISH_DIGEST: JSON.stringify(createHash('sha256').update(pack).digest('hex')),
     ENGLISH_BYTES: String(pack.length),
     ENGLISH_FILE: JSON.stringify(packName),

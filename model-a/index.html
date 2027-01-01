@@ -94,6 +94,7 @@
         <div id="log" role="log" aria-live="polite" aria-relevant="additions text"></div>
       </section>
       <section id="dock">
+        <p id="update-ready" role="status" hidden>Update ready. Start a new chat to use it.</p>
         <p id="notice" role="status" hidden></p>
         <form id="composer">
           <div id="attached" hidden>
@@ -147,9 +148,6 @@
           </div>
         </form>
         <div id="examples" aria-label="Conversation starters"></div>
-        <button id="english-open" type="button" hidden>
-          <svg><use href="#book" /></svg><span>English pack</span>
-        </button>
       </section>
     </main>
     <footer>
@@ -189,17 +187,18 @@
       </button>
       <img src="./buddy.svg" width="52" height="52" alt="" />
       <h2 id="title">Model A</h2>
-      <section class="english-pack">
-        <strong>English vocabulary</strong>
-        <p id="english-status" role="status">Optional offline word meanings</p>
+      <section class="updates">
+        <strong>English included</strong>
+        <p id="english-status" role="status">Preparing the built-in dictionary…</p>
+        <p id="update-status" role="status">Checks for new versions automatically when online.</p>
         <div>
-          <button id="english-toggle" disabled>Download</button>
+          <button id="update-check" disabled>Check for updates</button>
           <a href="./licenses.txt" target="_blank" rel="noopener">WordNet 3.0 license</a>
         </div>
       </section>
       <p>
-        A small transformer trained from scratch with Buddy Lang. Try a short question about AI, coding
-        or science. Ask for a colored shape or type a calculation like 15% of 260.
+        Try “What is a loop?” followed by “Show me the code.” Ask for a simpler explanation, an example
+        or a comparison. Replies are generated or selected locally.
       </p>
       <div class="facts">
         <div><b>Local model</b><span id="state"></span></div>
@@ -220,6 +219,11 @@
       </p>
       <div class="links">
         <a href="./model-a.buddy" download>Training code</a
+        ><a href="./dialogue.buddy" download>Conversation training</a
+        ><a href="./dialogue.json" download>Conversation weights</a
+        ><a href="./lessons.buddy" download>Explanations</a
+        ><a href="./code.buddy" download>Program examples</a
+        ><a href="./code.json" download>Code weights</a
         ><a href="./context.buddy" download>Context training</a
         ><a href="./context.json" download>Context weights</a
         ><a href="./relations.buddy" download>Relation training</a

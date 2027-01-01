@@ -17,6 +17,8 @@ state suggestion: string = ""
 state person: string = ""
 state shape: string = ""
 state topic: string = ""
+state subject: string = ""
+state dialogue: string = ""
 state calculation: string = ""
 state relatedPrompt: string = ""
 state recallName: bool = false
@@ -56,6 +58,7 @@ end
 
 on send
   call readMessage() -> message
+  set dialogue = ""
   call hasText() -> reading
   set remembered = ""
   call inferRelations(message, memory, facts) -> inferred
@@ -75,9 +78,13 @@ on send
     end
   end
   if inferred != "" or meaning != "" or entry != ""
+    set subject = ""
     if entry != "" or meaning != ""
       set facts = ""
       set response = entry + meaning
+      if entry != ""
+        set subject = "word " + focus
+      end
     else
       if reading == false
         call relationContext(message, facts) -> facts
@@ -106,7 +113,7 @@ on send
         set previous = message
       end
     else
-      call normalize(message) -> prompt
+      call normalize(message, shape) -> prompt
       call calculate(message) -> calculation
       call recall(prompt) -> recallName
       call introduction(message) -> response
@@ -114,7 +121,9 @@ on send
       set relatedPrompt = ""
       set generated = false
       call memoryEdit(message, memory) -> edited
-      call memoryReply(message, memory) -> remembered
+      if memory != ""
+        call memoryReply(message, memory) -> remembered
+      end
       if memory != edited
         set memory = edited
         set topic = ""
@@ -147,30 +156,37 @@ on send
                   set response = "I don’t know your name yet. Try saying “My name is …”"
                 end
               else
-                if more(prompt) and topic != ""
-                  set prompt = topic
-                end
-                if shape != ""
-                  call recolor(prompt, shape) -> prompt
-                end
-                call generate(prompt) -> response
-                set generated = response != ""
-                if generated
-                  call nextQuestion(prompt) -> topic
-                  call sceneShape(response) -> shape
-                  if shape != ""
-                    set response = "world \"Studio\" grid off focus 1\n" + response
-                    set sceneReady = true
-                  end
-                else
+                call discuss(prompt, subject) -> dialogue
+                if dialogue != ""
+                  set response = dialogue
+                  call subjectAfter() -> subject
+                  set shape = ""
                   set topic = ""
-                  call teachHint(message) -> response
-                  if response == ""
-                    call related(prompt) -> relatedPrompt
-                    if relatedPrompt != ""
-                      set response = "I haven’t learned that yet. I can explain a related topic."
-                    else
-                      set response = "I haven’t learned that yet. Try a shorter question about AI, science, math or Buddy code."
+                else
+                  if more(prompt) and topic != ""
+                    set prompt = topic
+                  end
+                  call generate(prompt) -> response
+                  set generated = response != ""
+                  if generated
+                    call nextQuestion(prompt) -> topic
+                    call sceneShape(response) -> shape
+                    call subjectAfter() -> subject
+                    if shape != ""
+                      set response = "world \"Studio\" grid off focus 1\n" + response
+                      set sceneReady = true
+                    end
+                  else
+                    set topic = ""
+                    set subject = ""
+                    call teachHint(message) -> response
+                    if response == ""
+                      call related(prompt) -> relatedPrompt
+                      if relatedPrompt != ""
+                        set response = "I haven’t learned that yet. I can explain a related topic."
+                      else
+                        set response = "I haven’t learned that yet. Could you name the topic or add a sentence with more context?"
+                      end
                     end
                   end
                 end
@@ -181,11 +197,16 @@ on send
       end
     end
   end
+  if generated == false and dialogue == "" and entry == ""
+    set subject = ""
+  end
   set message = ""
   set prompt = ""
 end
 
 on changeText
+  set subject = ""
+  set dialogue = ""
   set entry = ""
   set facts = ""
   set focus = ""
@@ -195,6 +216,8 @@ on changeText
 end
 
 on clear
+  set subject = ""
+  set dialogue = ""
   set entry = ""
   set facts = ""
   set focus = ""

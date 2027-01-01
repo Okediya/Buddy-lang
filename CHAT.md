@@ -21,7 +21,7 @@ In a normal chat, try “Remember that my bicycle is violet.” Then ask “What
 
 ## Explore word meanings
 
-For a larger vocabulary, select **English pack** on [Model A](https://getbuddyai.app/model-a/), then **Download**. The pack adds 4.4 MB and can be removed in settings. It includes definitions, related words and a set of learned word vectors. Try “Define lighthouse” or “What does pupil mean in a human eye?” The [pretraining guide](PRETRAIN.md) explains the data, how meanings are ranked and where the model makes mistakes. The following features work with the base download alone.
+English loads automatically in [Model A](https://getbuddyai.app/model-a/). Try “Define lighthouse” or “What does pupil mean in a human eye?” The [pretraining guide](PRETRAIN.md) explains the 76,883 dictionary entries, how the app ranks meanings and where it makes mistakes.
 
 Select **Word meanings** on [Model A](https://getbuddyai.app/model-a/). Ask “What does bank mean?” The app asks for context. Try “I deposited money at the bank.” Then try “I sat on the bank of a river.” You can also ask in a single message, such as “What does bat mean in baseball?”
 
@@ -204,7 +204,7 @@ transformer 4 2
 linear 1765
 ```
 
-[Buddy’s C engine](src/chat/core.c) runs both training and inference. The npm package embeds WebAssembly SIMD builds for Node and browsers. They share code with the optional CPU executable. JavaScript parses Buddy source, tokenizes words, shuttles numeric data into the engine and handles files and the UI. The model and conversation logic are written in Buddy Lang.
+[Buddy’s C engine](src/chat/core.c) runs both training and inference. The npm package embeds WebAssembly SIMD builds for Node and browsers. They share code with the optional CPU executable. JavaScript parses Buddy source, tokenizes words, shuttles numeric data into the engine and handles files and the UI. Buddy Lang defines the models, their training examples and the app’s state and event flow. JavaScript host functions handle tasks such as matching questions and looking up dictionary entries.
 
 During training, the engine starts with random weights and uses causal attention. Each prediction can use only the earlier tokens and the current input. Backpropagation computes gradients for the learned embeddings, positions, attention, feed-forward layers, normalization, biases and output projection. The loss covers the answer and end marker. The first three targets carry five times the weight. AdamW uses batches of up to 32 with gradient clipping and learning rate decay. The exported `buddy.chat.v1` JSON holds settings, vocabulary, network, loss history and 32-bit weights encoded as base64. Model files contain data only.
 
@@ -249,7 +249,31 @@ The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artif
 
 The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
-The [service worker](model-a/sw.js) stores the two six-bit weight arrays as raw bytes and uses gzip for the downloadable Buddy programs where the browser supports it. It reconstructs the original files for offline use. The [browser test](tests/chat.mjs) compares them byte for byte. The base set of cached response bodies including the relation model measured about 0.86 MB in Chromium, or about 0.98 MB with plain source files. The optional English pack uses its own cache. Browser metadata, HTTP caches, initial network transfer and working memory are separate. The full-precision chat download is available online.
+The [service worker](model-a/sw.js) stores the four six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached 5,349,996 bytes of response bodies, including 4,397,512 bytes of English data. The remaining 952,484 bytes include the app, sources and models. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
+
+The browser checks this site's service worker on startup. The app requests update checks on reconnect and periodically while visible, with an hourly interval. You can also select **Check for updates** in settings. A release supplies hashes for the assets over HTTPS. The browser verifies the new files before replacing the working cache. An interrupted or mismatched update leaves the previous release available. A new version takes effect when you start a new chat or reload. The site never submits your conversations for training. The update system cannot search the live web or teach itself from external sources.
+
+## Use Buddy programs as training data
+
+Try “Explain photosynthesis”, “Put that in simpler words”, “Give me a real life example” and “What about the Moon?” For code, try “Explain a loop” followed by “Show me the code”. The current subject belongs to this chat. Starting a new chat or switching to attached text clears it.
+
+* [dialogue.buddy](examples/chat/dialogue.buddy) contains 345 labeled turns. A 37,226-parameter transformer learns whether a message asks for an example, a simpler explanation, a correction or another action. The app checks how much of the message the model recognized and looks for supporting words. [lessons.buddy](examples/chat/lessons.buddy) supplies curated replies. These are retrieved examples and short explanations. They do not come from a general-purpose language model.
+* [lesson-code.mjs](scripts/lesson-code.mjs) reads eight complete public programs, checks them and builds [code.buddy](https://getbuddyai.app/model-a/code.buddy). Each training pair connects a prompt to the exact source. An escaped newline (`\n`) inside a quoted chat reply lets one line of training data represent a multiline program. Question labels still use printable characters.
+* A 33,261-parameter transformer learns 18 prompts for these programs. All 18 reproduce the checked source exactly after six-bit quantization. This tests memorization of eight programs. It says nothing about the model's ability to invent new working programs. Before showing these replies the app checks for an exact match to the reviewed source. It never runs the output. The original colored-shape generator is a separate feature.
+
+Use the current checkout with Node.js and installed dependencies. The training command rewrites the two compact checkpoints. The build checks that their training data still matches. To add a program, edit the list in the dataset builder and keep each training pair within the chat limits.
+
+```sh
+node scripts/train-dialogue.mjs
+npm run model-a
+node bin/buddy.js check site-dist/model-a/code.buddy
+node bin/buddy.js ask model-a/code.json "code loop"
+node --test tests/dialogue.test.js
+```
+
+The initial [development conversations](tests/dialogue.test.js) matched the expected words on 4 of 25 turns before this work, with English already loaded. A second probe initially matched 7 of 16 turns. We used both sets during development and now match 25 of 25 and 16 of 16. These are regression checks. They do not estimate accuracy on new questions.
+
+After freezing the model and matching rules, we tried 20 further follow-ups, resetting the session before each two-turn conversation. The app matched the expected words on **13 of 20**. It handled a comparison between training and inference but missed a correction phrased as “Sorry I meant the Moon”. This is a small test of English wording. A keyword can match even when the full response is poor.
 
 ## How the site handles conversation
 
@@ -267,7 +291,7 @@ Run `npm run model-a` to build the full site into `site-dist/model-a/`. Serve th
 
 We trained the current model from scratch for 32 passes with the native CPU trainer. It has 573,541 learned parameters. Its 1,859 examples come from 223 `pair` statements plus alternative questions written with `also`. Many examples teach the same reply. This is a small English model that often repeats the examples. It does not learn from your chat.
 
-The compact web app reuses the 0.6.1 checkpoint. We compared it with the [0.6.1 app](https://github.com/Okediya/Buddy-lang/tree/v0.6.1). We reset the chat for each question and tested whether the first generated answer contained an expected term. The [original checks](tests/model-a-prompts.mjs) and [additional checks](tests/offline-prompts.mjs) are small English samples. They measure changes to this app and can count a partially relevant reply as a match. They do not measure general accuracy.
+The compact web app reuses the 0.6.1 checkpoint. Before adding the follow-up and code models, we compared it with the [0.6.1 app](https://github.com/Okediya/Buddy-lang/tree/v0.6.1). We reset the chat for each question and tested whether the first generated answer contained an expected term. The [original checks](tests/model-a-prompts.mjs) and [additional checks](tests/offline-prompts.mjs) are small English samples. They measure changes to this app and can count a partially relevant reply as a match. They do not measure general accuracy.
 
 | Wording checks | 0.6.1 app | Compact app |
 | --- | ---: | ---: |

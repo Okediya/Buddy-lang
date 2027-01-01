@@ -6,6 +6,8 @@ import { extname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
+let revision = '',
+  englishTransfers = 0
 const server = createServer(async (req, res) => {
   const file = req.url.split('?')[0].slice('/model-a/'.length) || 'index.html'
   if (!req.url.startsWith('/model-a/') || !/^[\w.-]+$/.test(file)) return res.writeHead(404).end()
@@ -24,6 +26,12 @@ const server = createServer(async (req, res) => {
       'Content-Security-Policy':
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'",
     })
+    if (file === 'english-v1.bin') englishTransfers++
+    if (file === 'sw.js' && revision)
+      return res.end(
+        data.toString().replace("version = prefix + '", "version = prefix + '" + revision + '-'),
+      )
+    if (file === 'lessons.buddy' && revision === 'broken') return res.end('incomplete')
     res.end(data)
   } catch {
     res.writeHead(404).end()
@@ -50,9 +58,7 @@ try {
       page.on('console', (msg) => {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
-      let englishDownloads = 0
       page.on('request', (req) => {
-        if (req.url().endsWith('/english-v1.bin')) englishDownloads++
         if (!req.url().startsWith(url) || req.url().endsWith('/weights.json') || req.method() !== 'GET')
           errors.push(req.url())
       })
@@ -82,6 +88,11 @@ try {
       assert(local.sizes['/model-a/context.json'] < 125000)
       let unpacked = 0
       for (const path of [
+        'dialogue.json',
+        'dialogue.buddy',
+        'lessons.buddy',
+        'code.buddy',
+        'code.json',
         'context.json',
         'compact.json',
         'context.buddy',
@@ -102,9 +113,11 @@ try {
       }
       const total = Object.values(local.sizes).reduce((a, b) => a + b, 0)
       console.log('Without source compression', total + unpacked, 'bytes')
-      assert(total + unpacked < 1000000)
+      const englishSize = local.sizes['/model-a/english-v1.bin']
+      assert.equal(englishSize, (await readFile('model-a/english-v1.bin')).length)
+      assert(total + unpacked - englishSize < 1100000)
       console.log('Cache payload', total, 'bytes')
-      assert(total < 1000000)
+      assert(total - englishSize < 1000000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
 
       await page.getByText('Draw a blue ball', { exact: true }).click()
@@ -212,20 +225,20 @@ try {
       await page.locator('#new').click()
       assert(await page.locator('#attached').isHidden())
       assert(!/violet/.test(await send('What color is my bicycle?')))
-      assert.equal(englishDownloads, 0, 'The offline core must not fetch the optional pack')
       await page.locator('#new').click()
-      await page.locator('#english-open').click()
-      const toggle = page.locator('#english-toggle')
-      if (!offline) {
-        assert.match(await toggle.innerText(), /Download/)
-        await toggle.click()
-      }
-      await page.getByRole('button', { name: 'Remove pack' }).waitFor()
-      assert.equal(englishDownloads, offline ? 0 : 1)
+      assert.equal(await page.locator('#english-open,#english-toggle').count(), 0)
+      await page.locator('#settings').click()
+      assert.match(await page.locator('#english-status').innerText(), /76,883/)
       await page.screenshot({ path: 'test-output/model-a-' + screen + '-english-options.png' })
       await page.locator('#close').click()
+      assert.match(await send('What is a loop?'), /repeat/i)
+      assert.match(await send('Show me the code for that'), /for i in range/)
+      assert.match(await page.locator('.actions small').last().innerText(), /Verified/)
+      assert.match(await send('no i meant training'), /practice/i)
+      assert.match(await send('how is that different from inference?'), /training.*inference/is)
+      await page.locator('#new').click()
       assert.match(await send('Define glacier'), /mass of ice/)
-      assert.match(await page.locator('.actions small').last().innerText(), /English pack/)
+      assert.match(await page.locator('.actions small').last().innerText(), /WordNet/)
       assert.match(
         await send('What does trunk mean in a car?'),
         /1\. noun — compartment in an automobile/,
@@ -235,17 +248,41 @@ try {
       assert.match(await send('Explain a loop'), /repeat/i)
       assert.match(await send('Glacier means a blue cat.'), /remember/)
       assert.match(await send('Define glacier'), /blue cat/)
+      if (!offline && !process.env.MODEL_A_URL) {
+        assert.equal(englishTransfers, 1)
+        await page.locator('#settings').click()
+        revision = 'broken'
+        await page.locator('#update-check').click()
+        await page
+          .locator('#update-status')
+          .filter({ hasText: /unavailable/ })
+          .waitFor()
+        assert(await page.locator('#update-ready').isHidden())
+        await page.locator('#close').click()
+        assert.match(await send('Define glacier'), /blue cat/)
+        await page.locator('#message').fill('draft to keep')
+        revision = 'next'
+        await page.evaluate(() => window.dispatchEvent(new Event('online')))
+        await page.locator('#update-ready').waitFor()
+        assert.equal(await page.locator('#message').inputValue(), 'draft to keep')
+        assert.match(await send('Define glacier'), /blue cat/)
+        await Promise.all([page.waitForEvent('load'), page.locator('#new').click()])
+        await page.getByText('Ready offline', { exact: true }).waitFor()
+        assert.match(await send('Define glacier'), /mass of ice/)
+        assert.equal(englishTransfers, 1)
+        assert.equal(
+          await page.evaluate(
+            async () => (await caches.keys()).filter((k) => k.startsWith('buddy-model-a-')).length,
+          ),
+          1,
+        )
+        console.log('Rejected corrupt update and safely applied reconnect update')
+      }
       if (offline) {
         await page.reload()
         await page.getByText('Ready offline', { exact: true }).waitFor()
         assert.match(await send('Define glacier'), /mass of ice/)
-        await page.locator('#settings').click()
-        await toggle.click()
-        await page.getByRole('button', { name: /Download ·/ }).waitFor()
-        await page.locator('#close').click()
-        assert(!/mass of ice/.test(await send('Define glacier')))
         assert.equal(await page.evaluate(() => caches.has('buddy-english-v1')), false)
-        assert.equal(englishDownloads, 0)
         assert.match(await send('Hello'), /Model A/)
         const standalone = await context.newPage()
         const exported = join(path, 'exported.html')
