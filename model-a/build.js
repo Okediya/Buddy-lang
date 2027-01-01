@@ -7,6 +7,9 @@ import { codeDataset } from '../scripts/lesson-code.mjs'
 const outdir = 'site-dist/model-a'
 const output = (name) => join(outdir, name)
 mkdirSync(outdir, { recursive: true })
+mkdirSync(output('latest'), { recursive: true })
+for (const path of ['latest/index.html', 'latest/update.js'])
+  copyFileSync('model-a/' + path, output(path))
 // Keep the full v1 download available for older clients, outside the offline cache.
 copyFileSync('model-a/weights.json', output('weights.json'))
 const files = ['index.html', 'style.css', 'buddy.svg']
@@ -17,6 +20,7 @@ for (const file of [
   'context.buddy',
   'dialogue.buddy',
   'lessons.buddy',
+  'knowledge.buddy',
 ]) {
   copyFileSync('examples/chat/' + file, output(file))
   files.push(file)
@@ -54,6 +58,9 @@ files.push('inter.woff2')
 const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt', 'model-a/wordnet-license.txt']
 const packName = 'english-v1.bin'
 const pack = read('model-a/' + packName)
+const nouns = read('model-a/nouns-v1.bin')
+write(output('nouns-v1.bin'), nouns)
+files.push('nouns-v1.bin')
 files.push(packName)
 write(output(packName), pack)
 write(output('licenses.txt'), notices.map((f) => read(f, 'utf8')).join('\n\n'))
@@ -91,6 +98,8 @@ await build({
     ENGLISH_DIGEST: JSON.stringify(createHash('sha256').update(pack).digest('hex')),
     ENGLISH_BYTES: String(pack.length),
     ENGLISH_FILE: JSON.stringify(packName),
+    NOUN_DIGEST: JSON.stringify(createHash('sha256').update(nouns).digest('hex')),
+    NOUN_BYTES: String(nouns.length),
   },
   format: 'esm',
   minify: true,

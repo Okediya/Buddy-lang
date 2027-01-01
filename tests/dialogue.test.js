@@ -9,13 +9,16 @@ import { words, chatPlan, compactChat } from 'buddy-lang/chat'
 import { topicFeatures } from '../model-a/meaning.js'
 import { conversation } from '../model-a/session.js'
 import { englishReader } from '../model-a/english.js'
+import { nounIndex } from '../model-a/knowledge.js'
 import { codeDataset } from '../scripts/lesson-code.mjs'
 
 const read = (name) => readFileSync('examples/chat/' + name + '.buddy', 'utf8')
 const json = (name) => JSON.parse(readFileSync('model-a/' + name + '.json'))
 const model = compactChat(json('weights'), 6)
 const plan = chatPlan(read('model-a'))
-const english = englishReader(JSON.parse(gunzipSync(readFileSync('model-a/english-v1.bin'))))
+const pack = JSON.parse(gunzipSync(readFileSync('model-a/english-v1.bin')))
+const english = englishReader(pack)
+const nouns = nounIndex(JSON.parse(gunzipSync(readFileSync('model-a/nouns-v1.bin'))), pack)
 function open() {
   let message
   const app = conversation(
@@ -25,9 +28,15 @@ function open() {
     plan.nodes.slice(1).map((n) => words(n.label).join(' ')),
     topicFeatures(plan.nodes),
     json('context'),
-    { model: json('dialogue'), code: codeDataset(), codeModel: json('code'), lessons: read('lessons') },
+    {
+      model: json('dialogue'),
+      code: codeDataset(),
+      codeModel: json('code'),
+      lessons: read('lessons'),
+      knowledge: read('knowledge'),
+    },
   )
-  app.setEnglish(english)
+  app.setEnglish(english, nouns)
   return {
     app,
     async ask(q) {
@@ -145,7 +154,11 @@ test('topic reset, attachment boundaries, memory, source validation and unsuppor
   assert.match(await ask('show me the code'), /^chat "Sprout"/)
   for (const q of unsupported) {
     await app.dispatch('clear')
-    assert.match(await ask(q), /haven’t learned/, q)
+    const answer = await ask(q)
+    if (q.includes('Mongolia')) assert.match(answer, /Ulaanbaatar/)
+    else if (q.includes('chromodynamics')) assert.match(answer, /quarks/)
+    else if (q.includes('overheating')) assert.match(answer, /vents/)
+    else assert.equal(app.state().unresolved, true, q)
   }
 })
 test('additional multi-turn probe after the initial development set', async (t) => {
@@ -250,4 +263,22 @@ test('unseen follow-up wording, one fresh session per question', async (t) => {
   t.diagnostic(matched + ' of ' + probe.length + ' fresh follow-ups matched')
   assert.equal(probe.length, 20)
   assert(matched >= 13, 'Check the fresh follow-up results for regressions')
+})
+
+test('name and confirmation survive the next turn and clear on reset', async () => {
+  const { app, ask } = open()
+  assert.match(await ask('Who is Elon musk'), /entrepreneur.*SpaceX/)
+  assert.match(await ask('really'), /Tesla.*2003.*Musk/)
+  assert.match(await ask('where was he born?'), /Pretoria/)
+  assert.match(await ask('Who was Marie Curie?'), /Nobel/)
+  assert.match(await ask('Really?'), /Curie/)
+  await app.dispatch('clear')
+  assert.doesNotMatch(await ask('really'), /Musk|Curie/)
+  assert.match(await ask('Is a whale a mammal?'), /Yes.*whale.*mammal/is)
+  assert.match(await ask('Are dogs animals?'), /dog.*animal/is)
+  assert.doesNotMatch(await ask('Is a whale a bicycle?'), /^Yes/)
+  assert.match(await ask('Where is Lagos?'), /Nigeria/)
+  assert.match(await ask('What is quantum mechanics?'), /quantum physics/i)
+  await app.acceptWebResult('A verified title', 'A verified result')
+  assert.match(await ask('really?'), /Wikipedia.*verified title/i)
 })

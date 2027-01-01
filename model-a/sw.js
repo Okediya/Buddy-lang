@@ -8,7 +8,7 @@ const urls = [...manifest.keys()]
 async function download(url) {
   // Reuse the largest file across releases only after checking the new
   // manifest. Older versions kept this data in a separate opt-in cache.
-  if (url.endsWith('/english-v1.bin')) {
+  if (url.endsWith('/english-v1.bin') || url.endsWith('/nouns-v1.bin')) {
     for (const key of await caches.keys()) {
       if (key === version || (!key.startsWith(prefix) && key !== 'buddy-english-v1')) continue
       const cached = await caches.match(url, { cacheName: key })

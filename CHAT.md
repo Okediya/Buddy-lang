@@ -6,6 +6,20 @@ Model A is a small English chat experiment. It learns from question and answer p
 
 Open the page online once. When **Ready offline** appears, bookmark the exact address, including the trailing slash. Reopen it in the same browser profile. The browser stores the page and model locally. Clearing site data or browser storage eviction can remove them. The separate 3D playground and external links need a connection.
 
+### Facts, follow-ups and Web answers
+
+If your browser still shows the old “Try a shorter question” message, open [the update link](https://getbuddyai.app/model-a/latest/) while connected. This path sits outside the versioned cache so it can check the service worker before opening a new chat. You can leave your current chat open in its own tab.
+
+Try “Who is Elon Musk?”, “Really?” and “When was he born?” The [Buddy reference file](examples/chat/knowledge.buddy) contains short, hand-written profiles and dated facts. The app handles a request for confirmation before removing filler words. It keeps the subject for follow-ups in this chat. “Really?” can produce a supporting detail or ask which claim to check. A follow-up alone does not independently verify a fact.
+
+For another example, ask “Is a whale a mammal?” The [reference reader](model-a/knowledge.js) looks for a path from a word sense to successively broader categories in WordNet. It also uses names and phrases for queries like “Who was Marie Curie?” and “Where is Lagos?” No path means the reference is inconclusive. The data is from WordNet 3.0, which dates to 2006. Some entries are ambiguous or outdated.
+
+**Web is optional.** Tap the globe by the message box and choose **Enable Web** to let the app look up eligible public questions it cannot answer offline. You can also press a one-time Wikipedia search button under a reply. Try “What is Perplexity AI?” The [web reader](model-a/web.js) tries an article title and falls back to a title search on English Wikipedia. It displays plain text from the article summary as the response arrives and links to the source and license. Small replies may arrive all at once. The excerpt can be related background rather than the exact answer. Wikipedia is not a live market, weather or account service.
+
+The browser sends search terms derived from your current question to Wikipedia. This can include most of the question. Wikipedia receives your IP address. The app omits credentials, referrers, previous turns, saved facts and attachments from these requests. A filter skips some personal queries, but it cannot identify every private detail. Keep sensitive information out of online searches. Turn off Web with the globe or reload the page. Offline chat and online update checks work independently of this setting.
+
+The local models, reference retrieval and web search are separate. Neither a downloaded article nor a chat rewrites the trained weights. This experiment still struggles with broad reasoning, creative requests and open-ended follow-ups.
+
 ### Ask about something new
 
 On [Model A](https://getbuddyai.app/model-a/), press **Add text** (the paperclip on a phone). Paste notes or open a UTF-8 text file, then choose **Use text**. Try these two lines.
@@ -249,9 +263,9 @@ The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artif
 
 The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
-The [service worker](model-a/sw.js) stores the four six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached 5,349,996 bytes of response bodies, including 4,397,512 bytes of English data. The remaining 952,484 bytes include the app, sources and models. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
+The [service worker](model-a/sw.js) stores the four six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached about 7.23 MB of response bodies, including 4,397,512 bytes of English data and 1,862,262 bytes of noun relationships. The app, sources and models together use less than 1 MB of this cache. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
 
-The browser checks this site's service worker on startup. The app requests update checks on reconnect and periodically while visible, with an hourly interval. You can also select **Check for updates** in settings. A release supplies hashes for the assets over HTTPS. The browser verifies the new files before replacing the working cache. An interrupted or mismatched update leaves the previous release available. A new version takes effect when you start a new chat or reload. The site never submits your conversations for training. The update system cannot search the live web or teach itself from external sources.
+The browser checks this site's service worker on startup. The app requests update checks on reconnect and periodically while visible, with an hourly interval. You can also select **Check for updates** in settings. A release supplies hashes for the assets over HTTPS. The browser verifies the new files before replacing the working cache. An interrupted or mismatched update leaves the previous release available. A new version takes effect when you start a new chat or reload. The site never submits your conversations for training. Updates install published versions independently of optional Wikipedia queries.
 
 ## Use Buddy programs as training data
 

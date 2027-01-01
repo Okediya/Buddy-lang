@@ -9,8 +9,13 @@ import assert from 'node:assert/strict'
 let revision = '',
   englishTransfers = 0
 const server = createServer(async (req, res) => {
-  const file = req.url.split('?')[0].slice('/model-a/'.length) || 'index.html'
-  if (!req.url.startsWith('/model-a/') || !/^[\w.-]+$/.test(file)) return res.writeHead(404).end()
+  const path = req.url.split('?')[0].slice('/model-a/'.length)
+  const file = path === 'latest/' ? 'latest/index.html' : path || 'index.html'
+  if (
+    !req.url.startsWith('/model-a/') ||
+    !(/^[\w.-]+$/.test(file) || ['latest/index.html', 'latest/update.js'].includes(file))
+  )
+    return res.writeHead(404).end()
   try {
     const data = await readFile('site-dist/model-a/' + file)
     res.writeHead(200, {
@@ -24,7 +29,7 @@ const server = createServer(async (req, res) => {
           '.json': 'application/json',
         }[extname(file)] || 'text/plain',
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://en.wikipedia.org; base-uri 'none'",
     })
     if (file === 'english-v1.bin') englishTransfers++
     if (file === 'sw.js' && revision)
@@ -58,7 +63,15 @@ try {
       page.on('console', (msg) => {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
+      let allowLookup = false,
+        lookups = 0
+      const topicUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/Perplexity_AI'
       page.on('request', (req) => {
+        if (allowLookup && req.url() === topicUrl && req.method() === 'GET') {
+          lookups++
+          assert(!req.headers().referer)
+          return
+        }
         if (!req.url().startsWith(url) || req.url().endsWith('/weights.json') || req.method() !== 'GET')
           errors.push(req.url())
       })
@@ -90,6 +103,7 @@ try {
       for (const path of [
         'dialogue.json',
         'dialogue.buddy',
+        'knowledge.buddy',
         'lessons.buddy',
         'code.buddy',
         'code.json',
@@ -115,9 +129,11 @@ try {
       console.log('Without source compression', total + unpacked, 'bytes')
       const englishSize = local.sizes['/model-a/english-v1.bin']
       assert.equal(englishSize, (await readFile('model-a/english-v1.bin')).length)
-      assert(total + unpacked - englishSize < 1100000)
+      const nouns = local.sizes['/model-a/nouns-v1.bin']
+      assert.equal(nouns, (await readFile('model-a/nouns-v1.bin')).length)
+      assert(total + unpacked - englishSize - nouns < 1140000)
       console.log('Cache payload', total, 'bytes')
-      assert(total - englishSize < 1000000)
+      assert(total - englishSize - nouns < 1000000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
 
       await page.getByText('Draw a blue ball', { exact: true }).click()
@@ -137,10 +153,13 @@ try {
       assert.equal(await page.locator('.actions small').last().innerText(), 'Calculator')
       assert.match(await send('My name is Lesley'), /Lesley/)
       assert.match(await send('What is my name?'), /Lesley/)
-      assert.match(await send('What is bitcoin?'), /haven’t learned/)
-      assert.match(await send('Can gravity affect a submarine?'), /haven’t learned/)
-      await page.getByRole('button', { name: 'Explain gravity', exact: true }).click()
-      await page.locator('.answer').filter({ hasText: /Earth/ }).last().waitFor()
+      assert.match(await send('What is bitcoin?'), /digital currency/)
+      assert.match(await send('Can gravity affect a submarine?'), /buoyancy/)
+      assert.match(await send('Who is Elon musk'), /SpaceX/)
+      assert.match(await send('really'), /Tesla.*2003/)
+      assert.match(await send('when was he born'), /1971/)
+      assert.match(await send('Is a whale a mammal?'), /Yes.*whale.*mammal/is)
+      assert.match(await send('Who was Marie Curie?'), /Nobel/)
       await page.locator('#new').click()
       assert.equal(await page.locator('.answer').count(), 0)
       await page.getByRole('button', { name: 'Word meanings', exact: true }).click()
@@ -277,6 +296,56 @@ try {
           1,
         )
         console.log('Rejected corrupt update and safely applied reconnect update')
+      }
+      assert.equal(await page.locator('#web').getAttribute('aria-pressed'), 'false')
+      await page.locator('#new').click()
+      await send('What is Perplexity AI?')
+      assert.equal(lookups, 0)
+      await page.locator('#web').click()
+      await page.locator('#web-enable').click()
+      await send('What is my bank balance?')
+      assert.equal(lookups, 0)
+      if (!offline) {
+        if (!process.env.MODEL_A_URL && !process.env.LIVE_WIKI) {
+          await page.route(topicUrl, (route) =>
+            route.fulfill({
+              status: 200,
+              headers: { 'access-control-allow-origin': '*' },
+              contentType: 'application/json',
+              body: JSON.stringify({
+                type: 'standard',
+                title: 'Perplexity AI',
+                extract: 'Perplexity AI is a search company. <img src=x>',
+              }),
+            }),
+          )
+        }
+        allowLookup = true
+        await send('What is Perplexity AI?')
+        await page.locator('.wiki-link a').first().waitFor()
+        assert.match(await reply(), /Perplexity/i)
+        assert.equal(await page.locator('.answer img').count(), 0)
+        assert.match(
+          await page.locator('.wiki-link a').first().getAttribute('href'),
+          /^https:\/\/en.wikipedia.org\/wiki\/Perplexity_AI/,
+        )
+        assert.equal(lookups, 1)
+        allowLookup = false
+        assert.match(await send('Really?'), /Wikipedia.*Perplexity/)
+        console.log('Opt-in Wikipedia lookup and follow-up passed')
+        if (!process.env.MODEL_A_URL) revision = 'fresh'
+        await page.goto(url + 'latest/')
+        await page.waitForURL(url)
+        await page.getByText('Ready offline', { exact: true }).waitFor()
+        if (!process.env.MODEL_A_URL) {
+          assert(
+            await page.evaluate(async () =>
+              (await caches.keys()).some((k) => k.startsWith('buddy-model-a-fresh-')),
+            ),
+          )
+          assert.equal(englishTransfers, 1)
+        }
+        console.log('Latest link opened the updated app')
       }
       if (offline) {
         await page.reload()

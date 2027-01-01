@@ -56,6 +56,10 @@
         <symbol id="box" viewBox="0 0 24 24">
           <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" />
         </symbol>
+        <symbol id="globe" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3c5.5 4 5.5 14 0 18-5.5-4-5.5-14 0-18Z" />
+        </symbol>
         <symbol id="offline" viewBox="0 0 24 24">
           <path d="M4 8a13 13 0 0 1 16 0M7.5 12a8 8 0 0 1 9 0M11 16a2 2 0 0 1 2 0M3 3l18 18" />
         </symbol>
@@ -119,6 +123,15 @@
             </button>
             <button
               type="button"
+              id="web"
+              aria-label="Web answers"
+              aria-pressed="false"
+              title="Web answers"
+            >
+              <svg><use href="#globe" /></svg><span>Web</span>
+            </button>
+            <button
+              type="button"
               id="attach"
               disabled
               aria-label="Add text"
@@ -151,9 +164,23 @@
       </section>
     </main>
     <footer>
-      <svg><use href="#lock" /></svg><span>On this device</span><i></i>Built with
+      <svg><use href="#lock" /></svg><span id="privacy-label">On this device</span><i></i>Built with
       <a href="/buddy-lang/">Buddy Lang</a>
     </footer>
+    <dialog id="web-dialog" aria-labelledby="web-title">
+      <h2 id="web-title">Web answers</h2>
+      <p>
+        Model A answers on your device first. When it needs help, it can send search terms from your
+        current message to English Wikipedia and show an excerpt with a link.
+      </p>
+      <p>
+        Previous messages, saved notes and attachments stay in this tab. Keep private information out of
+        searches. Web answers turn off when you reload.
+      </p>
+      <div class="source-actions">
+        <button id="web-cancel">Stay offline</button><button id="web-enable">Enable Web</button>
+      </div>
+    </dialog>
     <dialog id="source-dialog" aria-labelledby="source-title">
       <h2 id="source-title">Ask about your text</h2>
       <p>
@@ -208,9 +235,9 @@
       <p>
         Try “What does bank mean?” and reply with a sentence. The built-in context model recognizes 16
         words with several meanings. Teach a word by typing “Zavi means a tiny blue robot.” A separate
-        99-parameter model connects up to six facts. Add text to search local notes. Messages and
-        definitions stay in this tab. Reload or start a new chat to clear them. Model A can misunderstand
-        questions or give incorrect answers.
+        99-parameter model connects up to six facts. Add text to search local notes. Web answers send
+        search terms to Wikipedia only when enabled or requested. Starting a new chat clears local
+        messages and notes. Model A can misunderstand questions or give incorrect answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"
@@ -221,6 +248,7 @@
         <a href="./model-a.buddy" download>Training code</a
         ><a href="./dialogue.buddy" download>Conversation training</a
         ><a href="./dialogue.json" download>Conversation weights</a
+        ><a href="./knowledge.buddy" download>Offline profiles</a
         ><a href="./lessons.buddy" download>Explanations</a
         ><a href="./code.buddy" download>Program examples</a
         ><a href="./code.json" download>Code weights</a

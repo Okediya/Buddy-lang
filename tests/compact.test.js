@@ -95,9 +95,9 @@ test('memory and text mode are local to the chat and reset together', async () =
   assert.equal(app.state().memory, '')
   assert.match((await send('What is gravity?')).response, /pull/)
   assert.match((await send('Compare HTML and CSS')).response, /HTML.*CSS/s)
-  assert.match((await send('Compare HTML and zigglepuff')).response, /haven’t learned/)
-  assert.match((await send('Who created Buddy Lang?')).response, /haven’t learned/)
-  assert.match((await send('What is the capital of Mongolia?')).response, /haven’t learned/)
+  assert.equal((await send('Compare HTML and zigglepuff')).unresolved, true)
+  assert.equal((await send('Who created Buddy Lang?')).unresolved, true)
+  assert.equal((await send('What is the capital of Mongolia?')).unresolved, true)
 })
 
 test('additional conversational checks use the compact web model', async (t) => {

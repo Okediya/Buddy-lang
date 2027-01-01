@@ -48,6 +48,8 @@
     "model-a/context.js",
     "model-a/english.js",
     "model-a/dialogue.js",
+    "model-a/knowledge.js",
+    "scripts/noun-data.py",
     "model-a/dialogue.json",
     "model-a/code.json",
     "scripts/train-dialogue.mjs",

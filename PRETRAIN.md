@@ -12,7 +12,9 @@ Pretraining learns patterns directly from ordinary text. Given “the dog ran”
 2. Try “Define glacier”, then “What does trunk mean in a car?” Follow up with “The trunk of a tree.” The app shows up to three possible meanings. Look for the **WordNet 3.0** label.
 3. Wait for **Ready offline** and reopen the same address in the same browser profile. Clearing site data removes the offline copy.
 
-The full offline cache, including English, measured about 5.35 MB of response bodies in Chromium. Browser metadata, transfer size and working memory differ. Offline use requires Cache Storage, Web Crypto and gzip decompression. An update can reuse a saved dictionary if its SHA-256 matches the new manifest. Conversations stay on the device.
+The full offline cache, including English, measured about 7.23 MB of response bodies in Chromium. Browser metadata, transfer size and working memory differ. Offline use requires Cache Storage, Web Crypto and gzip decompression. An update can reuse a saved dictionary if its SHA-256 matches the new manifest. Optional [Web answers](CHAT.md#facts-follow-ups-and-web-answers) send search terms to Wikipedia.
+
+The separate 1,862,262-byte noun graph is included in the same automatic installation. It links 82,115 noun senses through 84,427 parent relationships and indexes 117,798 names and phrases. Some names also occur in the base dictionary. The graph reuses existing definitions where possible. These records support retrieval and category checks. They are not additional neural network weights. The [WordNet license](model-a/wordnet-license.txt) applies to both files.
 
 The [dictionary reader](model-a/english.js) uses WordNet definitions and synonyms. It checks word overlap, related words and simple grammar cues. It adds similarity scores from the learned vectors. No model generates the dictionary text. Personal definitions take priority, and the original 16-word context feature and attached-text mode continue to work separately. A word can have more senses than we kept. Some definitions are dated or technical, and the ranking can be wrong.
 
@@ -92,6 +94,7 @@ curl -fL https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corp
 python3 scripts/english-data.py test-output/words | node scripts/train-english.mjs test-output/words english
 python3 scripts/english-data.py test-output/words | node scripts/train-english.mjs test-output/words masked
 python3 scripts/english-data.py test-output/words | node scripts/pack-english.mjs test-output/words/masked.json
+python3 scripts/noun-data.py test-output/words/wordnet.tgz
 node scripts/evaluate-english.mjs test-output/words/english.json
 node --test tests/pretrain.test.js
 ```

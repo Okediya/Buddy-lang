@@ -19,6 +19,9 @@ state shape: string = ""
 state topic: string = ""
 state subject: string = ""
 state dialogue: string = ""
+state origin: string = ""
+state unresolved: bool = false
+state lastAnswer: string = ""
 state calculation: string = ""
 state relatedPrompt: string = ""
 state recallName: bool = false
@@ -57,6 +60,9 @@ on teach
 end
 
 on send
+  set lastAnswer = response
+  set origin = ""
+  set unresolved = false
   call readMessage() -> message
   set dialogue = ""
   call hasText() -> reading
@@ -156,9 +162,10 @@ on send
                   set response = "I don’t know your name yet. Try saying “My name is …”"
                 end
               else
-                call discuss(prompt, subject) -> dialogue
+                call discuss(prompt, subject, lastAnswer) -> dialogue
                 if dialogue != ""
                   set response = dialogue
+                  call attribution() -> origin
                   call subjectAfter() -> subject
                   set shape = ""
                   set topic = ""
@@ -179,15 +186,9 @@ on send
                   else
                     set topic = ""
                     set subject = ""
-                    call teachHint(message) -> response
-                    if response == ""
-                      call related(prompt) -> relatedPrompt
-                      if relatedPrompt != ""
-                        set response = "I haven’t learned that yet. I can explain a related topic."
-                      else
-                        set response = "I haven’t learned that yet. Could you name the topic or add a sentence with more context?"
-                      end
-                    end
+                    set unresolved = true
+                    call related(prompt) -> relatedPrompt
+                    call clarify(message, relatedPrompt) -> response
                   end
                 end
               end
@@ -200,11 +201,31 @@ on send
   if generated == false and dialogue == "" and entry == ""
     set subject = ""
   end
+  set lastAnswer = ""
   set message = ""
   set prompt = ""
 end
 
+// The host supplies a completed, attributed, plain-text lookup only.
+on webResult
+  call lookupText() -> response
+  call lookupTitle() -> subject
+  set origin = "Wikipedia"
+  set unresolved = false
+  set relatedPrompt = ""
+  set topic = ""
+  set shape = ""
+  set facts = ""
+  set focus = ""
+  set entry = ""
+  set dialogue = ""
+  set generated = false
+  set sceneReady = false
+end
+
 on changeText
+  set origin = ""
+  set unresolved = false
   set subject = ""
   set dialogue = ""
   set entry = ""
@@ -216,6 +237,9 @@ on changeText
 end
 
 on clear
+  set origin = ""
+  set unresolved = false
+  set lastAnswer = ""
   set subject = ""
   set dialogue = ""
   set entry = ""

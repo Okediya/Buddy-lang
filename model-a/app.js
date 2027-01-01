@@ -6,6 +6,7 @@ import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
 import { updates } from './updates.js'
+import { publicTopic, wikipedia } from './web.js'
 import { silk } from './silk.js'
 import { voiceControls } from './voice.js'
 
@@ -102,10 +103,102 @@ const sourceUI = sourceControls(
   submit,
 )
 function setBusy(value) {
+  $('web').disabled = value
+  input.readOnly = value
   for (const id of ['attach', 'detach', 'summarize', 'source-name']) $(id).disabled = value || !app
   busy = value
   $('send').disabled = value || !app
   $('new').disabled = value
+}
+let web = false
+function webMode(value) {
+  web = value
+  $('web').setAttribute('aria-pressed', String(value))
+  $('privacy-label').textContent = value ? 'Web answers on' : 'On this device'
+  $('privacy-label')
+    .previousElementSibling.querySelector('use')
+    .setAttribute('href', value ? '#globe' : '#lock')
+}
+$('web').onclick = () => (web ? webMode(false) : $('web-dialog').showModal())
+$('web-cancel').onclick = () => $('web-dialog').close()
+$('web-enable').onclick = () => {
+  webMode(true)
+  $('web-dialog').close()
+  input.focus()
+}
+function external(label, href) {
+  const a = node('a', label)
+  a.href = href
+  a.target = '_blank'
+  a.rel = 'noopener noreferrer'
+  return a
+}
+async function lookup(item, query) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 14000)
+  const cancel = node('button', 'Stop', 'related')
+  cancel.onclick = () => controller.abort()
+  item.answer.textContent = 'Looking up “' + query + '” on Wikipedia…'
+  item.col.append(cancel)
+  scroll()
+  try {
+    const result = await wikipedia(query, controller.signal, (text) => {
+      item.answer.textContent = text
+      scroll()
+    })
+    await app.acceptWebResult(result.title, result.answer)
+    item.text = result.answer
+    item.answer.textContent = result.answer
+    const citation = node('div', '', 'wiki-link')
+    citation.append(
+      external('Wikipedia · ' + result.title + ' ↗', result.href),
+      ' · ',
+      external('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'),
+    )
+    item.col.append(citation)
+    actions(item, 'Wikipedia excerpt')
+    scroll()
+    return true
+  } catch {
+    item.answer.textContent = item.text
+    item.col.append(
+      node(
+        'div',
+        controller.signal.aborted
+          ? 'Search stopped.'
+          : 'I couldn’t find a matching article. Try a specific name or title.',
+        'reference',
+      ),
+    )
+    return false
+  } finally {
+    clearTimeout(timer)
+    cancel.remove()
+  }
+}
+function offerLookup(item, query) {
+  const btn = button(
+    'Search Wikipedia for “' + query + '”',
+    'globe',
+    async () => {
+      if (busy || app.state().reading) return
+      if (!navigator.onLine) return say('Reconnect to search Wikipedia.')
+      setBusy(true)
+      btn.remove()
+      const result = assistant()
+      result.text = 'I couldn’t retrieve an online reference for “' + query + '”.'
+      try {
+        await lookup(result, query)
+      } finally {
+        setBusy(false)
+        scroll()
+        input.focus()
+      }
+    },
+    true,
+  )
+  btn.className = 'related lookup'
+  item.col.append(btn)
 }
 async function submit(text) {
   if (!app || busy || !text.trim()) return
@@ -114,7 +207,11 @@ async function submit(text) {
   setBusy(true)
   current = text.trim()
   try {
-    if (/^(?:what|explain|define|tell me about|compare|synonyms?|meaning)\b/i.test(current))
+    if (
+      /^(?:who|when|where|is|are|what|explain|define|tell me about|compare|synonyms?|meaning)\b/i.test(
+        current,
+      )
+    )
       await englishReady
     await app.dispatch('send')
     const {
@@ -130,6 +227,8 @@ async function submit(text) {
       focus,
       entry,
       dialogue,
+      unresolved,
+      origin,
     } = app.state()
     input.value = ''
     document.body.classList.add('chat')
@@ -137,6 +236,11 @@ async function submit(text) {
     log.append(node('div', current, 'message user'))
     const item = assistant()
     item.text = response
+    const query = !reading && (unresolved || origin === 'Buddy reference') ? publicTopic(current) : ''
+    if (query && unresolved && web && navigator.onLine && (await lookup(item, query))) {
+      fit()
+      return
+    }
     if (sceneReady) {
       item.answer.append(node('pre', response))
       const link = node('a', 'Open in Buddy Lang ↗')
@@ -160,6 +264,7 @@ async function submit(text) {
       const [summary, proof] = response.split('\n\n')
       item.answer.append(node('strong', summary), node('div', proof, 'support'))
     } else item.answer.textContent = response
+    if (query && navigator.onLine) offerLookup(item, query)
     if (relatedPrompt) {
       const label = relatedPrompt[0].toUpperCase() + relatedPrompt.slice(1)
       const retry = button(label, 'up', () => submit(label), true)
@@ -177,29 +282,30 @@ async function submit(text) {
     }
     actions(
       item,
-      entry
-        ? 'WordNet 3.0'
-        : dialogue
-          ? /^(?:app|world|chat|model|painting|voice) "/.test(dialogue)
-            ? 'Buddy code model · Verified'
-            : 'Buddy conversation'
-          : meaning
-            ? meaning.endsWith('?')
-              ? 'Clarification'
-              : 'Context model'
-            : inferred
-              ? reading
-                ? 'Relation model · ' + sourceUI.label()
-                : 'Relation model'
-              : reading
-                ? 'Local text · ' + sourceUI.label()
-                : remembered
-                  ? 'Your message'
-                  : generated
-                    ? 'Model A'
-                    : calculation
-                      ? 'Calculator'
-                      : 'Buddy app',
+      origin ||
+        (entry
+          ? 'WordNet 3.0'
+          : dialogue
+            ? /^(?:app|world|chat|model|painting|voice) "/.test(dialogue)
+              ? 'Buddy code model · Verified'
+              : 'Buddy conversation'
+            : meaning
+              ? meaning.endsWith('?')
+                ? 'Clarification'
+                : 'Context model'
+              : inferred
+                ? reading
+                  ? 'Relation model · ' + sourceUI.label()
+                  : 'Relation model'
+                : reading
+                  ? 'Local text · ' + sourceUI.label()
+                  : remembered
+                    ? 'Your message'
+                    : generated
+                      ? 'Model A'
+                      : calculation
+                        ? 'Calculator'
+                        : 'Buddy app'),
     )
     fit()
     scroll()
@@ -245,22 +351,26 @@ async function load() {
         $('update-ready').hidden = false
       },
     )
-    const [model, training, wordModel, turnModel, lessons, code, codeModel] = await Promise.all(
-      [
-        'compact.json',
-        'model-a.buddy',
-        'context.json',
-        'dialogue.json',
-        'lessons.buddy',
-        'code.buddy',
-        'code.json',
-      ].map(async (name) => {
-        const integrity = MODEL_INTEGRITY[name]
-        const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), { integrity })
-        if (!response.ok) throw new Error('Unavailable model files')
-        return name.endsWith('.json') ? response.json() : response.text()
-      }),
-    )
+    const [model, training, wordModel, turnModel, lessons, code, codeModel, knowledge] =
+      await Promise.all(
+        [
+          'compact.json',
+          'model-a.buddy',
+          'context.json',
+          'dialogue.json',
+          'lessons.buddy',
+          'code.buddy',
+          'code.json',
+          'knowledge.buddy',
+        ].map(async (name) => {
+          const integrity = MODEL_INTEGRITY[name]
+          const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), {
+            integrity,
+          })
+          if (!response.ok) throw new Error('Unavailable model files')
+          return name.endsWith('.json') ? response.json() : response.text()
+        }),
+      )
     const plan = chatPlan(training)
     if (plan.network !== model.network || plan.rows.length !== model.examples)
       throw new Error('Incompatible training file')
@@ -270,6 +380,7 @@ async function load() {
       lessons,
       code,
       codeModel,
+      knowledge,
     })
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =

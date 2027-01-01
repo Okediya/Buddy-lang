@@ -61,7 +61,7 @@ test('unsupported subjects are declined', async () => {
   for (const q of unsupported) {
     assert(!known.has(words(q).join(' ')))
     await chat.reset()
-    assert.match((await chat.ask(q)).response, /haven’t learned/, q)
+    assert.equal((await chat.ask(q)).unresolved, true, q)
   }
 })
 
@@ -80,7 +80,7 @@ test('separate, resettable conversations support names, follow-ups and an on-dev
   assert.match((await a.ask('I give up')).response, /piano/i)
   assert.match((await a.ask('What is gravty?')).response, /mass|pull/)
   assert.match((await a.ask('How does AI work?')).response, /patterns/)
-  assert.match((await a.ask('What do you think?')).response, /haven’t learned/)
+  assert.equal((await a.ask('What do you think?')).unresolved, true)
   const math = await a.ask('What is 15% of 260?')
   assert(!math.generated)
   assert.equal(math.calculation, '39')

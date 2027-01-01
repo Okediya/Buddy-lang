@@ -779,3 +779,78 @@ dialog p {
     font-size: 0.82rem;
   }
 }
+
+#web {
+  background: #f4f5fb;
+  min-height: 37px;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.86rem;
+  color: #48495b;
+}
+#web svg {
+  width: 18px;
+  height: 18px;
+}
+#web[aria-pressed='true'],
+#web-enable {
+  background: #4036a2;
+  color: white;
+}
+#web[aria-pressed='true']:hover,
+#web-enable:hover {
+  background: #342989;
+}
+#web-dialog {
+  max-width: min(440px, 92vw);
+}
+#web-dialog p {
+  line-height: 1.5;
+}
+#web-cancel {
+  background: #f5f4fa;
+}
+.wiki-link {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.wiki-link a {
+  font-size: 0.83rem;
+}
+.reference {
+  font-size: 0.85rem;
+  color: #4d4a67;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.lookup {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+@media (max-width: 620px) {
+  #web {
+    padding: 6px 9px;
+  }
+  #web span {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #mode {
+    padding: 6px;
+    font-size: 0.74rem;
+  }
+  #mode svg {
+    display: none;
+  }
+  .controls > button.circle,
+  #attach,
+  #web {
+    width: 34px;
+    min-width: 0;
+    padding: 5px;
+  }
+}

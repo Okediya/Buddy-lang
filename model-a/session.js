@@ -4,6 +4,7 @@ import { corroborate } from './meaning.js'
 import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
 import { casual, dialogueReader } from './dialogue.js'
+import { referenceReader, confirmation } from './knowledge.js'
 import { createApp } from 'buddy-lang/app'
 import { parse } from 'buddy-lang/language'
 import { compileChat, words, indexText } from 'buddy-lang/chat'
@@ -15,6 +16,10 @@ export function conversation(source, artifact, readMessage, questions, features,
   const match = questions ? questionIndex(questions, features) : null
   let dictionary = null,
     nextTopic = ''
+  let nouns,
+    online,
+    origin = ''
+  const reference = turns?.knowledge ? referenceReader(turns.knowledge) : null
   const dialogue = turns
     ? dialogueReader(
         turns,
@@ -33,6 +38,7 @@ export function conversation(source, artifact, readMessage, questions, features,
     )
     if (synonyms) return { word: synonyms[1], synonyms: true }
     if (request?.explicit) {
+      if (reference?.(message, '', null)) return
       if (/^(?:it|that|this|you|me|your|my|he|she|they|we|who|what)$/i.test(request.name)) return
       const prompt = words(message).join(' ')
       if (!/^define\b/i.test(message) && match?.(prompt)) return
@@ -66,6 +72,8 @@ export function conversation(source, artifact, readMessage, questions, features,
   const app = createApp(source, {
     capabilities: {
       readMessage,
+      lookupText: () => online.answer,
+      lookupTitle: () => 'wiki ' + online.title,
       calculate,
       englishLookup(message, previous, memory, meaning) {
         if (!dictionary || meaning || definition(message) || recallDefinition(message, memory)) return ''
@@ -92,7 +100,29 @@ export function conversation(source, artifact, readMessage, questions, features,
         const item = definition(message)
         return item ? 'What does ' + item.name + ' mean?' : ''
       },
-      teachHint,
+      clarify(message, relatedPrompt) {
+        const text = casual(message)
+        if (/\b(my bank|my account|my balance|password|my neighbour|my neighbor)\b/.test(text))
+          return 'I can’t see private information about you or other people. Please keep account details private.'
+        if (
+          /\b(today|tomorrow|current|currently|latest|right now|stock price|weather|president of)\b/.test(
+            text,
+          )
+        )
+          return 'I can’t verify that from my offline information. Check a current source for the latest details.'
+        if (relatedPrompt)
+          return 'I can explain the general topic, but I can’t verify that specific detail. Is the related question below useful?'
+        if (/^who (?:is|was|are|were)\b/.test(text))
+          return 'I couldn’t identify that person offline. What are they known for?'
+        if (/^how (?:do|can|should|would) (?:i|we)\b/.test(text))
+          return 'What have you tried so far, and which step is giving you trouble?'
+        if (/^(?:write|compose|draft|create) /.test(text))
+          return 'What should the main point be, and who is it for? You can also add source text for me to work from.'
+        return (
+          teachHint(message) ||
+          'I’m missing some context. What’s the main thing you want to find out? You can also add a text or document for me to search.'
+        )
+      },
       ...(contextModel ? wordReader(contextModel) : { wordReply: () => '' }),
       relationContext,
       inferRelations(message, memory, previous) {
@@ -153,12 +183,36 @@ export function conversation(source, artifact, readMessage, questions, features,
         readLinks = null
         return false
       },
-      discuss(prompt, subject) {
+      discuss(prompt, subject, lastAnswer) {
+        origin = ''
+        const builtin = dialogue?.subjectOf(
+          casual(prompt).replace(
+            /^(?:and |now |no )?(?:how about|what about|tell me about|i meant) /,
+            'explain ',
+          ),
+        )
+        const ref = reference?.(prompt, subject, builtin ? null : nouns)
+        if (ref) {
+          nextTopic = (ref.by === 'Wikipedia' ? 'wiki ' : 'ref ') + ref.topic
+          origin = ref.by
+          return ref.answer
+        }
+        if (confirmation(prompt) && !['more', 'tell me more', 'go on'].includes(prompt)) {
+          nextTopic = subject
+          const example = subject && dialogue?.turn('give me an example', subject)?.answer
+          return (
+            example ||
+            (lastAnswer
+              ? 'Which part of my last reply would you like me to check?'
+              : 'What would you like me to check?')
+          )
+        }
         const result = dialogue?.turn(prompt, subject)
         nextTopic = result?.topic ?? dialogue?.subjectOf(prompt) ?? ''
         return result?.answer ?? ''
       },
       subjectAfter: () => nextTopic,
+      attribution: () => origin,
       recall: (prompt) =>
         /^(?:(?:do you )?remember my name|who am i|what(?: is|'s) my name|tell me my name|what did i say my name was)$/.test(
           prompt,
@@ -231,8 +285,27 @@ export function conversation(source, artifact, readMessage, questions, features,
   return Object.assign(app, {
     engine: ask.engine,
     setText,
-    setEnglish(reader) {
+    async acceptWebResult(title, answer) {
+      if (
+        lookup ||
+        typeof title !== 'string' ||
+        !title ||
+        title.length > 160 ||
+        typeof answer !== 'string' ||
+        !answer ||
+        answer.length > 3000
+      )
+        throw Error('Invalid lookup')
+      online = { title, answer }
+      try {
+        await app.dispatch('webResult')
+      } finally {
+        online = null
+      }
+    },
+    setEnglish(reader, graph) {
       dictionary = reader
+      nouns = graph
     },
   })
 }

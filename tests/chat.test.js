@@ -103,7 +103,7 @@ test('the app distinguishes generated replies from memory and out-of-scope handl
   await send('tell me more', /sphere at/)
   await send('make it purple', /#914bff/)
   await send('what is my name', /Ada/, false)
-  await send('who is the president of brazil', /haven’t learned/, false)
+  await send('who is the president of brazil', /current source/, false)
   await send('tell me a joke', /robot/)
   await send('one more', /developer/)
   await session.dispatch('clear')
