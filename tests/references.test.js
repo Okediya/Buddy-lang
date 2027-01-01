@@ -87,9 +87,17 @@ test('each question uses two independent, bounded services with no credentials o
           ],
         }
       case 'api.crossref.org':
+        assert(Number(url.searchParams.get('rows')) >= 4)
         return {
           message: {
             items: [
+              { title: ['Mathematical Theory of Communication'] },
+              { title: ['Another paper'], author: [{ family: 'Someone' }] },
+              {
+                title: ['The Mathematical Theory of Communication'],
+                DOI: '10.1000/review',
+                author: [{ family: 'Reviewer' }],
+              },
               {
                 title: ['A Mathematical Theory of Communication'],
                 DOI: '10.1000/sample',

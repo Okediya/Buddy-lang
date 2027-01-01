@@ -405,7 +405,39 @@ try {
               }),
             ),
           )
-          for (const title of ['Elon Musk', 'Pride and Prejudice']) {
+          await page.route('https://api.crossref.org/**', (route) =>
+            route.fulfill(
+              response({
+                message: {
+                  items: [
+                    { title: ['Mathematical Theory of Communication'] },
+                    {
+                      title: ['A Mathematical Theory of Communication'],
+                      author: [{ given: 'C. E.', family: 'Shannon' }],
+                      DOI: '10.1000/example',
+                      published: { 'date-parts': [[1948]] },
+                    },
+                  ],
+                },
+              }),
+            ),
+          )
+          await page.route('https://api.dictionaryapi.dev/**', (route) =>
+            route.fulfill(
+              response([
+                {
+                  word: 'glacier',
+                  meanings: [{ definitions: [{ definition: 'A large body of ice.' }] }],
+                },
+              ]),
+            ),
+          )
+          for (const title of [
+            'Elon Musk',
+            'Pride and Prejudice',
+            'A Mathematical Theory of Communication',
+            'Glacier',
+          ]) {
             await page.route(topicUrl.replace('Perplexity_AI', title.replaceAll(' ', '_')), (route) =>
               route.fulfill(response({ type: 'standard', title, extract: title + ' is a test topic.' })),
             )
@@ -442,6 +474,16 @@ try {
         assert.match(await page.locator('.wiki-link').first().innerText(), /Open Library/)
         await page.getByRole('button', { name: 'Helpful', exact: true }).first().click()
         assert.match(await page.locator('.feedback').first().innerText(), /saved/)
+        await page.locator('#new').click()
+        assert.match(
+          await send('Who wrote the paper A Mathematical Theory of Communication?'),
+          /1948.*Shannon/,
+        )
+        assert.match(await page.locator('.wiki-link').first().innerText(), /Crossref/)
+        assert.match(await send('When was it published?'), /1948/)
+        await page.locator('#new').click()
+        assert.match(await send('Define glacier'), /mass of ice/)
+        await page.locator('.wiki-link').filter({ hasText: 'Free Dictionary' }).first().waitFor()
         await page.locator('#new').click()
         await send('What is Perplexity AI?')
         await page.locator('.wiki-link a').first().waitFor()

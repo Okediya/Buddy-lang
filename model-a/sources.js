@@ -122,10 +122,20 @@ async function specialist({ kind, topic }, signal) {
     const data = await json(
       'https://api.crossref.org/works?query.title=' +
         q +
-        '&rows=3&select=title,DOI,author,published,container-title',
+        '&rows=12&select=title,DOI,author,published,container-title',
       signal,
     )
-    const row = data.message.items.find((d) => matches(d.title?.[0]) && d.author?.length)
+    // Index entries, book reviews and reprints can outrank the original.
+    // Prefer an exact title including its article, then a normalized match.
+    const candidates = data.message.items.filter(
+      (d) =>
+        matches(d.title?.[0]) &&
+        d.author?.length &&
+        typeof d.DOI === 'string' &&
+        referenceURL({ source: papers, title: plain(d.title[0]), id: d.DOI }),
+    )
+    const row =
+      candidates.find((d) => plain(d.title[0]).toLowerCase() === topic.toLowerCase()) ?? candidates[0]
     if (!row) return
     const authors = row.author
       .slice(0, 10)
