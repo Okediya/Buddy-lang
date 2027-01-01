@@ -20,6 +20,7 @@ for (const file of [
   'context.buddy',
   'dialogue.buddy',
   'answers.buddy',
+  'atlas.buddy',
   'lessons.buddy',
   'knowledge.buddy',
 ]) {
@@ -28,14 +29,14 @@ for (const file of [
 }
 write(output('code.buddy'), codeDataset())
 files.push('code.buddy')
-for (const name of ['dialogue', 'code', 'answers']) {
+for (const name of ['dialogue', 'code', 'answers', 'atlas']) {
   const weights = JSON.parse(read('model-a/' + name + '.json', 'utf8'))
   if (
     createHash('sha256')
       .update(read(output(name + '.buddy')))
       .digest('hex') !== weights.sourceHash
   )
-    throw Error(name + ' training changed. Run node scripts/train-dialogue.mjs')
+    throw Error(name + ' training changed. Rebuild the matching chat weights.')
   copyFileSync('model-a/' + name + '.json', output(name + '.json'))
   files.push(name + '.json')
 }
@@ -60,6 +61,10 @@ const notices = ['LICENSE', 'src/fonts/Inter-LICENSE.txt', 'model-a/wordnet-lice
 const packName = 'english-v1.bin'
 const pack = read('model-a/' + packName)
 const nouns = read('model-a/nouns-v1.bin')
+const atlas = read('model-a/atlas-v1.bin')
+write(output('atlas-v1.bin'), atlas)
+copyFileSync('model-a/atlas-sources.txt', output('atlas-sources.txt'))
+files.push('atlas-v1.bin', 'atlas-sources.txt')
 write(output('nouns-v1.bin'), nouns)
 files.push('nouns-v1.bin')
 files.push(packName)
@@ -101,6 +106,8 @@ await build({
     ENGLISH_FILE: JSON.stringify(packName),
     NOUN_DIGEST: JSON.stringify(createHash('sha256').update(nouns).digest('hex')),
     NOUN_BYTES: String(nouns.length),
+    ATLAS_DIGEST: JSON.stringify(createHash('sha256').update(atlas).digest('hex')),
+    ATLAS_BYTES: String(atlas.length),
   },
   format: 'esm',
   minify: true,

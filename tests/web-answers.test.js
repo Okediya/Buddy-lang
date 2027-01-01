@@ -5,6 +5,10 @@ import { publicTopic, wikipedia } from '../model-a/web.js'
 test('web queries use a bounded public topic and only the approved origin', async (t) => {
   assert.equal(publicTopic('Who is Elon Musk?'), 'Elon Musk')
   assert.equal(publicTopic('Tell me about Ada Lovelace.'), 'Ada Lovelace')
+  assert.equal(publicTopic('What did Ada Lovelace write?'), 'Ada Lovelace')
+  assert.equal(publicTopic('Who wrote Pride and Prejudice?'), 'Pride and Prejudice')
+  assert.equal(publicTopic('What did my neighbor invent?'), '')
+  assert.equal(publicTopic('Who wrote the attached notes?'), '')
   for (const q of [
     'Can you tell me who Ada Lovelace was?',
     'Who’s Ada Lovelace?',

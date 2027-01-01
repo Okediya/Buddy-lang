@@ -6,6 +6,7 @@ import { questionIndex } from './questions.js'
 import { casual, dialogueReader } from './dialogue.js'
 import { referenceReader, confirmation } from './knowledge.js'
 import { answerReader } from './answers.js'
+import { atlasReader } from './atlas.js'
 import { createApp } from 'buddy-lang/app'
 import { parse } from 'buddy-lang/language'
 import { compileChat, words, indexText } from 'buddy-lang/chat'
@@ -36,6 +37,7 @@ export function conversation(source, artifact, readMessage, questions, features,
   let dictionary = null,
     nextTopic = ''
   let nouns,
+    atlas,
     online,
     origin = ''
   const reference = turns?.knowledge ? referenceReader(turns.knowledge) : null
@@ -59,6 +61,7 @@ export function conversation(source, artifact, readMessage, questions, features,
     if (synonyms) return { word: synonyms[1], synonyms: true }
     if (request?.explicit) {
       if (reference?.(message, '', null)) return
+      if (atlas?.(message)) return
       if (/^(?:it|that|this|you|me|your|my|he|she|they|we|who|what)$/i.test(request.name)) return
       const prompt = words(message).join(' ')
       if (!/^define\b/i.test(message) && match?.(prompt)) return
@@ -257,9 +260,9 @@ export function conversation(source, artifact, readMessage, questions, features,
             'explain ',
           ),
         )
-        const ref = reference?.(prompt, subject, builtin ? null : nouns)
+        const ref = reference?.(prompt, subject, builtin ? null : nouns, atlas)
         if (ref) {
-          nextTopic = 'ref ' + ref.topic
+          nextTopic = !ref.topic || ref.topic.startsWith('atlas ') ? ref.topic : 'ref ' + ref.topic
           origin = ref.by
           return ref.answer
         }
@@ -370,6 +373,9 @@ export function conversation(source, artifact, readMessage, questions, features,
       } finally {
         online = null
       }
+    },
+    setAtlas(records) {
+      atlas = atlasReader(records, turns.atlas, turns.atlasTraining)
     },
     setEnglish(reader, graph) {
       dictionary = reader

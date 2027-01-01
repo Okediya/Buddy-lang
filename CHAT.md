@@ -20,6 +20,38 @@ For another example, ask “Is a whale a mammal?” The [reference reader](model
 
 The Buddy app keeps the current article summary in the tab for follow-ups. “Really?” can cite a passage, and “When was it founded?” can use the same article without sending another query. Changing the topic, attaching text or starting a new chat clears this context. Search results and conversations never change the weights.
 
+### Offline world knowledge
+
+Model A includes a [world reference](model-a/atlas-v1.bin) after the first successful load. Chatting with it takes no account, API key or additional setup. Wait for **Ready offline** before disconnecting.
+
+| Source | Included records | Try asking |
+| --- | ---: | --- |
+| Pantheon 2025 | 122,949 public biographies | “Who is Usain Bolt?” then “Where was he born?” |
+| GeoNames | 34,306 populated places | “Where is Lagos?” then choose a match by number |
+| GeoNames | 250 countries and territories | “Which country is larger, Chad or Nigeria?” then “Which country has a larger population, Chad or Nigeria?” |
+| PubChem | 118 elements | “What is the symbol for gold?” then “How many protons does it have?” |
+
+The public app identifies the reference under the reply. The [source notice](model-a/atlas-sources.txt) describes each adaptation. The biography data is CC BY-SA 4.0 and the geography data is CC BY 4.0. The software license is separate. All records are stored in one gzip-compressed JSON collection. The installer checks its digest before reuse. It contains no user messages.
+
+**What the model learns.** The [Buddy program](examples/chat/atlas.buddy) contains 252 example questions and answer patterns. The training script starts with random weights, runs 44 passes and compresses the 83,462 parameters to six bits each. The model reproduced 252 of 252 training targets. That result measures training recall. It does not measure factual accuracy or general intelligence.
+
+**Where the facts come from.** The [local reader](model-a/atlas.js) matches a name in the reference and supplies the type of record in its place. The transformer can then turn “where was person born” into `@name was born in @place.` The reader checks the predicted pattern and available fields, inserts the name and place, and handles dates, units and comparisons. With two different people, “Who was born first?” uses both dates. When a name has several matching records, the app can offer a numbered choice. New chat clears the selection.
+
+**Limits.** The 157,623 records are lookup data. A biography usually has one occupation, a birth date or year, a place and sometimes a date of death. A birthplace is not proof of nationality. Year-only dates and missing fields restrict age calculations. Ancient dates can be disputed. A missing death date cannot establish whether someone is alive. Place names and populations can refer to different geographic boundaries or years. This snapshot does not track personal whereabouts or live events. An unknown question can still fall through to Web when enabled.
+
+**Reproduce the model and tests** from a checkout with Node.js 22.13 or newer.
+
+```sh
+node bin/buddy.js check examples/chat/atlas.buddy
+npm run train:atlas
+node --test tests/atlas.test.js
+npm run test:chat
+```
+
+The [automated checks](tests/atlas.test.js) query all 118 element names, numbers and symbols and all 244 capital entries in this snapshot. They check agreement with the bundled data. They also exercise ambiguous names, withheld details, unfamiliar wording and comparisons.
+
+To rebuild the data, put the five original downloads from the source notice into a directory as `people.bz2`, `cities.zip`, `countries.txt`, `regions.txt` and `elements.json`. Run `python3 scripts/pack-atlas.py DIRECTORY` from the repository root. The script verifies the input hashes and stops if an upstream file has changed. Review changed fields, dates, licensing and tests before accepting new hashes. The checked-in compressed collection is ready to use without Python. Run `npm run model-a` to build the offline app.
+
 ### Train the answer model
 
 From the repository root with Node.js 22.13 or newer, run the following commands.
@@ -279,7 +311,7 @@ The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artif
 
 The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
-The [service worker](model-a/sw.js) stores the five six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached about 7.30 MB of response bodies, including 4,397,512 bytes of English data and 1,862,262 bytes of noun relationships. The app, sources and models together use about 1.04 MB of this cache. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
+The [service worker](model-a/sw.js) stores the six six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached about 10.40 MB of response bodies, including 4,397,512 bytes of English data, 1,862,262 bytes of noun relationships and 3,006,055 bytes of world facts. The app, sources and models together use about 1.14 MB of this cache. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
 
 The browser checks this site's service worker on startup. The app requests update checks on reconnect and periodically while visible, with an hourly interval. You can also select **Check for updates** in settings. A release supplies hashes for the assets over HTTPS. The browser verifies the new files before replacing the working cache. An interrupted or mismatched update leaves the previous release available. A new version takes effect when you start a new chat or reload. The site never submits your conversations for training. Updates install published versions independently of optional Wikipedia queries.
 

@@ -17,6 +17,31 @@ async function data(file, bytes, sha) {
 
 export async function englishControls(app) {
   const status = document.getElementById('english-status')
+  const world = document.getElementById('atlas-status')
+  const atlas = data('atlas-v1.bin', ATLAS_BYTES, ATLAS_DIGEST)
+    .then((records) => {
+      app.setAtlas(records)
+      const counts = [
+        records.people.length,
+        records.cities.length,
+        Object.keys(records.countries).length,
+        records.elements.length,
+      ].map((n) => n.toLocaleString('en-US'))
+      world.textContent =
+        counts[0] +
+        ' public biographies, ' +
+        counts[1] +
+        ' places, ' +
+        counts[2] +
+        ' countries and territories, and ' +
+        counts[3] +
+        ' elements. Try “Who is Burna Boy?” then “Where was he born?”'
+      return true
+    })
+    .catch(() => {
+      world.textContent = 'World facts are unavailable. Reconnect and reload to try again.'
+      return false
+    })
   try {
     const english = await data(ENGLISH_FILE, ENGLISH_BYTES, ENGLISH_DIGEST)
     const reader = englishReader(english)
@@ -24,7 +49,7 @@ export async function englishControls(app) {
     const graph = await data('nouns-v1.bin', NOUN_BYTES, NOUN_DIGEST)
     app.setEnglish(reader, nounIndex(graph, english))
     status.textContent = '76,883 dictionary entries and 82,115 linked concepts from WordNet 3.0.'
-    return true
+    return await atlas
   } catch {
     status.textContent =
       'Some offline references couldn’t load. Chat still works. Reconnect or reload to try again.'

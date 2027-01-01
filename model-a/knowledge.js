@@ -132,7 +132,7 @@ export function referenceReader(source) {
     facts.set(normalize(node.label), info)
   }
   const card = (key) => facts.get(key)
-  return (prompt, previous, nouns) => {
+  return (prompt, previous, nouns, atlas) => {
     let text = casual(prompt)
       .replace(/^(?:do you know |can you tell me )who (.+?) (?:is|was)$/, 'who is $1')
       .replace(/^who(?:'s|s| was) /, 'who is ')
@@ -143,6 +143,8 @@ export function referenceReader(source) {
     if (confirmation && previous.startsWith('ref ')) {
       const more = card('more ' + subject)
       if (more) return { ...more, by: 'Buddy reference' }
+      const details = atlas?.('more about ' + subject)
+      if (details) return details
       const saved = card('who is ' + subject) ?? card('what is ' + subject)
       if (saved)
         return {
@@ -178,6 +180,8 @@ export function referenceReader(source) {
         by: 'Buddy reference',
         topic: name.includes('elon musk') ? 'elon musk' : result.topic,
       }
+    const known = atlas?.(previous.startsWith('ref ') ? text : prompt, previous)
+    if (known) return known
     // Prefer the existing specialized models for familiar definitions.
     if (
       /^(?:who is|where is|where was|more|are |is )/.test(text) ||

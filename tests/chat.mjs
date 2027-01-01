@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 let revision = '',
+  atlasTransfers = 0,
   englishTransfers = 0
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0].slice('/model-a/'.length)
@@ -32,6 +33,7 @@ const server = createServer(async (req, res) => {
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://en.wikipedia.org; base-uri 'none'",
     })
     if (file === 'english-v1.bin') englishTransfers++
+    if (file === 'atlas-v1.bin') atlasTransfers++
     if (file === 'sw.js' && revision)
       return res.end(
         data.toString().replace("version = prefix + '", "version = prefix + '" + revision + '-'),
@@ -113,6 +115,9 @@ try {
         'dialogue.buddy',
         'answers.buddy',
         'answers.json',
+        'atlas.buddy',
+        'atlas.json',
+        'atlas-sources.txt',
         'knowledge.buddy',
         'lessons.buddy',
         'code.buddy',
@@ -141,9 +146,13 @@ try {
       assert.equal(englishSize, (await readFile('model-a/english-v1.bin')).length)
       const nouns = local.sizes['/model-a/nouns-v1.bin']
       assert.equal(nouns, (await readFile('model-a/nouns-v1.bin')).length)
-      assert(total + unpacked - englishSize - nouns < 1240000)
+      const atlas = local.sizes['/model-a/atlas-v1.bin']
+      assert.equal(atlas, (await readFile('model-a/atlas-v1.bin')).length)
+      assert(atlas < 3100000)
+      assert(total + unpacked - englishSize - nouns - atlas < 1360000)
       console.log('Cache payload', total, 'bytes')
-      assert(total - englishSize - nouns < 1070000)
+      assert(total - englishSize - nouns - atlas < 1180000)
+      assert(total < 10500000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
 
       await page.getByText('Draw a blue ball', { exact: true }).click()
@@ -171,6 +180,21 @@ try {
       assert.match(await send('when was he born'), /1971/)
       assert.match(await send('Is a whale a mammal?'), /Yes.*whale.*mammal/is)
       assert.match(await send('Who was Marie Curie?'), /Nobel/)
+      assert.match(await send('When was she born?'), /November 7, 1867/)
+      assert.match(await send('Who is Usain Bolt?'), /athlete.*Jamaica/)
+      assert.match(await send('Where was he born?'), /Sherwood Content/)
+      assert.match(await send('Which countries border Nigeria?'), /Cameroon/)
+      assert.match(await send('What is its currency?'), /NGN/)
+      assert.match(await send('Where is Lagos?'), /Nigeria.*Portugal/s)
+      assert.match(await send('1'), /Lagos is in Nigeria/)
+      assert.match(await send('What is the chemical symbol for gold?'), /Au/)
+      assert.match(await send('How many protons does it have?'), /79 protons/)
+      assert.match(await send('Which country is bigger Nigeria or Ghana?'), /^Nigeria.*923,768/)
+      assert.match(
+        await send('Who was born first Albert Einstein or Isaac Newton?'),
+        /^Isaac Newton.*1879.*1643/,
+      )
+      assert.equal(lookups, 0)
       await page.locator('#new').click()
       assert.equal(await page.locator('.answer').count(), 0)
       await page.getByRole('button', { name: 'Word meanings', exact: true }).click()
@@ -234,6 +258,7 @@ try {
       assert.match(await send('Who designed the telescope?'), /couldn’t find/)
       assert(await page.locator('#web').isDisabled())
       assert.match(await send('What is Perplexity AI?'), /couldn’t find/)
+      assert.match(await send('Who is Usain Bolt?'), /couldn’t find/)
       assert.equal(lookups, 0)
       await page.locator('#message').fill('draft')
       await page.locator('#summarize').click()
@@ -262,6 +287,7 @@ try {
       assert.equal(await page.locator('#english-open,#english-toggle').count(), 0)
       await page.locator('#settings').click()
       assert.match(await page.locator('#english-status').innerText(), /76,883/)
+      assert.match(await page.locator('#atlas-status').innerText(), /122,949/)
       await page.screenshot({ path: 'test-output/model-a-' + screen + '-english-options.png' })
       await page.locator('#close').click()
       assert.match(await send('What is a loop?'), /repeat/i)
@@ -283,6 +309,7 @@ try {
       assert.match(await send('Define glacier'), /blue cat/)
       if (!offline && !process.env.MODEL_A_URL) {
         assert.equal(englishTransfers, 1)
+        assert.equal(atlasTransfers, 1)
         await page.locator('#settings').click()
         revision = 'broken'
         await page.locator('#update-check').click()
@@ -310,6 +337,7 @@ try {
           1,
         )
         console.log('Rejected corrupt update and safely applied reconnect update')
+        assert.equal(atlasTransfers, 1)
       }
       await page.locator('#new').click()
       assert.equal(await page.locator('#web').getAttribute('aria-pressed'), String(!offline))

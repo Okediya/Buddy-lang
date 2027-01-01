@@ -1,0 +1,55 @@
+Model A offline world reference · edition 1
+
+This downloadable reference is a collection of data from the sources below.
+Each section keeps its own terms, separate from the Buddy Lang software.
+The adapted biographies are available under CC BY-SA 4.0. No source endorses
+Model A. Follow the sources below to verify facts and check for corrections.
+
+PUBLIC BIOGRAPHIES
+
+Pantheon by Datawheel, 2025 Person Dataset, Pantheon 2.0.
+https://pantheon.world/data/datasets
+https://storage.googleapis.com/pantheon-public-data/person_2025_update.csv.bz2
+https://pantheon.world/data/permissions
+Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Yu, A. Z., et al. (2016). Pantheon 1.0, a manually verified dataset of globally
+famous biographies. Scientific Data 2, 150075. https://doi.org/10.1038/sdata.2015.75
+
+The people section is an adaptation. We selected individual public biographies
+with birth years up to 2007, removed some categories and inconsistent dates,
+simplified occupations, combined place names, normalized dates and compressed
+the result. The occupational category is only one aspect of a person's life.
+Birthplaces can refer to present-day boundaries. Ancient dates are estimates.
+A missing date of death does not confirm that a person is alive.
+
+GEOGRAPHY
+
+GeoNames geographical database, https://www.geonames.org/
+https://download.geonames.org/export/dump/countryInfo.txt
+https://download.geonames.org/export/dump/cities15000.zip
+https://download.geonames.org/export/dump/admin1CodesASCII.txt
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The countries and cities sections are adapted from GeoNames. We joined region
+names to populated places, kept a selection of facts, updated some capitals,
+omitted retired codes and compressed the result. Estimates come from different
+years and the geographic units vary. Populations are not live counts.
+Language lists are partial and may include unofficial languages.
+
+CHEMISTRY
+
+National Center for Biotechnology Information, PubChem Periodic Table.
+https://pubchem.ncbi.nlm.nih.gov/periodic-table/
+https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/JSON
+The elements section is a selection of tabulated physical facts. Some values
+are estimates or predictions and depend on experimental conditions.
+
+REPRODUCIBILITY
+
+The build script in scripts/pack-atlas.py in the Buddy Lang repository contains
+the file hashes, selection rules and field order. The public sources change,
+so newer releases may differ from this snapshot.
+https://github.com/Okediya/Buddy-lang

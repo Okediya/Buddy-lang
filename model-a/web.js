@@ -32,7 +32,10 @@ export function publicTopic(message) {
     text.match(
       /^(?:when|where|what year) (?:was|were|is|are) (.+) (?:born|established|founded|based|headquartered|located)$/i,
     )?.[1] ??
-    text.match(/^(?:when|what year) did (.+) (?:die|start)$/i)?.[1] ??
+    text.match(/^(?:when|what year) did (.+) (?:die|pass away|start)$/i)?.[1] ??
+    text.match(/^what (?:is|was) (.+) (?:famous|known) for$/i)?.[1] ??
+    text.match(/^what did (.+) (?:invent|discover|write|create)$/i)?.[1] ??
+    text.match(/^who (?:wrote|directed|painted|discovered|composed) (.+)$/i)?.[1] ??
     text.match(/^how (?:does|do) (.+) work$/i)?.[1] ??
     text.match(
       /^(?:who(?: is| was| are| were|['’]s)|what(?: is| was| are| were|['’]s| about)|whos|whats|where (?:is|was|are)|how old (?:is|was|are)|how about|who (?:founded|created|invented)|define|explain|about|look up|search for|search|find out about) (.+)$/i,

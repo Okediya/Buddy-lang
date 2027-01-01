@@ -215,12 +215,8 @@ async function submit(text) {
   setBusy(true)
   current = text.trim()
   try {
-    if (
-      /^(?:who|when|where|is|are|what|explain|define|tell me about|compare|synonyms?|meaning)\b/i.test(
-        current,
-      )
-    )
-      await englishReady
+    // Wait for local facts before deciding whether a web request is necessary.
+    if (!app.state().reading && !/^(?:hi|hey|hello)[!.]?$/i.test(current)) await englishReady
     await app.dispatch('send')
     const {
       response,
@@ -362,27 +358,40 @@ async function load() {
         $('update-ready').hidden = false
       },
     )
-    const [model, training, wordModel, turnModel, lessons, code, codeModel, knowledge, answers] =
-      await Promise.all(
-        [
-          'compact.json',
-          'model-a.buddy',
-          'context.json',
-          'dialogue.json',
-          'lessons.buddy',
-          'code.buddy',
-          'code.json',
-          'knowledge.buddy',
-          'answers.json',
-        ].map(async (name) => {
-          const integrity = MODEL_INTEGRITY[name]
-          const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), {
-            integrity,
-          })
-          if (!response.ok) throw new Error('Unavailable model files')
-          return name.endsWith('.json') ? response.json() : response.text()
-        }),
-      )
+    const [
+      model,
+      training,
+      wordModel,
+      turnModel,
+      lessons,
+      code,
+      codeModel,
+      knowledge,
+      answers,
+      atlas,
+      atlasTraining,
+    ] = await Promise.all(
+      [
+        'compact.json',
+        'model-a.buddy',
+        'context.json',
+        'dialogue.json',
+        'lessons.buddy',
+        'code.buddy',
+        'code.json',
+        'knowledge.buddy',
+        'answers.json',
+        'atlas.json',
+        'atlas.buddy',
+      ].map(async (name) => {
+        const integrity = MODEL_INTEGRITY[name]
+        const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), {
+          integrity,
+        })
+        if (!response.ok) throw new Error('Unavailable model files')
+        return name.endsWith('.json') ? response.json() : response.text()
+      }),
+    )
     const plan = chatPlan(training)
     if (plan.network !== model.network || plan.rows.length !== model.examples)
       throw new Error('Incompatible training file')
@@ -394,6 +403,8 @@ async function load() {
       codeModel,
       knowledge,
       answers,
+      atlas,
+      atlasTraining,
     })
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
@@ -414,6 +425,8 @@ async function load() {
       codeModel.parameters.toLocaleString('en-US') +
       ' parameters · Answer model with ' +
       answers.parameters.toLocaleString('en-US') +
+      ' parameters · World questions model with ' +
+      atlas.parameters.toLocaleString('en-US') +
       ' parameters'
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text
