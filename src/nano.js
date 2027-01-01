@@ -6,6 +6,7 @@ import { bytePairCodec, trainSharedPairs } from './chat/bytepair.js'
 import { decoder, generateTokens } from './chat-inference.js'
 import { instantiate } from './chat/engine.js'
 import nanoWasm from './chat/nano-wasm.js'
+import nanoLongWasm from './chat/nano-long-wasm.js'
 import { unpack } from './chat/quantize.js'
 
 // 0 reserved, 1 user, 2 assistant, 3 end of turn. Shared token IDs start at 4.
@@ -31,13 +32,18 @@ export function tokenNetwork(source) {
     width > 512 ||
     block.heads > 16 ||
     context < 4 ||
-    context > 256 ||
+    context > 2048 ||
     vocabulary < 260 ||
     vocabulary > 4096
   )
     throw new BuddyError(
       'E_LIMIT',
-      'Use width 8–512, up to 16 heads, 4–256 positions and 260–4096 tokens',
+      'Use width 8–512, up to 16 heads, 4–2048 positions and 260–4096 tokens',
+    )
+  if (context > 256 && (width > 384 || block.heads > 8 || block.depth > 4))
+    throw new BuddyError(
+      'E_LIMIT',
+      'Long Nano networks support up to width 384, eight heads and four blocks',
     )
   return { width, heads: block.heads, layers: block.depth, vocabulary, context, parameters }
 }
@@ -158,7 +164,7 @@ function buildDecoder(config, weights, engine) {
   const { context, vocabulary } = config
   if (engine !== 'js' && typeof WebAssembly === 'object') {
     try {
-      const { api, params } = instantiate(nanoWasm, config, vocabulary, 4)
+      const { api, params } = instantiate(context > 256 ? nanoLongWasm : nanoWasm, config, vocabulary, 4)
       if (params.length !== weights.length) throw new BuddyError('E_MODEL', 'Mismatched Nano dimensions')
       params.set(weights)
       const run = generateTokens(vocabulary, context, 4, () => (p, id, predict) => {
@@ -196,7 +202,13 @@ export function compileNano(model, { engine = 'auto' } = {}) {
   let active = false
   function generate(
     message,
-    { history = [], temperature = 0, maxTokens = context, random = Math.random, onText } = {},
+    {
+      history = [],
+      temperature = 0,
+      maxTokens = context > 256 ? 64 : context,
+      random = Math.random,
+      onText,
+    } = {},
   ) {
     if (
       !Array.isArray(history) ||

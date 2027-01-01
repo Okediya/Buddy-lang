@@ -378,7 +378,8 @@ int main(int argc, char **argv) {
     memcpy(&rate, &h[10], 4);
     rng = h[11];
     require(D >= 8 && D <= 512 && H >= 1 && H <= 16 && D % H == 0 && L >= 1 && L <= 12);
-    require(V >= 8 && V <= 4096 && T >= 4 && T <= 256 && B >= T && B <= 2048 && P > 0 && P <= 16000000);
+    require(V >= 8 && V <= 4096 && T >= 4 && T <= 2048 && B >= 4 && B <= 2048 && P > 0 && P <= 16000000);
+    require(T <= 256 || (D <= 384 && H <= 8 && L <= 4));
     require(train > 0 && train <= 200000 && valid > 0 && valid <= 20000 && epochs > 0 && epochs <= 200);
     require(rng && finite_float(rate) && rate > 0 && rate <= .1f);
     Row *data = allocate(train + valid, sizeof(Row));
@@ -386,7 +387,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < train + valid; i++) {
         Row *r = data + i;
         read32(&r->n, 1);
-        require(r->n >= 2 && r->n <= T);
+        require(r->n >= 2 && r->n <= T && r->n <= B);
         r->token = allocate(r->n + 1, 4);
         read32(r->token, r->n + 1);
         require(r->n >= 3 || r->token[0] == 0);

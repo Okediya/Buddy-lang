@@ -41,7 +41,7 @@ export function parseNetwork(source) {
       shape = []
       while (peek() !== undefined) {
         if (shape.length >= (tokens ? 1 : 4)) shapeError('Too many input dimensions')
-        shape.push(number('Dimension', 1, tokens ? 1024 : 4096, true))
+        shape.push(number('Dimension', 1, tokens ? 2048 : 4096, true))
       }
       if (!shape.length) shapeError('Declare input dimensions')
       n.shape = [...shape]
@@ -96,7 +96,13 @@ export function parseNetwork(source) {
           break
       }
     }
-    if (shape.reduce((a, b) => a * b, 1) > 1048576 || parameters > 16000000 || ops > 2000000000)
+    const longTokens =
+      (nodes[0]?.input ?? n.input) === 'tokens' && (nodes[0]?.shape?.[0] ?? n.shape?.[0]) > 256
+    if (
+      shape.reduce((a, b) => a * b, 1) > (longTokens ? 8388608 : 1048576) ||
+      parameters > 16000000 ||
+      ops > (longTokens ? 64000000000 : 2000000000)
+    )
       fail(
         'E_BUDGET',
         'Network exceeds activation, parameter or per-example work limits',

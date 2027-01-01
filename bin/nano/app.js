@@ -103,9 +103,11 @@ worker.onmessage = ({ data }) => {
     input.value = pending.text
     note(data.error)
   } else if (data.result) {
-    const { text, complete, retained, replyTokens, source } = data.result
+    const { text, complete, retained, replyTokens, promptTokens, source } = data.result
     pending.answer.textContent = text || 'No reply generated.'
-    const info = [source || replyTokens + ' tokens']
+    const info = [source || replyTokens + ' output tokens']
+    if (!source && model.source.match(/\btokens\s+(\d+)/)?.[1] > 256)
+      info.push(promptTokens + ' context tokens used')
     if (history.length) info.push(retained + ' prior turn' + (retained === 1 ? '' : 's') + ' used')
     if (!complete) info.push('Stopped at token limit')
     pending.box.append(element('div', info.join(' · '), 'meta'))

@@ -30,7 +30,7 @@ test('the Nano Buddy program round-trips with exactly ten million parameters', (
     parameters: 10000000,
   })
   assert.throws(() => tokenNetwork(tiny.replace('linear 260', 'linear 259')), /matching/)
-  assert.throws(() => tokenNetwork(tiny.replace('tokens 40', 'tokens 512')), /positions/)
+  assert.throws(() => tokenNetwork(tiny.replace('tokens 40', 'tokens 4096')), /Dimension|range|between/i)
 })
 test('shared tokens encode turn boundaries and arbitrary UTF-8, validation is isolated', () => {
   const { vocab, train } = networkDataset(tiny, data)

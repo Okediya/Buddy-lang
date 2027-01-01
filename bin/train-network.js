@@ -35,8 +35,8 @@ export function trainingInput(source, data, { initialModel, initialWeights } = {
     )
       throw new BuddyError('E_ARGUMENT', 'Invalid training setting ' + key)
   }
-  if (batch < context)
-    throw new BuddyError('E_ARGUMENT', 'Use a batch at least as large as the network context')
+  if ([...train, ...valid].some((row) => row.length - 1 > batch))
+    throw new BuddyError('E_ARGUMENT', 'Use a batch at least as large as the longest encoded row')
   if (!dialogueBits.includes(bits)) throw new BuddyError('E_ARGUMENT', 'Use 4, 6 or 8 quantization bits')
   const h = new Int32Array([
     width,

@@ -6,7 +6,7 @@ export function instantiate(bytes, config, vocab, offset) {
   const binary = Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))
   const { exports: api } = new WebAssembly.Instance(new WebAssembly.Module(binary), { math: Math })
   const { width, heads, layers } = config
-  const size = api.configure(width, heads, layers, vocab, offset)
+  const size = api.configure(width, heads, layers, vocab, offset, config.context ?? 0)
   if (!size) throw new BuddyError('E_SHAPE', 'Unsupported native chat dimensions')
   const params = new Float32Array(api.memory.buffer, api.weights(), size)
   return { api, params }

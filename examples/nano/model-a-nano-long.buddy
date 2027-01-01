@@ -1,0 +1,4 @@
+network "Nano Long" tokens 2048
+embedding 3712 384
+transformer 6 4
+linear 3712

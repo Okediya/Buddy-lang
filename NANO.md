@@ -256,3 +256,39 @@ The 10M-parameter Nano 2 public checkpoint was fine-tuned on 506 conversations, 
 | Memory | 1/5 | 1/5 | 0/5 | 0/5 |
 
 These are deliberately challenging keyword-based checks, not a broad accuracy benchmark. The stronger paraphrase result even included a malformed reply. The repaired weights are **not recommended for release**. The local calculator and memory tools are tested independently because their successes do not establish learned reasoning. A small native CPU smoke test verified the new two-stage pipeline, with document loss decreasing from 5.5863 to 2.4103 and subsequent instruction loss decreasing from 5.1352 to 2.0581. These tiny smoke results verify execution only, not the quality of a future 10M pretraining run.
+
+## Experimental 2,048-token context
+
+The released Nano 2 still has 124 positions. A new 2,048-position experimental network uses the same 384-wide, six-head, four-block architecture and 3,712-token vocabulary, with 10,738,816 parameters. The long WebAssembly engine keeps only keys and values across positions, reusing scratch arrays for each step. It has separate bounds from the original Nano 2 engine; short legacy checkpoints continue to use their original engine. The JavaScript fallback also supports the new context length. The new default answer cap is 64 tokens for long models, independent of the context window.
+
+Run `node bin/buddy.js check examples/nano/model-a-nano-long.buddy`. To rebuild the long engine with verified Zig 0.14.1, run `node scripts/build-chat.mjs --nano-long`. Native training accepts batches smaller than the context if every encoded row fits the batch. Long models support width up to 384, eight heads, four blocks, and 2,048 positions.
+
+### Context-extension pilot
+
+The extension utility preserves the original token embeddings, all previously trained positions, and the transformer parameters; subsequent position embeddings are initialized deterministically and **must be trained**. It is not evidence that a new context window alone is learned.
+
+From an external pilot working directory containing the original checkpoint `nano-base.json`:
+
+```sh
+node /path/to/Buddy-lang/scripts/extend-nano-context.mjs nano-base.json 2048 nano-2048-init.f32 > nano-2048-init.json
+mkdir -p sources
+for id in 1661 37134 35 11; do
+  curl -fL "https://www.gutenberg.org/cache/epub/$id/pg$id.txt" -o "sources/$id.txt"
+done
+python /path/to/Buddy-lang/scripts/nano-pilot-corpus.py
+node /path/to/Buddy-lang/scripts/nano-pilot-pretrain.mjs
+node /path/to/Buddy-lang/scripts/nano-pilot-dialogues.mjs
+node /path/to/Buddy-lang/scripts/train-nano-instruct.mjs pilot-pretrained.json pilot-instruct.json pilot-pretrained.f32 pilot-instructed.f32 > pilot-instructed.json
+node /path/to/Buddy-lang/scripts/nano-long-eval.mjs nano-base.json nano-2048-init.json pilot-instructed.json > comparison.json
+```
+
+The pilot text sources are original public-domain works from Project Gutenberg: [The Adventures of Sherlock Holmes](https://www.gutenberg.org/ebooks/1661) (Doyle, died 1930), [The Elements of Style](https://www.gutenberg.org/ebooks/37134) (Strunk, died 1946), [The Time Machine](https://www.gutenberg.org/ebooks/35) (Wells, died 1946), and a whole held-out work [Alice's Adventures in Wonderland](https://www.gutenberg.org/ebooks/11) (Carroll, died 1898). The recipe records original sources, split, authors, and SHA-256 of the downloaded text. No raw books are distributed in the repository. Old literary text is useful for linguistic pretraining but insufficient for modern factual knowledge or instruction following.
+
+### Pilot results (January 1, 2027)
+
+* 2,048-position native/WASM path verified. An independent test consumed over 1,750 context tokens with matching JavaScript and WASM results. The original 124-position checkpoint is unchanged.
+* Warm-start text stage: 38,774 input positions over one epoch, 220 text chunks and 25 chunks held out by entire book. Validation loss: 9.40142 to 6.76917.
+* Instruction stage: 1,346 conversations, 106,187 input positions, maximum training row 432 positions, held-out validation loss 6.68031 to 6.07937. Longer positions above 432 still need training.
+* Multi-turn lexical probes (24 deliberately difficult checks, using the model's own preceding replies): original 124-context 7/24, expanded but untrained 2,048-context 10/24, after pilot training 7/24. These are not semantic accuracy scores. All eight earlier turns could fit within the long window, but incorrect or nonsensical replies still occurred; the pilot weights do not pass the release gate.
+
+Keep the live model unchanged. A materially larger, diverse corpus, more varied multi-turn instruction data with truly held-out entities and tasks, long sequence curriculum, and substantially more training are needed. Running the entire architecture on new weights in a browser is not by itself evidence of a good conversation model.

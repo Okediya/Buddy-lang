@@ -12,7 +12,9 @@ __attribute__((import_module("math"), import_name("log"))) extern float logf(flo
 #include <math.h>
 #endif
 
-#ifdef NANO
+#ifdef NANO_LONG
+enum { D = 384, T = 2048, H = 8, L = 4, V = 4096, MAX_PARAMS = 16000000 };
+#elif defined(NANO)
 // Separate inference-only build. Legacy chat/Wasm limits are unchanged.
 enum { D = 384, T = 124, H = 6, L = 4, V = 3712,
        MAX_PARAMS = 10000000 };
@@ -37,7 +39,13 @@ static float param[MAX_PARAMS];
 static int ids[T+1];
 static Block blocks[L];
 static Layer output;
+#ifdef NANO_LONG
+static int context;
+static Tape scratch;
+static float keys[L][T][D], values[L][T][D];
+#else
 static Tape cache[L][T];
+#endif
 static float confidence;
 
 float *weights(void) { return param; }
@@ -51,8 +59,17 @@ static Layer reserve(int in, int out) {
 }
 
 // Serialized order is buddy.chat.v1, including biases and absolute positions.
-int configure(int width, int h, int depth, int v, int start) {
-#ifdef NANO
+int configure(int width, int h, int depth, int v, int start
+#ifdef NANO_LONG
+    , int ctx
+#endif
+) {
+#ifdef NANO_LONG
+    if (width<8 || width>D || h<1 || h>H || width%h || depth<1 || depth>L ||
+        v<260 || v>V || start!=4 || ctx<4 || ctx>T) return 0;
+    if ((v+ctx)*width+depth*(12*width*width+13*width)+v*(width+1)>MAX_PARAMS) return 0;
+    context = ctx;
+#elif defined(NANO)
     if (width!=D || h!=H || depth!=L || v!=V || start!=4) return 0;
 #else
     if (width < 8 || width > D || h < 1 || h > H || width%h ||
@@ -60,7 +77,11 @@ int configure(int width, int h, int depth, int v, int start) {
 #endif
     d = width; heads = h; layers = depth; vocab = v; offset = start;
     position = v*d;
+#ifdef NANO_LONG
+    count = position + context*d;
+#else
     count = position + T*d;
+#endif
     for (int l = 0; l < layers; l++) {
         Block *b = &blocks[l];
         b->norm = reserve(1, d);
@@ -108,21 +129,34 @@ static float cdf(float x) {
     return x < 0 ? 0.5f*tail : 1-0.5f*tail;
 }
 static void attend(int l, int t) {
+#ifdef NANO_LONG
+    Tape *s = &scratch;
+    for (int i=0;i<d;i++) { keys[l][t][i]=s->qkv[d+i]; values[l][t][i]=s->qkv[2*d+i]; }
+#else
     Tape *s = &cache[l][t];
+#endif
     int n = d/heads;
     float scale = 1/sqrtf(n);
     for (int h = 0; h < heads; h++) {
         int base = h*n;
         float *a = s->attention[h], top = -__builtin_inff(), sum = 0;
         for (int p = 0; p <= t; p++) {
+#ifdef NANO_LONG
+            a[p] = dot(s->qkv+base, keys[l][p]+base, n)*scale;
+#else
             a[p] = dot(s->qkv+base, cache[l][p].qkv+d+base, n)*scale;
+#endif
             if (a[p] > top) top = a[p];
         }
         for (int p = 0; p <= t; p++) sum += (a[p] = expf(a[p]-top));
         for (int i = base; i < base+n; i++) s->mix[i] = 0;
         for (int p = 0; p <= t; p++) {
             a[p] /= sum;
+#ifdef NANO_LONG
+            const float *value = values[l][p];
+#else
             const float *value = cache[l][p].qkv+2*d;
+#endif
             for (int i = base; i < base+n; i++) s->mix[i] += a[p]*value[i];
         }
     }
@@ -134,7 +168,11 @@ static void forward(int t, float *x) {
         x[i] = param[ids[t]*d+i] + param[position+t*d+i];
     for (int l = 0; l < layers; l++) {
         Block b = blocks[l];
+#ifdef NANO_LONG
+        Tape *s = &scratch;
+#else
         Tape *s = &cache[l][t];
+#endif
         normalize(b.norm, x, s->input, &s->first);
         linear(b.qkv, s->input, s->qkv);
         attend(l, t);
@@ -153,7 +191,11 @@ static void forward(int t, float *x) {
 // history, and apply the parameter-free final norm used by batch.c.
 float *step(int t, int token, int predict) {
     static float logits[V];
+#ifdef NANO_LONG
+    if (!count || t<0 || t>=context || token<1 || token>=vocab) return 0;
+#else
     if (count!=MAX_PARAMS || t<0 || t>=T || token<1 || token>=V) return 0;
+#endif
     ids[t]=token;
     float x[D];
     forward(t,x);
@@ -273,7 +315,12 @@ static void norm_grad(Layer a, Stats *s, const float *dy, float *dx) {
 // Each query contributes gradients to every earlier key and value.
 // All contributions must arrive before differentiating the fused QKV layer.
 static void attention_grad(int l, int t, float *dy, float dqkv[T][3*D]) {
+#ifdef NANO_LONG
+    Tape *s = &scratch;
+    for (int i=0;i<d;i++) { keys[l][t][i]=s->qkv[d+i]; values[l][t][i]=s->qkv[2*d+i]; }
+#else
     Tape *s = &cache[l][t];
+#endif
     int n = d/heads;
     float scale = 1/sqrtf(n);
     for (int h = 0; h < heads; h++) {
