@@ -100,8 +100,8 @@ export function parseNetwork(source) {
       (nodes[0]?.input ?? n.input) === 'tokens' && (nodes[0]?.shape?.[0] ?? n.shape?.[0]) > 256
     if (
       shape.reduce((a, b) => a * b, 1) > (longTokens ? 8388608 : 1048576) ||
-      parameters > 16000000 ||
-      ops > (longTokens ? 64000000000 : 2000000000)
+      parameters > (longTokens ? 34000000 : 16000000) ||
+      ops > (longTokens ? 110000000000 : 2000000000)
     )
       fail(
         'E_BUDGET',

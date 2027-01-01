@@ -7,6 +7,7 @@ import { decoder, generateTokens } from './chat-inference.js'
 import { instantiate } from './chat/engine.js'
 import nanoWasm from './chat/nano-wasm.js'
 import nanoLongWasm from './chat/nano-long-wasm.js'
+import nanoXLWasm from './chat/nano-xl-wasm.js'
 import { unpack } from './chat/quantize.js'
 
 // 0 reserved, 1 user, 2 assistant, 3 end of turn. Shared token IDs start at 4.
@@ -40,10 +41,11 @@ export function tokenNetwork(source) {
       'E_LIMIT',
       'Use width 8–512, up to 16 heads, 4–2048 positions and 260–4096 tokens',
     )
-  if (context > 256 && (width > 384 || block.heads > 8 || block.depth > 4))
+  const xl = context === 2048 && width === 512 && block.heads === 8 && block.depth === 8
+  if (context > 256 && !xl && (width > 384 || block.heads > 8 || block.depth > 4))
     throw new BuddyError(
       'E_LIMIT',
-      'Long Nano networks support up to width 384, eight heads and four blocks',
+      'Long Nano supports width up to 384 and four blocks, or XL: 2048 positions, width 512, eight heads and eight blocks',
     )
   return { width, heads: block.heads, layers: block.depth, vocabulary, context, parameters }
 }
@@ -160,13 +162,14 @@ function sampleTop(logits, best, temperature, random) {
   return best
 }
 
-function buildDecoder(config, weights, engine) {
+function buildDecoder(config, model, engine, bad) {
   const { context, vocabulary } = config
   if (engine !== 'js' && typeof WebAssembly === 'object') {
     try {
-      const { api, params } = instantiate(context > 256 ? nanoLongWasm : nanoWasm, config, vocabulary, 4)
-      if (params.length !== weights.length) throw new BuddyError('E_MODEL', 'Mismatched Nano dimensions')
-      params.set(weights)
+      const bytes = config.width === 512 && context === 2048 ? nanoXLWasm : context > 256 ? nanoLongWasm : nanoWasm
+      const { api, params } = instantiate(bytes, config, vocabulary, 4)
+      if (params.length !== config.parameters) bad()
+      unpack(model, config.parameters, bad, params)
       const run = generateTokens(vocabulary, context, 4, () => (p, id, predict) => {
         const at = api.step(p, id, +predict)
         if (!at) throw new BuddyError('E_MODEL', 'Invalid token position')
@@ -178,7 +181,7 @@ function buildDecoder(config, weights, engine) {
     }
   }
   if (engine === 'wasm') throw new BuddyError('E_WASM', 'WebAssembly unavailable')
-  return { run: decoder(weights, config, vocabulary, context, 4, true), backend: 'js' }
+  return { run: decoder(unpack(model, config.parameters, bad), config, vocabulary, context, 4, true), backend: 'js' }
 }
 
 export function compileNano(model, { engine = 'auto' } = {}) {
@@ -197,7 +200,7 @@ export function compileNano(model, { engine = 'auto' } = {}) {
   const { context, parameters, vocabulary } = config
   if (parameters !== model.parameters || model.vocab?.length !== vocabulary - 4) bad()
   const codec = bytePairCodec(model.vocab, true)
-  const { run, backend } = buildDecoder(config, unpack(model, parameters, bad), engine)
+  const { run, backend } = buildDecoder(config, model, engine, bad)
   const encode = (text, user) => codec.encode(cleanTurn(text, user)).map((id) => id + 4)
   let active = false
   function generate(

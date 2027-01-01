@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 const dir = mkdtempSync(join(tmpdir(), 'buddy-wasm-'))
 try {
-  for (const name of process.argv.includes('--nano-long')
+  for (const name of process.argv.includes('--nano-xl')
+    ? ['nano-xl']
+    : process.argv.includes('--nano-long')
     ? ['nano-long']
     : process.argv.includes('--nano')
       ? ['nano']
@@ -33,7 +35,8 @@ try {
         '-s',
         ...(train ? [] : ['-DINFERENCE_ONLY']),
         ...(name.startsWith('nano') ? ['-DNANO'] : []),
-        ...(name === 'nano-long' ? ['-DNANO_LONG'] : []),
+        ...(['nano-long','nano-xl'].includes(name) ? ['-DNANO_LONG'] : []),
+        ...(name === 'nano-xl' ? ['-DNANO_XL'] : []),
         ...symbols.map((s) => '-Wl,--export=' + s),
         '-o',
         target,

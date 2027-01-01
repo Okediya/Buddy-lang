@@ -166,6 +166,7 @@ export function blasFlags() {
 
 export async function trainNetwork(source, data, { initialModel, initialWeights, onBest } = {}) {
   const { meta, bytes } = trainingInput(source, data, { initialModel, initialWeights })
+  if (meta.parameters > 16000000) throw new BuddyError('E_ENGINE', 'Nano XL training requires the PyTorch GPU trainer')
   const dir = mkdtempSync(join(tmpdir(), 'buddy-network-'))
   try {
     const c = fileURLToPath(new URL('../src/chat/batch.c', import.meta.url))

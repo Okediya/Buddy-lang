@@ -84,8 +84,10 @@ def read_stream(path):
         header = f.read(48)
         d, h, l, v, t, p, budget, nt, nv, epochs, _, seed = struct.unpack("<12i", header)
         rate = struct.unpack_from("<f", header, 40)[0]
-        if not (8 <= d <= 512 and 1 <= h <= 16 and d % h == 0 and 1 <= l <= 12 and 260 <= v <= 4096 and 4 <= t <= 2048 and 0 < p <= 16000000 and 4 <= budget <= 2048 and 0 < nt <= 200000 and 0 < nv <= 20000 and 0 < epochs <= 200 and 0 < rate <= .1):
+        if not (8 <= d <= 512 and 1 <= h <= 16 and d % h == 0 and 1 <= l <= 12 and 260 <= v <= 4096 and 4 <= t <= 2048 and 0 < p <= 34000000 and 4 <= budget <= 2048 and 0 < nt <= 200000 and 0 < nv <= 20000 and 0 < epochs <= 200 and 0 < rate <= .1):
             raise ValueError("Invalid header")
+        if p > 16000000 and (d,h,l,t) != (512,8,8,2048):
+            raise ValueError("Unsupported XL dimensions")
         rows = []
         for _ in range(nt+nv):
             n, = struct.unpack("<i", f.read(4))

@@ -343,3 +343,23 @@ node scripts/nano-gpu-export.mjs fresh-meta.json fresh.f32 fresh-metrics.json fr
 ```
 
 The next experiment should compare a larger architecture only after measuring the fresh base's language learning. A larger offline runtime needs its own phone memory and latency validation.
+
+### Fresh 10M base experiment results
+
+The fresh random-initialized base completed one epoch of 9,999,823 input positions on a Tesla T4. Observed throughput: 23,058.86 positions/second, 2,929 optimizer steps; held-out text loss decreased from 8.3088 to 3.9004. Three mixed conversational fine-tuning epochs each processed 384,855 input positions (323,577 supervised) at approximately 24.6–25.1k positions/second. The held-out dialogue loss fell from 4.42006 to 4.16124. Still, the trained model scored 0/24 on the independent lexical conversation probes; it generated syntactically plausible sentences but answered the wrong questions. No experimental weights are release-ready. Data quantity, diversity and model capacity need separate controlled experiments.
+
+## Nano XL experimental architecture
+
+This separate architecture has 30,072,448 parameters, 2,048 context positions, width 512, eight attention heads and eight transformer blocks; vocabulary remains 3,712 tokens. It keeps the Buddy decoder/weight layout and runs through the GPU trainer. The native BLAS trainer rejects this larger architecture explicitly. The separate XL WebAssembly decoder does not increase the legacy Nano engine's fixed memory allocation.
+
+```sh
+node bin/buddy.js check examples/nano/model-a-nano-xl.buddy
+node scripts/nano-xl-vocab.mjs nano-base.json vocabulary-xl.json
+node scripts/nano-stream-prepare.mjs vocabulary-xl.json documents.jsonl xl.bin xl-meta.json 30000000
+python python/train_nano_gpu.py xl.bin xl.f32 xl-metrics.json --fresh --tokens 4096 --log-every 100 --save-every 500
+node scripts/nano-gpu-export.mjs xl-meta.json xl.f32 xl-metrics.json xl.json fresh
+```
+
+Build the dedicated XL engine using Zig 0.14.1: `node scripts/build-chat.mjs --nano-xl`. The decoder unpacks directly into WebAssembly memory to avoid a duplicate full float32 weight array. Four-bit storage requires ~18.8 MB binary (~25.1 MB base64), excluding vocabulary and metadata; the full-precision inference memory and key/value cache are significantly larger than the quantized storage. Treat XL as an experimental desktop/GPU candidate until latency, peak memory, and battery behavior are measured on representative phones. A successful engine test is not an indication of conversational intelligence.
+
+Architecture verification: 225 Node tests passed, none failed (seven optional skips); application build passed. The actual full XL WASM allocated 204,341,248 bytes (~195 MiB), 4-bit binary weights use 18,795,280 bytes. On the Dot Linux benchmark CPU using deterministic synthetic tensors, 128-position prefill took 896 ms, 32 generated steps took 249 ms, and the remainder of a 2,048-position prefill after 160 positions took 34.37 seconds. The full 2,048 positions were consumed successfully. These are single-machine synthetic-tensor timings, not an Android benchmark, and the long-prompt latency is a concern. XL remains experimental.

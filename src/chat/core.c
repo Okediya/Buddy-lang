@@ -12,7 +12,9 @@ __attribute__((import_module("math"), import_name("log"))) extern float logf(flo
 #include <math.h>
 #endif
 
-#ifdef NANO_LONG
+#if defined(NANO_XL)
+enum { D = 512, T = 2048, H = 8, L = 8, V = 4096, MAX_PARAMS = 34000000 };
+#elif defined(NANO_LONG)
 enum { D = 384, T = 2048, H = 8, L = 4, V = 4096, MAX_PARAMS = 16000000 };
 #elif defined(NANO)
 // Separate inference-only build. Legacy chat/Wasm limits are unchanged.

@@ -116,7 +116,8 @@
     "scripts/nano-human-dialogues.mjs",
     "scripts/nano-mix-dialogues.mjs",
     "scripts/nano-modern-text.py",
-    "scripts/nano-stream-prepare.mjs"
+    "scripts/nano-stream-prepare.mjs",
+    "scripts/nano-xl-vocab.mjs"
   ],
   "scripts": {
     "dev": "vite",
