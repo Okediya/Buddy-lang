@@ -108,7 +108,11 @@
     "!python/**/*.pyc",
     "CONTRIBUTING.md",
     "TUTORIALS.md",
-    "ROADMAP.md"
+    "ROADMAP.md",
+    "scripts/nano-gpu-corpus.py",
+    "scripts/nano-gpu-prepare.mjs",
+    "scripts/nano-gpu-export.mjs",
+    "notebooks/Buddy-Nano-GPU.ipynb"
   ],
   "scripts": {
     "dev": "vite",
