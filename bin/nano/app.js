@@ -77,6 +77,7 @@ function message(text, suggestions = []) {
     message: text,
     history: history.slice(-32),
     temperature: Number($('temp').value),
+    useTools: $('local-tools').checked,
   })
 }
 const local =
@@ -102,9 +103,9 @@ worker.onmessage = ({ data }) => {
     input.value = pending.text
     note(data.error)
   } else if (data.result) {
-    const { text, complete, retained, replyTokens } = data.result
+    const { text, complete, retained, replyTokens, source } = data.result
     pending.answer.textContent = text || 'No reply generated.'
-    const info = [replyTokens + ' tokens']
+    const info = [source || replyTokens + ' tokens']
     if (history.length) info.push(retained + ' prior turn' + (retained === 1 ? '' : 's') + ' used')
     if (!complete) info.push('Stopped at token limit')
     pending.box.append(element('div', info.join(' · '), 'meta'))

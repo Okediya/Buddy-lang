@@ -46,9 +46,10 @@
     <div class="heading"><h2 id="model-heading">Model details</h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <p id="info"></p>
     <div id="stats"></div>
-    <p>Each reply is generated on this device. Only recent turns that fit the context are used. Your messages stay in this tab. New chat clears them.</p>
+    <p>Replies run on this device. Generated replies use only recent turns that fit the token context. Optional local tools use up to 32 recent user messages; they are labeled in the chat. New chat clears both.</p>
     <label for="temp">Reply style</label>
     <select id="temp"><option value="0">Most likely</option><option value="0.6">Some variation</option><option value="0.95">More variation</option></select>
+    <label><input type="checkbox" id="local-tools" checked> Use local calculator and explicit chat memory (labeled separately from generated replies)</label>
     <h3>Buddy Lang source</h3>
     <pre id="source"></pre>
     <div class="downloads"><button id="network">Save .buddy</button><button id="weights">Save weights</button></div>

@@ -219,3 +219,40 @@ The report uses the checked-in [original](examples/nano/evaluation.json), [exten
 The [50 extra tests](scripts/nano-probes.mjs) require a complete answer and the expected words at **every** turn. All preceding turns must still be in context. The original 40 checks score the final answer only. Both sets exclude full question sequences that appeared in training or validation, including prefixes. Related questions and answers can occur in training. The pet and color tests reserve entire combinations. The eight unfamiliar names occur nowhere in the second corpus. The five exploratory conversations influenced which topics we worked on, so we kept them out of the score.
 
 A pass can include an incorrect claim and a good answer can miss the pattern. These tests measure the chosen tasks. They do not establish general conversational ability. The data, tokenizer and training schedule all changed. The losses across the two validation sets are not directly comparable.
+
+## Experimental repair and local tools
+
+The browser demo can optionally use two deterministic offline tools: a bounded arithmetic parser and explicit chat memory from up to 32 recent user messages. Those responses are labeled Local calculator or Local chat memory. Turn off the checkbox in Model details to evaluate the unchanged neural generator. Tools are not evidence of learned model reasoning; the Node compileNano API always generates from the weights.
+
+The repair experiment starts from a previously trained Nano checkpoint, retaining the exact architecture and byte-pair vocabulary. The fine-tuning optimizer starts fresh. It uses a balanced set of new instruction examples and replay of varied earlier replies; its validation target texts are disjoint from the repair training answers. A third probe suite is held out from repair fitting and checkpoint selection. The original Nano 2 checkpoint is unchanged.
+
+```sh
+node scripts/train-nano-repair.mjs base.json best.f32 > candidate.json
+node scripts/nano-repair-eval.mjs base.json candidate.json > compare.json
+```
+
+The optional raw float32 file is the selected, unquantized checkpoint, suitable for comparing storage precision. Do not promote a candidate solely because validation loss improved. Check conversational correctness, novel prompts, regressions on familiar prompts, and the offline app separately. This experiment is a targeted fine-tune, not a full causal pretraining stage.
+
+For full training, the same Nano transformer now accepts a document-level causal text corpus (JSON with `train` and `valid` arrays of distinct licensed text documents, plus optional `training` settings). No unrelated word-prediction network is used. Reserve documents by source before preparing the corpus. The implementation rejects exact shared documents and identical encoded chunks, but near-duplicate filtering and source-level separation remain dataset preparation responsibilities. The initial tokenizer is learned only from training documents.
+
+```sh
+node scripts/train-nano-pretrain.mjs network.buddy corpus.json pretrained.f32 > pretrained.json
+node scripts/train-nano-instruct.mjs pretrained.json dialogues.json pretrained.f32 instruct.f32 > candidate.json
+```
+
+The intermediate checkpoint's architecture and vocabulary are preserved. The optional float32 file avoids quantization between stages. This is groundwork for a future larger training run; it does not make the published Nano 2 checkpoint a pretrained model.
+
+### Repair experiment, January 1, 2027
+
+The 10M-parameter Nano 2 public checkpoint was fine-tuned on 506 conversations, including 240 diverse replay examples; validation used 12 new conversations. The selected epoch was 2 of 3. Held-out validation loss decreased from 7.64194 to 6.69457 nats/token. That did not translate into a reliable improvement in independent generation.
+
+| Narrow probe group | Original 4-bit | Repair 4-bit | Repair 6-bit | Repair 8-bit |
+| --- | ---: | ---: | ---: | ---: |
+| Familiar | 5/5 | 5/5 | 5/5 | 5/5 |
+| Paraphrase | 3/6 | 3/6 | 4/6 | 4/6 |
+| Arithmetic | 0/3 | 0/3 | 0/3 | 0/3 |
+| Instructions | 0/6 | 0/6 | 0/6 | 0/6 |
+| Uncertainty | 0/1 | 0/1 | 0/1 | 0/1 |
+| Memory | 1/5 | 1/5 | 0/5 | 0/5 |
+
+These are deliberately challenging keyword-based checks, not a broad accuracy benchmark. The stronger paraphrase result even included a malformed reply. The repaired weights are **not recommended for release**. The local calculator and memory tools are tested independently because their successes do not establish learned reasoning. A small native CPU smoke test verified the new two-stage pipeline, with document loss decreasing from 5.5863 to 2.4103 and subsequent instruction loss decreasing from 5.1352 to 2.0581. These tiny smoke results verify execution only, not the quality of a future 10M pretraining run.

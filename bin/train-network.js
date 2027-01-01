@@ -6,14 +6,23 @@ import { tmpdir, endianness } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BuddyError } from '../src/syntax.js'
-import { networkDataset } from '../src/nano.js'
+import { networkDataset, networkTextDataset } from '../src/nano.js'
 import { dialogueRanges, dialogueBits } from '../src/dialogues.js'
-import { quantize } from '../src/chat/quantize.js'
+import { quantize, unpack } from '../src/chat/quantize.js'
 
-export function trainingInput(source, data) {
+export function trainingInput(source, data, { initialModel, initialWeights } = {}) {
   if (endianness() !== 'LE')
     throw new BuddyError('E_ENGINE', 'Token training requires a little-endian CPU')
-  const { config, vocab, train, valid } = networkDataset(source, data)
+  if (
+    initialModel &&
+    (initialModel.format !== 'buddy.nano.q1' ||
+      initialModel.source !== source ||
+      !Array.isArray(initialModel.vocab))
+  )
+    throw new BuddyError('E_MODEL', 'Initial checkpoint must match the network source')
+  const causal = data.objective === 'causal-text'
+  const prepare = causal ? networkTextDataset : networkDataset
+  const { config, vocab, train, valid } = prepare(source, data, { fixedVocabulary: initialModel?.vocab })
   const { width, heads, layers, vocabulary, context, parameters } = config
   const { batch = 384, epochs = 12, rate = 0.00065, seed = 119, bits = 6 } = data.training ?? {}
   const options = { batch, epochs, rate, seed }
@@ -45,6 +54,22 @@ export function trainingInput(source, data) {
   ])
   new Float32Array(h.buffer)[10] = rate
   const header = Buffer.from(h.buffer)
+  if (
+    initialWeights &&
+    (!initialModel ||
+      !(initialWeights instanceof Float32Array) ||
+      initialWeights.length !== parameters ||
+      !initialWeights.every(Number.isFinite))
+  )
+    throw new BuddyError('E_MODEL', 'Initial float32 weights must match the checkpoint')
+  const initial = initialModel
+    ? (initialWeights ??
+      unpack(initialModel, parameters, () => {
+        throw new BuddyError('E_MODEL', 'Invalid initial checkpoint')
+      }))
+    : null
+  if (initialModel && initialModel.parameters !== parameters)
+    throw new BuddyError('E_MODEL', 'Initial checkpoint must match the parameter count')
   const bytes = Buffer.concat([
     header,
     ...[train, valid].map((rows) => {
@@ -57,6 +82,7 @@ export function trainingInput(source, data) {
       }
       return Buffer.from(body.buffer)
     }),
+    ...(initial ? [Buffer.from(initial.buffer, initial.byteOffset, initial.byteLength)] : []),
   ])
   const meta = {
     format: 'buddy.nano.q1',
@@ -72,13 +98,20 @@ export function trainingInput(source, data) {
     valid: valid.length,
     tokens: train.reduce((n, row) => n + row.length - 1, 0),
     hash: createHash('sha256').update(bytes).digest('hex'),
+    ...(causal ? { objective: 'causal-text' } : {}),
+    ...(initialModel
+      ? {
+          initialCheckpoint: createHash('sha256').update(initialModel.weights).digest('hex'),
+          ...(initialWeights ? { initialFloat32: true } : {}),
+        }
+      : {}),
   }
   return { meta, bytes }
 }
 
 // A frame contains five metrics followed by all the float32 weights.
 // Keep just the lowest-validation checkpoint, independent of generation tests.
-export function checkpointReader(meta) {
+export function checkpointReader(meta, { onBest } = {}) {
   const length = (5 + meta.parameters) * 4
   const frame = Buffer.alloc(length)
   const metrics = []
@@ -108,6 +141,7 @@ export function checkpointReader(meta) {
   function finish() {
     if (filled || metrics.length !== meta.epochs)
       throw new BuddyError('E_TRAIN', 'Missing training checkpoint')
+    onBest?.(best, epoch)
     return { ...meta, metrics, epoch, weights: quantize(best, meta.bits) }
   }
   return { push, finish }
@@ -130,8 +164,8 @@ export function blasFlags() {
   return process.platform === 'darwin' ? ['-framework', 'Accelerate'] : ['-lblas']
 }
 
-export async function trainNetwork(source, data) {
-  const { meta, bytes } = trainingInput(source, data)
+export async function trainNetwork(source, data, { initialModel, initialWeights, onBest } = {}) {
+  const { meta, bytes } = trainingInput(source, data, { initialModel, initialWeights })
   const dir = mkdtempSync(join(tmpdir(), 'buddy-network-'))
   try {
     const c = fileURLToPath(new URL('../src/chat/batch.c', import.meta.url))
@@ -143,8 +177,10 @@ export async function trainNetwork(source, data) {
     )
     if (build.status !== 0)
       throw new BuddyError('E_COMPILER', 'Use a C11 compiler and a BLAS library providing cblas_sgemm')
-    const reader = checkpointReader(meta)
-    const child = spawn(binary, [], { stdio: ['pipe', 'pipe', 'inherit'] })
+    const reader = checkpointReader(meta, { onBest })
+    const child = spawn(binary, initialModel ? ['--initialize'] : [], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+    })
     const done = once(child, 'close')
     child.stdin.on('error', () => {})
     child.stdin.end(bytes)

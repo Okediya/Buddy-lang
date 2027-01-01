@@ -337,6 +337,7 @@ static int pack(Row *data, int first, int end) {
     N = 0;
     while (first < end && N + data[first].n <= B) {
         Row row = data[first++];
+        int causal = row.token[0] == 0;
         int answer = 0;
         for (int j = 0; j < row.n; j++) {
             int id = row.token[j], next = row.token[j + 1];
@@ -346,7 +347,7 @@ static int pack(Row *data, int first, int end) {
                 answer = 0;
             token[N] = id;
             pos[N] = j;
-            target[N++] = answer ? next : -1;
+            target[N++] = causal || answer ? next : -1;
         }
     }
     return first;
@@ -360,7 +361,9 @@ static double evaluate(Row *data, int n) {
     }
     return loss / count;
 }
-int main(void) {
+int main(int argc, char **argv) {
+    int initialize = argc == 2 && strcmp(argv[1], "--initialize") == 0;
+    require(argc == 1 || initialize);
     int h[12];
     read32(h, 12);
     D = h[0];
@@ -383,15 +386,20 @@ int main(void) {
     for (int i = 0; i < train + valid; i++) {
         Row *r = data + i;
         read32(&r->n, 1);
-        require(r->n >= 3 && r->n <= T);
+        require(r->n >= 2 && r->n <= T);
         r->token = allocate(r->n + 1, 4);
         read32(r->token, r->n + 1);
+        require(r->n >= 3 || r->token[0] == 0);
         for (int j = 0; j <= r->n; j++)
             require(r->token[j] >= 0 && r->token[j] < V);
         if (i < train)
             total += r->n;
     }
     init();
+    if (initialize) {
+        read32(w, P);
+        for (int i = 0; i < P; i++) require(finite_float(w[i]));
+    }
     double baseline = evaluate(data + train, valid);
     fprintf(stderr, "Initial validation %.5f\n", baseline);
     int step = 0;
