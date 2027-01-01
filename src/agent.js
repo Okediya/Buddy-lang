@@ -1,5 +1,6 @@
 import { createApp, parseApp } from './app.js'
 import { parseChat, chatLine, chatLimits, chatPlan, chatRanges } from './chat/plan.js'
+import { dialoguePlan, dialogueLine, dialogueRanges, dialogueBits, dialogueLimit } from './dialogues.js'
 import { maxMerges } from './chat/bytepair.js'
 import { parsePretrain, pretrainLine, languageRanges, objectives, parameterCount } from './pretrain.js'
 import {
@@ -42,6 +43,8 @@ function program(source) {
 }
 export function parseProgram(source) {
   switch (program(source)) {
+    case 'dialogues':
+      return dialoguePlan(source).nodes
     case 'pretrain':
       return parsePretrain(source)
     case 'chat':
@@ -77,7 +80,15 @@ export function check(source) {
   let kind, summary
   try {
     kind = program(source)
-    if (kind === 'pretrain') {
+    if (kind === 'dialogues') {
+      const { nodes, train, valid } = dialoguePlan(source)
+      summary = {
+        title: nodes[0].label,
+        train: train.length,
+        valid: valid.length,
+        turns: train.reduce((n, row) => n + row.length / 2, 0),
+      }
+    } else if (kind === 'pretrain') {
       const [config] = parsePretrain(source)
       const { label, objective, vocabulary, width } = config
       summary = { title: label, objective, vocabulary, maxParameters: parameterCount(vocabulary, width) }
@@ -179,6 +190,27 @@ function sceneNode(kind) {
   return node(kind, properties, labels.includes(kind) ? ['label'] : [])
 }
 function contracts(kind) {
+  if (kind === 'dialogues')
+    return [
+      node(
+        'dialogues',
+        {
+          label: string(80),
+          bits: { enum: dialogueBits },
+          ...Object.fromEntries(
+            Object.entries(dialogueRanges).map(([key, r]) => [
+              key,
+              (key === 'rate' ? number : int)(...r),
+            ]),
+          ),
+        },
+        ['label'],
+      ),
+      ...['pair', 'validate', 'then'].map((kind) =>
+        node(kind, { label: string(4096), reply: string(4096) }),
+      ),
+      node('also', { label: string(4096) }),
+    ]
   if (kind === 'pretrain')
     return [
       node('pretrain', {
@@ -266,7 +298,10 @@ function contracts(kind) {
       ),
     ]
   if (kind !== 'model')
-    throw new BuddyError('E_KIND', 'Choose world, voice, painting, photo, app, chat, model or network')
+    throw new BuddyError(
+      'E_KIND',
+      'Choose world, voice, painting, photo, app, chat, dialogues, pretrain, model or network',
+    )
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
   )
@@ -289,25 +324,19 @@ export function schema(kind = 'world') {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'array',
-    minItems: ['network', 'voice', 'chat'].includes(kind) ? 2 : 1,
-    maxItems:
-      kind === 'pretrain'
-        ? 1
-        : kind === 'chat'
-          ? 1 + chatLimits.rows
-          : kind === 'voice'
-            ? voiceLimits.events + voiceLimits.notes + 1
-            : kind === 'photo'
-              ? 1
-              : kind === 'painting'
-                ? paintNodes
-                : kind === 'world'
-                  ? 181
-                  : kind === 'network'
-                    ? 33
-                    : kind === 'app'
-                      ? 32768
-                      : 8550,
+    minItems: kind === 'dialogues' ? 3 : ['network', 'voice', 'chat'].includes(kind) ? 2 : 1,
+    maxItems: {
+      dialogues: 1 + dialogueLimit,
+      pretrain: 1,
+      chat: 1 + chatLimits.rows,
+      voice: voiceLimits.events + voiceLimits.notes + 1,
+      photo: 1,
+      painting: paintNodes,
+      world: 181,
+      network: 33,
+      app: 32768,
+      model: 8550,
+    }[kind],
     prefixItems: [head],
     items: tail.length ? { oneOf: tail } : false,
   }
@@ -354,7 +383,8 @@ export function emit(nodes) {
       fail(i)
     for (const k of Object.keys(n))
       if (!Object.hasOwn(s.properties, k) || !matches(n[k], s.properties[k])) fail(i)
-    if (kind === 'pretrain') source += pretrainLine(n)
+    if (kind === 'dialogues') source += dialogueLine(n)
+    else if (kind === 'pretrain') source += pretrainLine(n)
     else if (kind === 'chat') source += chatLine(n)
     else if (kind === 'voice') source += voiceLine(n)
     else if (kind === 'app')

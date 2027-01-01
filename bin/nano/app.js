@@ -1,6 +1,8 @@
 const $ = (id) => document.getElementById(id)
 const model = JSON.parse($('model').textContent)
 const history = []
+if (Number.isInteger(model.train))
+  $('trained').textContent = model.train.toLocaleString('en-US') + ' training chats'
 let busy = false,
   ready = false,
   pending
@@ -30,6 +32,7 @@ function scroll() {
   thread.scrollTop = thread.scrollHeight
 }
 function resize() {
+  $('follow').disabled = !!input.value.trim()
   input.style.height = 'auto'
   input.style.height = input.scrollHeight + 'px'
   update()
@@ -38,10 +41,17 @@ function status(text) {
   $('status').textContent = text
   $('status').classList.toggle('ready', ready && !busy)
 }
-function message(text) {
+function suggest(questions = []) {
+  const [next, ...rest] = questions
+  $('suggestion').hidden = !next
+  $('follow').textContent = next || ''
+  $('follow').onclick = next ? () => message(next, rest) : null
+}
+function message(text, suggestions = []) {
   text = text.trim()
   if (!ready || !text || busy) return
   busy = true
+  suggest()
   note('')
   document.body.classList.add('chat')
   thread.hidden = false
@@ -54,7 +64,7 @@ function message(text) {
   box.append(answer)
   item.append(avatar, box)
   thread.append(item)
-  pending = { answer, text, box }
+  pending = { answer, text, box, suggestions }
   input.value = ''
   resize()
   scroll()
@@ -94,7 +104,10 @@ worker.onmessage = ({ data }) => {
     if (history.length) info.push(retained + ' prior turn' + (retained === 1 ? '' : 's') + ' used')
     if (!complete) info.push('Stopped at token limit')
     pending.box.append(element('div', info.join(' · '), 'meta'))
-    if (text) history.push([pending.text, text])
+    if (text) {
+      history.push([pending.text, text])
+      if (complete) suggest(pending.suggestions)
+    }
   } else {
     pending.answer.textContent = data.partial
     scroll()
@@ -125,10 +138,14 @@ $('compose').onsubmit = (e) => {
   e.preventDefault()
   message(input.value)
 }
-for (const button of $('starters').children) button.onclick = () => message(button.dataset.query)
+for (const button of $('starters').children) {
+  const { query, next, last } = button.dataset
+  button.onclick = () => message(query, [next, last].filter(Boolean))
+}
 $('new').onclick = () => {
   if (busy) return
   history.length = 0
+  suggest()
   thread.replaceChildren()
   thread.hidden = true
   note('')

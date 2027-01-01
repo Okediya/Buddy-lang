@@ -3,6 +3,7 @@ export { trainLanguage, compileLanguage, parsePretrain } from './pretrain.js'
 export { BuddyError, check, emit, parseProgram, schema } from './agent.js'
 export { parse, format, props } from './language.js'
 export { parseModel, train, compile, predict } from './ml.js'
+export { dialoguePlan } from './dialogues.js'
 export { parseNetwork } from './network.js'
 export {
   parseChat,

@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { compileNano, cleanTurn } from '../src/nano.js'
 import { corpus } from './nano-data.mjs'
+import { everyday } from './nano-everyday.mjs'
+import { knownPrompts, promptKey, evaluateExtra } from './nano-probes.mjs'
+import { trainingInput } from '../bin/train-network.js'
 
 const questions = [
   ['Could you explain gravity to me?', /pull|mass|gravity/i],
@@ -56,9 +59,14 @@ for (let i = 0; i < 12; i++) {
   })
 }
 const model = JSON.parse(readFileSync(process.argv[2], 'utf8'))
-const { train, valid } = corpus()
-const key = (row) => JSON.stringify(row.map((s) => cleanTurn(s, true)))
-const known = new Set([...train, ...valid].map((r) => key(r.filter((_, i) => !(i % 2)))))
+// Verify the packed data, including its tokenizer, before scoring novelty.
+const data = process.argv.includes('--everyday') ? everyday() : corpus()
+const { batch, epochs, rate, seed, bits } = model
+const { meta } = trainingInput(model.source, { ...data, training: { batch, epochs, rate, seed, bits } })
+if (meta.hash !== model.hash || JSON.stringify(meta.vocab) !== JSON.stringify(model.vocab))
+  throw Error('Checkpoint does not match this corpus. Use --everyday for the second recipe.')
+const { train } = data
+const known = knownPrompts(data)
 const replies = new Set(
   train.flatMap((r) => r.filter((_, i) => i % 2).map((s) => cleanTurn(s, false).toLowerCase())),
 )
@@ -66,7 +74,7 @@ const run = compileNano(model)
 const results = [],
   scores = {}
 for (const { group, prompts, expected } of cases) {
-  if (known.has(key(prompts))) throw Error('Overlapping probe ' + prompts)
+  if (known.has(promptKey(prompts))) throw Error('Overlapping probe ' + prompts)
   const history = []
   let response
   for (const question of prompts) {
@@ -101,10 +109,11 @@ const exploratory = [
   }
   return history
 })
+const extra = process.argv.includes('--extended') ? evaluateExtra(run, known) : undefined
 const digest = createHash('sha256').update(model.weights).digest('hex')
 console.log(
   JSON.stringify(
-    { digest, epoch: model.epoch, bits: model.bits, scores, results, exploratory },
+    { digest, epoch: model.epoch, bits: model.bits, scores, results, exploratory, extra },
     null,
     2,
   ),

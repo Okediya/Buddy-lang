@@ -45,7 +45,7 @@ test('shared tokens encode turn boundaries and arbitrary UTF-8, validation is is
   assert.throws(() => networkDataset(tiny, { ...data, valid: [['Q']] }), /Alternate/)
   assert.throws(() => networkDataset(tiny, { ...data, valid: [['long', 'x'.repeat(70)]] }), /context/)
   assert.throws(() => trainingInput(tiny, { ...data, training: { batch: 5 } }), /batch/)
-  assert.throws(() => trainingInput(tiny, { ...data, training: { bits: 3 } }), /batch/)
+  assert.throws(() => trainingInput(tiny, { ...data, training: { bits: 3 } }), /quantization bits/)
 })
 test('the released corpus and token IDs reproduce the original training input', () => {
   const { meta } = trainingInput(source, corpus())

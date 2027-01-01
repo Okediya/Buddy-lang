@@ -2,7 +2,9 @@
 
 Nano is a small offline experiment in generating English from a conversation. It is a separate model from the [Model A web app](CHAT.md). It generates a reply one token at a time using its own weights. It has no lookup table of replies, online search, external AI service or access to earlier sessions.
 
-If you have the **Model-A-Nano.html** file, save it and open it in a browser that allows local HTML and Web Workers. All the weights are inside the file. Open **Model details** to download the Buddy program and the JSON checkpoint. Choose **New chat** before changing subjects. The developer archive also contains the checkpoint as `model-a-nano.json`.
+The [second run](#the-second-run) uses 6,248 training conversations. The [original run](#original-run-details) used 3,090. Both have 10 million parameters. To train a smaller network with two Buddy files, start with [writing conversations](#write-conversations-in-buddy).
+
+Save **Model-A-Nano-2.html** or the original **Model-A-Nano.html** and open the file in a browser that allows local HTML and Web Workers. All the weights are inside the file. Open **Model details** to download the Buddy program and the JSON checkpoint. Choose **New chat** before changing subjects. The developer archive also contains the checkpoint as `model-a-nano.json`.
 
 ## Try a three-turn conversation
 
@@ -10,7 +12,7 @@ If you have the **Model-A-Nano.html** file, save it and open it in a browser tha
 2. My favorite color is green.
 3. What do you remember about me?
 
-The four-bit model answered “Your name is Maya and you like green.” It saw the name and the color separately in training. We deliberately left out this combination. With “My name is Zuri” it incorrectly responded with a biography of Mark Zuckerberg. **Expect errors on unfamiliar names, subjects and open-ended conversations.** Do not rely on Nano for factual or high-stakes advice.
+The original four-bit model answered “Your name is Maya and you like green.” It saw the name and the color separately in training. We deliberately left out this combination. With “My name is Zuri” it incorrectly responded with a biography of Mark Zuckerberg. **Expect errors on unfamiliar names, subjects and open-ended conversations.** Do not rely on Nano for factual or high-stakes advice.
 
 ## The model
 
@@ -36,7 +38,7 @@ The [training corpus builder](scripts/nano-data.mjs) reads Buddy `chat` programs
 
 The [native CPU trainer](src/chat/batch.c) is written in C and uses BLAS for matrix multiplication. JavaScript compiles the Buddy network, assembles data, learns a byte-pair tokenizer on training text only, selects the checkpoint and quantizes weights. [Inference](src/nano.js) uses Buddy's C decoder compiled to WebAssembly for this shape, with a JavaScript fallback. The training and inference engines are runtime code. The model architecture and source conversations are written in Buddy Lang.
 
-## Run details
+## Original run details
 
 | Setting | Value |
 | --- | --- |
@@ -70,7 +72,7 @@ The [evaluation script](scripts/nano-eval.mjs) uses greedy decoding and passes t
 
 The four-bit and six-bit exports scored the same on these checks. The three wording misses were a database question, a machine learning question and a joke. The joke made sense but the pattern expected different words. For stories, the test checks that both requested terms occur. “New” means a full reply string did not appear in training after normalization. The stories share a learned structure, so these scores show recombination of familiar pieces. They cannot establish creativity, general intelligence or general accuracy. The additional unscripted situations at the end of the report reveal errors including invented details, repeated phrases and broken sentences.
 
-## Use the checkpoint
+## Use the original checkpoint
 
 Use Node.js 22.13 or newer from this checkout. The commands below assume you saved the JSON checkpoint in the current directory. For building the offline HTML, first install the locked dependencies with `npm ci`.
 
@@ -109,8 +111,107 @@ node bin/buddy.js train examples/nano/model-a-nano.buddy conversations.json > tr
 node scripts/nano-eval.mjs trained.json > trained-results.json
 ```
 
-Equivalently, `node scripts/train-nano.mjs > trained.json` builds the same data and trains in one step. Each epoch produces training and validation loss on stderr. The CLI retains the best validation checkpoint, then writes a quantized `buddy.nano.q1` model to stdout. It does not save optimizer state for resuming. To change storage precision, set `training.bits` in the dataset to 4, 6 or 8. The network, tokenizer and packed training stream can be reproduced from the source examples. The SHA-256 of the packed training input was `09606af7d4bc3db51b2105fb7b5e459d0c05184fb08777e9e8a53cde2ffd9273`.
+For the first run, `node scripts/train-nano.mjs > trained.json` builds the same data and trains in one step. Each epoch produces training and validation loss on stderr. The CLI retains the best validation checkpoint, then writes a quantized `buddy.nano.q1` model to stdout. It does not save optimizer state for resuming. To change storage precision, set `training.bits` in the dataset to 4, 6 or 8. The network, tokenizer and packed training stream can be reproduced from the source examples. The SHA-256 of the packed training input was `09606af7d4bc3db51b2105fb7b5e459d0c05184fb08777e9e8a53cde2ffd9273`.
 
 Custom datasets use `train` and `valid` arrays. Each item is a conversation alternating user text and assistant text. An optional `training` object sets `batch`, `epochs`, `rate`, `seed` and `bits`. For a small test use a smaller network and vocabulary. A byte-level vocabulary of 260 needs no merges. The four application IDs mark reserved, user, assistant and end of turn. Every training conversation must fit the configured context after tokenization.
 
 Run `BUDDY_TEST_CC=1 node --test tests/nano.test.js` to include the compiled finite-difference and training tests. The release decoder can be rebuilt with Zig 0.14.1 via `node scripts/build-chat.mjs --nano`.
+
+
+## Write conversations in Buddy
+
+A `network` file describes the model. A `dialogues` file teaches it what an exchange sounds like. Write the user's message first and the desired reply second. The trainer predicts the replies. It reads the user's words as context.
+
+```buddy
+dialogues "Study" epochs 30 rate 0.002 bits 4
+
+pair "I have a test" "Which subject?"
+also "I have an exam"
+then "Biology" "Try drawing a cell from memory."
+also "It's biology"
+
+validate "I have a quiz" "Which subject?"
+then "Biology" "Try drawing a cell from memory."
+```
+
+- `pair` starts a training conversation. `then` continues it.
+- `also` adds one more way to say the preceding user message. It keeps that turn's answer. The two openings and two follow-ups above yield four complete training conversations.
+- `validate` starts a separate conversation. It may have its own `then` and `also` lines. The trainer uses these examples to choose a checkpoint. It excludes them from tokenizer fitting and weight updates. Use another set of unseen questions to evaluate the selected model.
+- End a conversation by starting another `pair` or `validate`. Each split needs at least one conversation. Keep opening prompts separate across splits, even after case and punctuation normalization.
+
+The snippet illustrates the syntax. A useful tokenizer and model need more text. For a working exercise, start with the [practice network](examples/nano/practice.buddy) and the [full everyday file](examples/nano/everyday.buddy). Use Node.js 22.13 or newer, a C11 compiler and BLAS as in [the CPU setup](#train-from-random-initialization). Building browser HTML also needs `npm ci`. You can run the training and inference commands without installing JavaScript dependencies.
+
+```sh
+node bin/buddy.js check examples/nano/everyday.buddy
+node bin/buddy.js train examples/nano/practice.buddy examples/nano/everyday.buddy > practice.json
+node bin/buddy.js ask practice.json "Why do leaves change color?"
+node bin/buddy.js build practice.json > practice.html
+```
+
+The practice model has 433,216 parameters. Its 42 conversations expand to 252 training examples and 42 validation examples. It can memorize a short answer but struggles with unfamiliar phrasing. To teach it a new topic, append a `pair`, a `then` and a differently worded `validate` to a copy of the file and train again. Give the model a third wording to test. Training starts from random weights each time.
+
+All settings after the quoted title are optional. Use each setting once in any order.
+
+| Setting | Default | Allowed values |
+| --- | ---: | --- |
+| `batch` | 384 | Integer from the network context length to 2,048 |
+| `epochs` | 12 | 1 to 200 full passes |
+| `rate` | 0.00065 | 0.000001 to 0.1 |
+| `seed` | 119 | Integer from 1 to 2,147,483,647 |
+| `bits` | 6 | 4, 6 or 8 for exported weights |
+
+Use up to 65,536 characters per Buddy file, 2,048 lines of examples, 4,096 characters of printable text per message and 32 turns per conversation. Expansion is capped at 20,000 conversations and four million normalized characters. `buddy check` checks the data file on its own. Training also checks batch size, vocabulary and whether each conversation fits the selected network. Use `buddy schema dialogues`, `buddy parse` and `buddy emit` for tooling. In JavaScript, `dialoguePlan(source)` from `buddy-lang/nano` returns the expanded `train`, `valid` and `training` fields along with the parsed nodes and blocks.
+
+## The second run
+
+We kept the architecture and 124-token context. The second run started from random initialization with seed 119 and learned a new tokenizer from its training text. It mixed all the original material with everyday problems, school, home, science, geography, topic changes, pet names and more combinations of names and colors. The [recipe](scripts/nano-everyday.mjs) reads [Buddy dialogues](examples/nano/everyday.buddy), [country and capital pairs](examples/nano/capitals.buddy) and the original examples. It generates variants and longer conversations in JavaScript. No personal chat logs, web lookups or pretrained weights enter the run. The 6,248 training sequences include many generated variants that share wording.
+
+| Training data | First run | Second run |
+| --- | ---: | ---: |
+| Training conversations | 3,090 | 6,248 |
+| Conversations with a follow-up | 1,303 | 3,892 |
+| User and assistant exchanges | 4,657 | 11,214 |
+| Validation conversations | 33 | 125 |
+| Input positions per epoch | 97,210 | 217,117 |
+| Supervised tokens per epoch | 67,716 | 147,381 |
+| Epochs | 12 | 8 |
+| Input positions over all passes | 1,166,520 | 1,736,936 |
+
+The full recipe uses 384 positions per batch and a peak rate of 0.00065. The smaller practice run uses its own settings from the `dialogues` header. The second run's packed input SHA-256 is `fff84be64c812f2ee1d6bfaaad6a57bd599fa23d64cf7431e6edd84437bbb733`. The 4-bit payload is 6,250,000 bytes in either version.
+
+### What changed
+
+We saved the sixth checkpoint after 3,581 updates. Its validation loss was 0.03055 nats per supervised token, down from 8.28077 before training. Validation loss rose to 0.04166 and 0.03991 on the last two passes while training loss continued to fall. All scores below use the four-bit exports after checkpoint selection.
+
+| Check | Original | Second run |
+| --- | ---: | ---: |
+| Original 40 combined | 37/40 | 37/40 |
+| New explanations | 2/10 | 7/10 |
+| Geography | 0/8 | 7/8 |
+| Everyday follow-ups | 0/8 | 7/8 |
+| Held-out name and color combinations | 0/8 | 8/8 |
+| Held-out pet and name combinations | 0/8 | 8/8 |
+| Completely unfamiliar personal names | 0/8 | 0/8 |
+| **50 additional checks combined** | **2/50** | **37/50** |
+
+Three original checks changed from misses to passes and three went the other way. The new run missed a request to introduce itself, a question about computers and “What do you know about Elon Musk?” It still handled “Who is Elon Musk?” followed by “Really?” The model is sensitive to wording.
+
+On the earlier unscripted examples it now recalled Zuri and teal together and remembered a dog called Rocket. We trained on each of these words in other combinations. It still substitutes familiar names for unfamiliar ones and sometimes invents facts. For example, a question about Rwanda got an answer about Nepal.
+
+### Reproduce the comparison
+
+To inspect the generated dataset, use `node scripts/train-nano.mjs --everyday --data > everyday.json`. To train, use the first command below. If you already have the second developer kit, start at the second command using its included `model-a-nano.json`.
+
+```sh
+node scripts/train-nano.mjs --everyday > model-a-nano.json
+node scripts/nano-eval.mjs model-a-nano.json --everyday --extended > results.json
+node bin/buddy.js build model-a-nano.json > nano.html
+node tests/nano.mjs nano.html
+node scripts/nano-report.mjs > comparison.html
+```
+
+The report uses the checked-in [original](examples/nano/evaluation.json), [extended baseline](examples/nano/first-extra.json) and [second run](examples/nano/everyday-evaluation.json) transcripts. To repeat the original evaluation with the extra questions, use `node scripts/nano-eval.mjs first.json --extended` with the first checkpoint. The evaluator verifies the packed input hash and tokenizer against the selected recipe before scoring.
+
+The [50 extra tests](scripts/nano-probes.mjs) require a complete answer and the expected words at **every** turn. All preceding turns must still be in context. The original 40 checks score the final answer only. Both sets exclude full question sequences that appeared in training or validation, including prefixes. Related questions and answers can occur in training. The pet and color tests reserve entire combinations. The eight unfamiliar names occur nowhere in the second corpus. The five exploratory conversations influenced which topics we worked on, so we kept them out of the score.
+
+A pass can include an incorrect claim and a good answer can miss the pattern. These tests measure the chosen tasks. They do not establish general conversational ability. The data, tokenizer and training schedule all changed. The losses across the two validation sets are not directly comparable.

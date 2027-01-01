@@ -42,12 +42,24 @@ try {
     await page.locator('#starters button').last().click()
     await page.waitForSelector('#status.ready')
     assert.match(await page.locator('#thread').innerText(), /meet you, Maya/i)
-    await send('My favorite color is green.')
-    assert.match(await send('What do you remember about me?'), /Maya.*green/i)
+    const follow = page.locator('#follow')
+    if (await follow.count()) {
+      for (const question of ['My favorite color is green.', 'What do you remember about me?']) {
+        assert.equal(await follow.innerText(), question)
+        await follow.click()
+        await page.waitForSelector('#status.ready')
+      }
+      assert.match(await page.locator('.message:not(.user) span').last().innerText(), /Maya.*green/i)
+      assert(!(await follow.isVisible()))
+    } else {
+      await send('My favorite color is green.')
+      assert.match(await send('What do you remember about me?'), /Maya.*green/i)
+    }
     if (process.env.NANO_SCREENSHOTS)
       await page.screenshot({ path: 'test-output/nano/chat-' + width + '.png' })
     await page.locator('#new').click()
     assert.equal(await page.locator('#thread .message').count(), 0)
+    assert(!(await follow.isVisible()))
     const prompt = 'Tell me a story about a rabbit and a flower.'
     const result = await send(prompt)
     assert.match(result, /rabbit.*flower/i)

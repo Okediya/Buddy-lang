@@ -1,5 +1,7 @@
 import { parseNetwork } from './network.js'
 import { BuddyError } from './syntax.js'
+import { cleanTurn } from './dialogues.js'
+export { cleanTurn, dialoguePlan } from './dialogues.js'
 import { bytePairCodec, trainSharedPairs } from './chat/bytepair.js'
 import { decoder, generateTokens } from './chat-inference.js'
 import { instantiate } from './chat/engine.js'
@@ -38,18 +40,6 @@ export function tokenNetwork(source) {
       'Use width 8–512, up to 16 heads, 4–256 positions and 260–4096 tokens',
     )
   return { width, heads: block.heads, layers: block.depth, vocabulary, context, parameters }
-}
-export function cleanTurn(text, user) {
-  if (typeof text !== 'string' || text.length > 4096)
-    throw new BuddyError('E_INPUT', 'Use up to 4096 characters per turn')
-  text = text.normalize('NFKC').replaceAll('’', "'").trim().replace(/\s+/gu, ' ')
-  if (user)
-    text = text
-      .toLowerCase()
-      .replace(/[?!.]+$/, '')
-      .trim()
-  if (!text) throw new BuddyError('E_INPUT', 'Give each speaker a nonempty message')
-  return ' ' + text
 }
 export function networkDataset(source, data) {
   const config = tokenNetwork(source)

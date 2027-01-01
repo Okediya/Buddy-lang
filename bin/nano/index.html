@@ -20,10 +20,11 @@
     <section id="intro">
       <div class="orb"><img width="110" height="110" src="{{icon}}" alt=""></div>
       <h1>Talk to <em>Nano</em></h1>
-      <p>A small language model built with Buddy Lang.</p>
+      <p><span id="trained">A small language model</span> · Built with Buddy Lang</p>
     </section>
     <div id="thread" role="log" aria-label="Conversation" hidden></div>
     <section id="bottom">
+      <div id="suggestion" hidden><button type="button" id="follow"></button></div>
       <form id="compose">
         <textarea rows="1" maxlength="1024" id="message" aria-label="Message Nano" placeholder="Ask Nano something…" autocomplete="off"></textarea>
         <div class="bar">
@@ -32,9 +33,9 @@
         </div>
       </form>
       <div id="starters" aria-label="Conversation starters">
-        <button data-query="Tell me a story about a rabbit and a flower."><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>Tell a story</button>
-        <button data-query="Could you explain gravity to me?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-34 12 12)"/></svg>Explain gravity</button>
-        <button data-query="My name is Maya."><svg viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 12h.1M12 12h.1M16 12h.1"/></svg>Try a conversation</button>
+        <button data-query="Tell me a story about a rabbit and a flower." data-next="What did the rabbit find?"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>Tell a story</button>
+        <button data-query="Could you explain gravity to me?" data-next="Can you give me an example?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-34 12 12)"/></svg>Explain gravity</button>
+        <button data-query="My name is Maya." data-next="My favorite color is green." data-last="What do you remember about me?"><svg viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 12h.1M12 12h.1M16 12h.1"/></svg>Test memory</button>
       </div>
       <p id="notice" role="status" hidden></p>
     </section>

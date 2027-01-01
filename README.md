@@ -10,7 +10,7 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. Buddy Lang 0.6.1 includes the original 573,541 weights, the full training set and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
 
-**[Model A Nano](NANO.md)** is a separate 10-million-parameter generative experiment trained from scratch on 3,090 conversations. Its [four-line Buddy network](examples/nano/model-a-nano.buddy) can run offline and use recent turns. It learns to combine familiar details, but often fails on new subjects. See the [actual test replies](examples/nano/evaluation.json) and [training instructions](NANO.md#train-from-random-initialization). Use this checkout for Nano.
+**[Model A Nano](NANO.md)** generates short replies offline with 10 million parameters. We trained it from scratch twice. The second run used 6,248 conversations, including [everyday exchanges written in Buddy](examples/nano/everyday.buddy). It can combine familiar details and still makes mistakes on unfamiliar names and topics. [Compare both runs](NANO.md#the-second-run) or [train a practice model](NANO.md#write-conversations-in-buddy) with two `.buddy` files. Use this checkout for Nano.
 
 **Offline conversation** · [Model A](https://getbuddyai.app/model-a/) includes English automatically. Wait for **Ready offline** once, then reopen the same address in your browser. Try “What is a loop?” → “Show me the code” → “What about a function instead?” The web app uses about 10.5 MB of offline files. It checks for published updates when online. New versions take effect in a fresh chat. If you have an older copy, open [the update link](https://getbuddyai.app/model-a/latest/).
 
@@ -57,7 +57,8 @@ You write a plain text `.buddy` file. A person can edit it by hand. An AI agent 
 | `app` | Combines typed functions, conditions, loops, reusable components, responsive layouts and state. The host controls access to APIs and storage. | [Apps and workflows](APPS.md) |
 | `model` | Trains a small classifier or regression model locally in JavaScript, saves weights and makes predictions. | [Model lab](AI.md) |
 | `chat` | Trains a transformer from question and reply pairs and exports a self-contained HTML chat. | [Train Sprout](CHAT.md) |
-| `network` | Describes a neural network, checks its shapes and hands training to an optional Python and PyTorch backend. | [CNN and transformer examples](AI.md#pytorch) |
+| `dialogues` | Defines conversations, alternate questions and a separate validation set for a token network. | [Write conversations in Buddy](NANO.md#write-conversations-in-buddy) |
+| `network` | Describes a neural network and checks its shapes. Nano uses the native CPU trainer. Other networks can use PyTorch. | [CNN and transformer examples](AI.md#pytorch) |
 
 The `dataset` command accepts a `world`, `painting` or `voice` program. A scene can produce labeled frames and a movie. A painting can pair code with an image. A voice program can pair lines and timings with audio. The worked training studies below use motion and images.
 
@@ -321,6 +322,7 @@ The browser test and 4K still exporter use the Chromium executable in `CHROMIUM`
 | `app "Shop" description "A small shop"` | Typed scripts, components, accessible HTML, state and host-granted actions | `node bin/buddy.js build examples/apps/counter.buddy > app.html` |
 | `model "Iris" inputs 4 classes 3` | Dense classification and regression on CPU | `node bin/buddy.js run examples/ml/iris.buddy` |
 | `chat "Sprout"` | Local transformer training and generation | [Chat guide](CHAT.md) |
+| `dialogues "Study"` | Multi-turn examples for a token network | [Train the practice network](NANO.md#write-conversations-in-buddy) |
 | `network "Vision" shape 1 8 8` | Declarative CNNs and causal transformers with optional PyTorch | [Python setup and tests](AI.md#pytorch) |
 
 The full editor includes 3D editing and the model lab. The hosted playground also renders small paintings, previews apps and checks network declarations. [Agent instructions](AGENTS.md) cover JSON Schema, the JavaScript SDK and MCP configuration.

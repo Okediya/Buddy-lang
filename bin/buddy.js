@@ -17,9 +17,9 @@ const help = `Buddy Lang ${pkg.version}
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|voice|painting|photo|app|model|network|chat|pretrain print JSON Schema
+  buddy schema world|voice|painting|photo|app|model|network|chat|dialogues|pretrain print JSON Schema
   buddy train FILE.buddy CORPUS.txt   pretrain a word model on plain text
-  buddy train NETWORK.buddy DATA.json  train a causal token network on conversations
+  buddy train NETWORK.buddy DATA.buddy  train on dialogues or a JSON dataset
   buddy score MODEL.json HELDOUT.txt  evaluate word predictions against word frequencies
   buddy complete MODEL.json "prefix"  predict the next word or fill one [MASK]
   buddy parse FILE                 emit typed JSON nodes
@@ -220,9 +220,14 @@ async function main([command, file, input, ...rest]) {
   }
   if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*network\s/.test(text)) {
     if (!input || (file === '-' && input === '-'))
-      throw new BuddyError('E_ARGUMENT', 'Use buddy train NETWORK.buddy DATA.json')
+      throw new BuddyError('E_ARGUMENT', 'Use buddy train NETWORK.buddy DATA.buddy or DATA.json')
     const { trainNetwork } = await import('./train-network.js')
-    return write(await trainNetwork(text, json(await read(input, 16 * 1024 * 1024))))
+    const data = await read(input, 16 * 1024 * 1024)
+    if (/^(?:\s|\/\/[^\n]*\n)*dialogues\s/.test(data)) {
+      const { dialoguePlan } = await import('../src/dialogues.js')
+      return write(await trainNetwork(text, dialoguePlan(data)))
+    }
+    return write(await trainNetwork(text, json(data)))
   }
   if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*pretrain\s/.test(text)) {
     if (!input || rest.length || (file === '-' && input === '-'))

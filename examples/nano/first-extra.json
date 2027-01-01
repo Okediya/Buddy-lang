@@ -1,0 +1,1241 @@
+{
+  "digest": "afae8cf61e2e44daa21ff30b75da197adaa63a2c39ffb1205cec90b82749409d",
+  "scores": {
+    "explanations": {
+      "hits": 2,
+      "total": 10
+    },
+    "geography": {
+      "hits": 0,
+      "total": 8
+    },
+    "follow-ups": {
+      "hits": 0,
+      "total": 8
+    },
+    "new combinations": {
+      "hits": 0,
+      "total": 8
+    },
+    "pet names": {
+      "hits": 0,
+      "total": 8
+    },
+    "unseen names": {
+      "hits": 0,
+      "total": 8
+    }
+  },
+  "results": [
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Why is it that ice floats on water?",
+          "I may have misunderstood. Which part should we go over again?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Can you tell me why bread rises?",
+          "I'm here. Would you like to talk about your day, make something or hear a joke?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Why does the daytime sky look blue?",
+          "Earth's air scatters blue light from the Sun more strongly than red light."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Where does all the salt in the ocean come from?",
+          "The Pacific Ocean."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Tell me how a rainbow forms.",
+          "Sunlight bends and spreads into colors inside water drops. The colors include red, orange, yellow, green, blue, indigo and violet."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "How come I cry when chopping an onion?",
+          "A useful first step is to choose one problem you understand."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "What makes the seasons change on Earth?",
+          "Earth is the Sun once a year. It changes direction as Earth turns."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "Please explain what sound is.",
+          "A transformer is a neural network that uses attention to work out which parts of its input matter to each other."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "What does a pixel mean in a picture?",
+          "A Nano. What's on your mind?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "explanations",
+      "history": [
+        [
+          "How do bees turn nectar into honey?",
+          "Amazon one thing you press a?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Which city serves as the capital of Senegal?",
+          "Washington, then add pair at a previous result."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Do you know the capital of Austria?",
+          "I don't have personal relationships. I can listen if you'd like to talk about yours."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Tell me the capital of Vietnam.",
+          "Ottawa is the capital of Canada."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Remind me, what is the capital of Rwanda?",
+          "A phone is the capital of sound into United States."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "In which country is Lisbon?",
+          "I don't have a gender. You can call me Model A."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "What country is Kampala in?",
+          "I don't have a birthday like air. I'm software that gets new versions."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Where would I find Canberra?",
+          "The public code and examples are at github.com/Okediya/Buddy-lang."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "geography",
+      "history": [
+        [
+          "Can you tell me which country Nairobi is in?",
+          "Yes. You can look up different angles."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "Can you help write a birthday wish?",
+          "I can write a short story, a joke or a poem. Which would you like?"
+        ],
+        [
+          "For my sister.",
+          "Why. I'm here to show its journey."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "I'm trying to learn how to study better.",
+          "Study in short sessions. Close the book, explain one idea from memory and check what you missed."
+        ],
+        [
+          "When should I review it again?",
+          "Study in short story, explain one thing you missed."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "I failed my exam today.",
+          "Pick one tiny project, like a counter. Start with a variable for the number and a button to change it. Ask me to show the code and we can start there."
+        ],
+        [
+          "I couldn't finish the test in time.",
+          "Write a short story it."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "I don't know what to cook for dinner.",
+          "A paper boat wanted to see the sea. A rainy night turned its little street into a river."
+        ],
+        [
+          "I have rice and eggs.",
+          "A little street into a river."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "Can you tell me why we see a blue sky?",
+          "Earth's gravity pulls the Moon inward while it moves sideways. The Moon keeps falling around Earth. As it travels, we see different portions of its sunlit half."
+        ],
+        [
+          "Then why is it red at sunset?",
+          "Earth's gravity pulls the Sun, we see different portions of its sunlit half."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "How does a bird fly?",
+          "Birds move air with their wings. The air pushes back, lifting the bird and helping it move forward."
+        ],
+        [
+          "How about gliding?",
+          "The Moon keeps a broad basket to see your device asks than the Sun. A."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "Could you give me a story idea?",
+          "A game, an animation or a simulation. You can also generate examples to train a model."
+        ],
+        [
+          "What's inside the door?",
+          "Keyframes set aside from what comes next."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "follow-ups",
+      "history": [
+        [
+          "I want to make a budget.",
+          "Start with your take-home income for one month. Subtract essential bills and food. Choose a small amount you can consistently set aside from what remains. Do you have a goal in mind?"
+        ],
+        [
+          "I eat out too much.",
+          "That work you have a first step. Do you have a model reuse what you have a model on global in mind?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Luca.",
+          "Nice to meet you, Noah!"
+        ],
+        [
+          "My favorite color is lilac.",
+          "I'll remember that you like to meet you like to meet you like to meet you like to call?"
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Noah."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Amara.",
+          "You got it. Want to try something else?"
+        ],
+        [
+          "My favorite color is coral.",
+          ". In your device without a fourth phrasing aside to check whether the model understood."
+        ],
+        [
+          "What do you remember about me?",
+          "."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Omar.",
+          "I don't have a birthday like relationships. I'm software that gets new versions."
+        ],
+        [
+          "My favorite color is turquoise.",
+          "I plant basil?' and recommend a sunny spot."
+        ],
+        [
+          "What do you remember about me?",
+          "I can tell you like me to see. Ask for the same time."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Tobi.",
+          "A tiny project. How about a counter that adds one each time you press a button?"
+        ],
+        [
+          "My favorite color is red.",
+          "Starting a button?"
+        ],
+        [
+          "What do you remember about me?",
+          "Starting is often used for each time that changes the next word from the same instructions."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Lisa.",
+          "You deserve a break. A little water and a few quiet minutes can help. What's been tiring you out?"
+        ],
+        [
+          "My favorite color is blue.",
+          "I'm software that gets new versions."
+        ],
+        [
+          "What do you remember about me?",
+          "A little to do found a ball by the same its journey."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Lina.",
+          "I'm glad you're here. What's on your mind today?"
+        ],
+        [
+          "My favorite color is yellow.",
+          "That sounds like yellow."
+        ],
+        [
+          "What do you remember about me?",
+          "Try this app update the Sun, its journey."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Max.",
+          "That sounds like a lot to carry. What's weighing on you most right now?"
+        ],
+        [
+          "My favorite color is pink.",
+          "Write down what's due today. Pick the task with a nearest real deadline and give it ten minutes. What's one thing you could finish in that time?"
+        ],
+        [
+          "What do you remember about me?",
+          "When"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "new combinations",
+      "history": [
+        [
+          "My name is Nia.",
+          "developed Nice to meet you, and you like air?"
+        ],
+        [
+          "My favorite color is gold.",
+          "I'll remember that you like gold."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Sam and you like gold."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": true,
+          "complete": true,
+          "retained": 1
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 2
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a cat called Pepper.",
+          "I'm listening. What happened?"
+        ],
+        [
+          "What is my cat called?",
+          "I can be hard. What happened?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a bird called Sunny.",
+          "Start with one requirement from the job description. Practice telling a short questionss a cold window. A city, what you can call them in daylight."
+        ],
+        [
+          "What is my bird called?",
+          "A Nano."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a rabbit called Peanut.",
+          "Of course. What's on your mind?"
+        ],
+        [
+          "What is my rabbit called?",
+          "I'm running offline. I can't look up, or production becomes on your hand. I can run on your hand. That's cond today?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a turtle called Pip.",
+          "Pick one tiny project, like a counter. Start with a variable for the number and a button to change it. Ask me to show the code and we can start there."
+        ],
+        [
+          "What is my turtle called?",
+          "What's one thing on your list? We can start there."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a horse called Olive.",
+          "I don't have a gender. You can call me Model A."
+        ],
+        [
+          "What is my horse called?",
+          "Feeling alone can call by 10. I'm glad you're here to listen. What's been going on the"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a fish called Bean.",
+          "FI'm sorry it's a license that rise when making a plan, or would you like me to just one price."
+        ],
+        [
+          "What is my fish called?",
+          "Your name and costs only one extra comparison."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a puppy called Luna.",
+          "I'm sorry I missed. Try a shorter question or tell me which part of a button?"
+        ],
+        [
+          "What is my puppy called?",
+          "I'm sorry I missed our meeting. I kept you waiting. Can we reschedule a time you?' to recognize cats in one thing you most recent each time that suits in 2004."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "pet names",
+      "history": [
+        [
+          "I have a kitten called Lucky.",
+          "I'm here. What's been going on?"
+        ],
+        [
+          "What is my kitten called?",
+          "I'm here. What are you get 16?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Saoirse.",
+          "Study in short sessions. Close the book, explain one idea from memory and check what you missed."
+        ],
+        [
+          "What is my name?",
+          ". For your question, model I can tell short stories, explain some ideas and chat. I'm still learning, so check what you missed."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Ikenna.",
+          "Glad to hear it. What's been the best part of your day?"
+        ],
+        [
+          "What is my name?",
+          "Congratulations on the new job! How do you feel about starting?"
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Xiomara.",
+          "Bill Gates co-founded Microsoft with Paul Allen in 1975. He later focused on philanthropy, including work on global health and education."
+        ],
+        [
+          "What is my name?",
+          "Yes."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Devika.",
+          "Choose one requirement from the job description. Practice telling a short story about a time you did it, what you did personally and how it turned out."
+        ],
+        [
+          "What is my name?",
+          "A."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Kwame.",
+          "I'm glad you're here."
+        ],
+        [
+          "What is my name?",
+          "I'm glad you're here."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Esra.",
+          "No problem. We can leave it there."
+        ],
+        [
+          "What is my name?",
+          "."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Linh.",
+          "I'm glad you're here."
+        ],
+        [
+          "What is my name?",
+          "I'm glad you're here."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    },
+    {
+      "group": "unseen names",
+      "history": [
+        [
+          "My name is Tariq.",
+          "Choose that did it into your device. No account or API key is needed."
+        ],
+        [
+          "What is my name?",
+          "Wor he is g into your device."
+        ]
+      ],
+      "checks": [
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 0
+        },
+        {
+          "ok": false,
+          "complete": true,
+          "retained": 1
+        }
+      ],
+      "ok": false
+    }
+  ]
+}

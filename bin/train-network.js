@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BuddyError } from '../src/syntax.js'
 import { networkDataset } from '../src/nano.js'
+import { dialogueRanges, dialogueBits } from '../src/dialogues.js'
 import { quantize } from '../src/chat/quantize.js'
 
 export function trainingInput(source, data) {
@@ -15,22 +16,19 @@ export function trainingInput(source, data) {
   const { config, vocab, train, valid } = networkDataset(source, data)
   const { width, heads, layers, vocabulary, context, parameters } = config
   const { batch = 384, epochs = 12, rate = 0.00065, seed = 119, bits = 6 } = data.training ?? {}
-  if (
-    !Number.isInteger(batch) ||
-    batch < context ||
-    batch > 2048 ||
-    !Number.isInteger(epochs) ||
-    epochs < 1 ||
-    epochs > 200 ||
-    !Number.isFinite(rate) ||
-    rate < 0.000001 ||
-    rate > 0.1 ||
-    !Number.isInteger(seed) ||
-    seed < 1 ||
-    seed > 2147483647 ||
-    ![4, 6, 8].includes(bits)
-  )
-    throw new BuddyError('E_ARGUMENT', 'Invalid batch, epochs, rate, seed or quantization bits')
+  const options = { batch, epochs, rate, seed }
+  for (const [key, [low, high]] of Object.entries(dialogueRanges)) {
+    const value = options[key]
+    if (
+      !(key === 'rate' ? Number.isFinite(value) : Number.isInteger(value)) ||
+      value < low ||
+      value > high
+    )
+      throw new BuddyError('E_ARGUMENT', 'Invalid training setting ' + key)
+  }
+  if (batch < context)
+    throw new BuddyError('E_ARGUMENT', 'Use a batch at least as large as the network context')
+  if (!dialogueBits.includes(bits)) throw new BuddyError('E_ARGUMENT', 'Use 4, 6 or 8 quantization bits')
   const h = new Int32Array([
     width,
     heads,

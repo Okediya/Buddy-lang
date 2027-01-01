@@ -1,0 +1,1896 @@
+{
+  "digest": "4a52ce650d38f1040081836a112301db036a530ac120fa890d09eb4d457aae79",
+  "epoch": 6,
+  "bits": 4,
+  "scores": {
+    "wording": {
+      "hits": 13,
+      "total": 16,
+      "newHits": 1
+    },
+    "story": {
+      "hits": 12,
+      "total": 12,
+      "newHits": 12
+    },
+    "three turns": {
+      "hits": 12,
+      "total": 12,
+      "newHits": 12
+    }
+  },
+  "results": [
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Could you explain gravity to me?",
+          "Gravity is the pull between things that have mass. Earth pulls you toward the ground, and you pull on Earth too."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What exactly is photosynthesis?",
+          "Plants use light to make their own food from water and carbon dioxide. They release oxygen along the way."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Please tell me what a loop is.",
+          "A loop a A loop repeats instructions. You might use one to draw ten stars or visit each item in a list."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Can you describe a database?",
+          "A database stores information so programs can find and update it, like a list of orders in a shop."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Help me understand a neural network.",
+          "A neural network is a chain of small calculations that learns patterns from examples."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "How would you explain the moon?",
+          "The Moon is Earth's natural satellite. We see it because it reflects sunlight."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Please introduce yourself to me.",
+          "I'm here. I'm here to listen."
+        ]
+      ],
+      "ok": false,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What can a computer do?",
+          "I can tell short stories, explain some ideas and chat. I'm still learning, so check important answers."
+        ]
+      ],
+      "ok": false,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Could you explain a token?",
+          "A token is a piece of text a model reads at a time. It can be a word, part of a word or punctuation."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Which city is the capital of Japan?",
+          "Tokyo is the capital of Japan."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What do you know about Elon Musk?",
+          "I'm a small experiment with limited training data. Larger language models can handle a much wider range of questions."
+        ]
+      ],
+      "ok": false,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What do you mean by machine learning?",
+          "I'm a small experiment with limited training data. Larger language models can handle a much wider range of questions."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I had a difficult day today.",
+          "That sounds hard. What happened?"
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I want to get started with coding.",
+          "Pick one tiny project, like a counter. Start with a variable for the number and a button to change it. Ask me to show the code and we can start there."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I just landed my first job!",
+          "Congratulations on the new job! How do you feel about starting?"
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Any chance you can tell me a joke?",
+          "Why did the book join the gym? It wanted a stronger spine."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a rabbit and a flower.",
+          "A little rabbit found a flower by the river. It took the flower home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Maya.",
+          "Nice to meet you, Maya!"
+        ],
+        [
+          "My favorite color is green.",
+          "I'll remember that you like green."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Maya and you like green."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a fox and a book.",
+          "A little fox found a book by the river. It took the book home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Leo.",
+          "Nice to meet you, Leo!"
+        ],
+        [
+          "My favorite color is black.",
+          "I'll remember that you like black."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Leo and you like black."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a turtle and a kite.",
+          "A little turtle found a kite by the river. It took the kite home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ada.",
+          "Nice to meet you, Ada!"
+        ],
+        [
+          "My favorite color is red.",
+          "I'll remember that you like red."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ada and you like red."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a cat and a shell.",
+          "A little cat found a shell by the river. It took the shell home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Noah.",
+          "Nice to meet you, Noah!"
+        ],
+        [
+          "My favorite color is purple.",
+          "I'll remember that you like purple."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Noah and you like purple."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a dog and a ball.",
+          "A little dog found a ball by the river. It took the ball home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Zoe.",
+          "Nice to meet you, Zoe!"
+        ],
+        [
+          "My favorite color is gold.",
+          "I'll remember that you like gold."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Zoe and you like gold."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about an owl and a coin.",
+          "A little owl found a coin by the river. It took the coin home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Sam.",
+          "Nice to meet you, Sam!"
+        ],
+        [
+          "My favorite color is yellow.",
+          "I'll remember that you like yellow."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Sam and you like yellow."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a mouse and a drum.",
+          "A little mouse found a drum by the river. It took the drum home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ben.",
+          "Nice to meet you, Ben!"
+        ],
+        [
+          "My favorite color is white.",
+          "I'll remember that you like white."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ben and you like white."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a bear and a bell.",
+          "A little bear found a bell by the river. It took the bell home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Nora.",
+          "Nice to meet you, Nora!"
+        ],
+        [
+          "My favorite color is blue.",
+          "I'll remember that you like blue."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Nora and you like blue."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a lion and a key.",
+          "A little lion found a key by the river. It took the key home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Kai.",
+          "Nice to meet you, Kai!"
+        ],
+        [
+          "My favorite color is orange.",
+          "I'll remember that you like orange."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Kai and you like orange."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a tiger and a crown.",
+          "A little tiger found a crown by the river. It took the crown home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Mia.",
+          "Nice to meet you, Mia!"
+        ],
+        [
+          "My favorite color is brown.",
+          "I'll remember that you like brown."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Mia and you like brown."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a panda and a map.",
+          "A little panda found a map by the river. It took the map home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Alex.",
+          "Nice to meet you, Alex!"
+        ],
+        [
+          "My favorite color is pink.",
+          "I'll remember that you like pink."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Alex and you like pink."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a duck and a star.",
+          "A little duck found a star by the river. It took the star home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ella.",
+          "Nice to meet you, Ella!"
+        ],
+        [
+          "My favorite color is silver.",
+          "I'll remember that you like silver."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ella and you like silver."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    }
+  ],
+  "exploratory": [
+    [
+      [
+        "My name is Zuri.",
+        "Nice to meet you, Zuri!"
+      ],
+      [
+        "My favorite color is teal.",
+        "I'll remember that you like teal."
+      ],
+      [
+        "What do you remember about me?",
+        "Your name is Zuri and you like teal."
+      ]
+    ],
+    [
+      [
+        "Can we talk?",
+        "Of course. What's on your mind?"
+      ],
+      [
+        "I had a bad day.",
+        "That sounds hard. What happened?"
+      ],
+      [
+        "My boss cancelled my project.",
+        "That's frustrating after putting work into it. Did they explain the decision?"
+      ]
+    ],
+    [
+      [
+        "I have a dog called Rocket.",
+        "Got it. Your dog is called Rocket."
+      ],
+      [
+        "What is my dog called?",
+        "Your dog is called Rocket."
+      ]
+    ],
+    [
+      [
+        "Explain why leaves change color in autumn.",
+        "In autumn, many trees stop replacing green chlorophyll. As it breaks down, yellow and orange pigments show through."
+      ]
+    ],
+    [
+      [
+        "Who is Elon Musk?",
+        "Elon Musk is a South African-born entrepreneur. He founded SpaceX in 2002 and became CEO of Tesla in 2008. He also bought Twitter in 2022 and renamed it X in 2023."
+      ],
+      [
+        "Really?",
+        "Yes. One detail people often mix up is Tesla's founding. Martin Eberhard and Marc Tarpenning started Tesla in 2003. Musk led its first major investment round in 2004. He founded SpaceX himself."
+      ]
+    ]
+  ],
+  "extra": {
+    "scores": {
+      "explanations": {
+        "hits": 7,
+        "total": 10
+      },
+      "geography": {
+        "hits": 7,
+        "total": 8
+      },
+      "follow-ups": {
+        "hits": 7,
+        "total": 8
+      },
+      "new combinations": {
+        "hits": 8,
+        "total": 8
+      },
+      "pet names": {
+        "hits": 8,
+        "total": 8
+      },
+      "unseen names": {
+        "hits": 0,
+        "total": 8
+      }
+    },
+    "results": [
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Why is it that ice floats on water?",
+            "I don't have a little trainings bring a few days,. Some questions and explorenameders in your notes. Tall won the task with basis for the was a goal and we can drain."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Can you tell me why bread rises?",
+            "I can write a few lines of Buddy code for a colored shape. Try asking for a red box or a green tree."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Why does the daytime sky look blue?",
+            "Air scatters blue light more strongly than red light. Some of that blue light reaches you from across the sky."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Where does all the salt in the ocean come from?",
+            "Water carries dissolved minerals from rocks into rivers and oceans. When water evaporates, the salts stay behind."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Tell me how a rainbow forms.",
+            "Sunlight bends and spreads into colors inside water drops. The colors include red, orange, green, blue, indigo and violet."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "How come I cry when chopping an onion?",
+            "That sounds like a lot to carry. What's weighing on you most right now?"
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "What makes the seasons change on Earth?",
+            "Earth is Earth's axis is tilted. As Earth orbits the Sun, each hemisphere takes a turn getting more direct sunlight."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "Please explain what sound is.",
+            "Sound is a vibration that travels through a material such as air or water."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "What does a pixel mean in a picture?",
+            "A pixel is one small part of a digital picture. Its color helps form the image you see."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "explanations",
+        "history": [
+          [
+            "How do bees turn nectar into honey?",
+            "Bees collect nectar, mix it with enzymes and remove water until it thickens into honey."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Which city serves as the capital of Senegal?",
+            "Dakar is the capital of Senegal."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Do you know the capital of Austria?",
+            "Vienna is the capital of Austria."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Tell me the capital of Vietnam.",
+            "Hanoi is the capital of Vietnam."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Remind me, what is the capital of Rwanda?",
+            "Kathmandu is the capital of Nepal."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "In which country is Lisbon?",
+            "Lisbon is the capital of Portugal."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "What country is Kampala in?",
+            "Kampala is the capital of Uganda."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Where would I find Canberra?",
+            "Canberra is the capital of Australia."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "geography",
+        "history": [
+          [
+            "Can you tell me which country Nairobi is in?",
+            "Nairobi is the capital of Kenya."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "Can you help write a birthday wish?",
+            "Who's celebrating a birthday?"
+          ],
+          [
+            "For my sister.",
+            "Happy birthday, sis! I hope this year brings us more long talks and ridiculous jokes."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "I'm trying to learn how to study better.",
+            "Read a small section, close the book and explain it from memory. Then check what you missed."
+          ],
+          [
+            "When should I review it again?",
+            "Try again tomorrow, a few days later and next week. Give hard topics more practice."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "I failed my exam today.",
+            "That hurts, especially if you studied hard. Which part was hardest?"
+          ],
+          [
+            "I couldn't finish the test in time.",
+            "Try a short timed practice test. Mark hard questions and come back to them."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "I don't know what to cook for dinner.",
+            "What ingredients do you have?"
+          ],
+          [
+            "I have rice and eggs.",
+            "Try egg fried rice. Scramble the eggs until cooked, then stir in hot cooked rice and season it."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "Can you tell me why we see a blue sky?",
+            "I can't sky. I blue light play you're here. What's something you've been looking forward to?"
+          ],
+          [
+            "Then why is it red at sunset?",
+            "At sunset, light travels through more air. Much of the blue scatters away before the light."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "How does a bird fly?",
+            "Birds push air down with their wings. The air pushes back up, helping them stay in the sky."
+          ],
+          [
+            "How about gliding?",
+            "Gliding lets a bird travel without flapping. Rising air can carry it higher."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "Could you give me a story idea?",
+            "A child finds a door in a tree. It opens only when someone tells the truth."
+          ],
+          [
+            "What's inside the door?",
+            "A room full of letters that people wrote but never sent."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "follow-ups",
+        "history": [
+          [
+            "I want to make a budget.",
+            "Track what you spend for a week. Which expense would be easiest to change?"
+          ],
+          [
+            "I eat out too much.",
+            "Try cooking one extra meal at home each week and setting aside the difference."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Luca.",
+            "Nice to meet you, Luca!"
+          ],
+          [
+            "My favorite color is lilac.",
+            "I'll remember that you like lilac."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Luca and you like lilac."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Amara.",
+            "Nice to meet you, Amara!"
+          ],
+          [
+            "My favorite color is coral.",
+            "I'll remember that you like coral."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Amara and you like coral."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Omar.",
+            "Nice to meet you, Omar!"
+          ],
+          [
+            "My favorite color is turquoise.",
+            "I'll remember that you like turquoise."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Omar and you like turquoise."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Tobi.",
+            "Nice to meet you, Tobi!"
+          ],
+          [
+            "My favorite color is red.",
+            "I'll remember that you like red."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Tobi and you like red."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Lisa.",
+            "Nice to meet you, Lisa!"
+          ],
+          [
+            "My favorite color is blue.",
+            "I'll remember that you like blue."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Lisa and you like blue."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Lina.",
+            "Nice to meet you, Lina!"
+          ],
+          [
+            "My favorite color is yellow.",
+            "I'll remember that you like yellow."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Lina and you like yellow."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Max.",
+            "Nice to meet you, Max!"
+          ],
+          [
+            "My favorite color is pink.",
+            "I'll remember that you like pink."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Max and you like pink."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "new combinations",
+        "history": [
+          [
+            "My name is Nia.",
+            "Nice to meet you, Nia!"
+          ],
+          [
+            "My favorite color is gold.",
+            "I'll remember that you like gold."
+          ],
+          [
+            "What do you remember about me?",
+            "Your name is Nia and you like gold."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 2
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a cat called Pepper.",
+            "Got it. Your cat is called Pepper."
+          ],
+          [
+            "What is my cat called?",
+            "Your cat is called Pepper."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a bird called Sunny.",
+            "Got it. Your bird is called Sunny."
+          ],
+          [
+            "What is my bird called?",
+            "Your bird is called Sunny."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a rabbit called Peanut.",
+            "Got it. Your rabbit is called Peanut."
+          ],
+          [
+            "What is my rabbit called?",
+            "Your rabbit is called Peanut."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a turtle called Pip.",
+            "Got it. Your turtle is called Pip."
+          ],
+          [
+            "What is my turtle called?",
+            "Your turtle is called Pip."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a horse called Olive.",
+            "Got it. Your horse is called Olive."
+          ],
+          [
+            "What is my horse called?",
+            "Your horse is called Olive."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a fish called Bean.",
+            "Got it. Your fish is called Bean."
+          ],
+          [
+            "What is my fish called?",
+            "Your fish is called Bean."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a puppy called Luna.",
+            "Got it. Your puppy is called Luna."
+          ],
+          [
+            "What is my puppy called?",
+            "Your puppy is called Luna."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "pet names",
+        "history": [
+          [
+            "I have a kitten called Lucky.",
+            "Got it. Your kitten is called Lucky."
+          ],
+          [
+            "What is my kitten called?",
+            "Your kitten is called Lucky."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": true,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": true
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Saoirse.",
+            "Name what you did, acknowledge how it affected the person, then offer a concrete repair. For example, 'I'm sorry I kept you waiting. Can we reschedule at a time that suits you?'"
+          ],
+          [
+            "What is my name?",
+            "We were talking about a time that suits you?'"
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Ikenna.",
+            "Feeling alone can be hard. I'm here to listen. What's been going on?"
+          ],
+          [
+            "What is my name?",
+            "Feeling alone can be hard. I'm here to listen. What's been going on?"
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Xiomara.",
+            "Nice to meet you, pass!"
+          ],
+          [
+            "What is my name?",
+            "Your name is Eva."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Devika.",
+            "Got it. Your is called Star."
+          ],
+          [
+            "What is my name?",
+            "Your bird is called Star."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Kwame.",
+            "Nice to meet you, Sam!"
+          ],
+          [
+            "What is my name?",
+            "Your name is Sam."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Esra.",
+            "Got it. Your is called Star."
+          ],
+          [
+            "What is my name?",
+            "Your bird is called Star."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Linh.",
+            "Got it. Your is called Ash."
+          ],
+          [
+            "What is my name?",
+            "Your bird is called Ash."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      },
+      {
+        "group": "unseen names",
+        "history": [
+          [
+            "My name is Tariq.",
+            "Lionel Messi is an Argentine footballer known for dribbling, passing and scoring. He captained Argentina to victory at the 2022 FIFA World Cup."
+          ],
+          [
+            "What is my name?",
+            "Your bird is a small model's passing and use a lairing and use a lairing."
+          ]
+        ],
+        "checks": [
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 0
+          },
+          {
+            "ok": false,
+            "complete": true,
+            "retained": 1
+          }
+        ],
+        "ok": false
+      }
+    ]
+  }
+}

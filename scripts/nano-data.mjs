@@ -2,7 +2,7 @@
 // synthetic conversations. No network, private chats, or teacher model.
 import { readFileSync } from 'node:fs'
 import { chatPlan } from '../src/chat/plan.js'
-function pairs(name) {
+export function pairs(name) {
   const file = new URL('../examples/' + name + '.buddy', import.meta.url)
   let question, answer
   return chatPlan(readFileSync(file, 'utf8'))

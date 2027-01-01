@@ -207,6 +207,23 @@ p {
   margin-bottom: auto;
   padding-bottom: 52px;
 }
+#suggestion {
+  text-align: right;
+  margin: 0 0 12px;
+}
+#follow {
+  color: var(--purple);
+  background: #ffffffcd;
+  border-color: #dcd6fa;
+  text-align: left;
+}
+#follow::before {
+  content: '↳';
+  font-size: 1.1em;
+}
+#follow:hover:enabled {
+  background: #eeeaff;
+}
 #compose {
   background: white;
   border: 1px solid #e1dff4;
@@ -444,7 +461,8 @@ pre {
   #intro p {
     font-size: 0.94rem;
     margin: auto;
-    max-width: 270px;
+    max-width: 325px;
+    text-wrap: balance;
   }
   .orb img {
     width: 88px;

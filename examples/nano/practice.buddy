@@ -1,0 +1,5 @@
+// A much smaller network for learning how to train with everyday.buddy.
+network "Practice conversations" tokens 124
+embedding 1024 96
+transformer 3 2
+linear 1024
