@@ -19,6 +19,7 @@ const help = `Buddy Lang ${pkg.version}
   buddy check FILE                 validate source and report diagnostics
   buddy schema world|voice|painting|photo|app|model|network|chat|pretrain print JSON Schema
   buddy train FILE.buddy CORPUS.txt   pretrain a word model on plain text
+  buddy train NETWORK.buddy DATA.json  train a causal token network on conversations
   buddy score MODEL.json HELDOUT.txt  evaluate word predictions against word frequencies
   buddy complete MODEL.json "prefix"  predict the next word or fill one [MASK]
   buddy parse FILE                 emit typed JSON nodes
@@ -138,7 +139,13 @@ async function main([command, file, input, ...rest]) {
     input &&
     (!rest.length || (rest.length === 1 && rest[0] === '--cpu'))
   ) {
-    const artifact = json(await read(file, 10 * 1024 * 1024))
+    const artifact = json(await read(file, 26 * 1024 * 1024))
+    if (artifact?.format === 'buddy.nano.q1') {
+      if (rest.length)
+        throw new BuddyError('E_ARGUMENT', 'Omit --cpu for portable token network inference')
+      const { compileNano } = await import('../src/nano.js')
+      return write(compileNano(artifact)(input))
+    }
     if (rest.length) {
       const { askCPU } = await import('./cpu-chat.js')
       return write(askCPU(artifact, input))
@@ -181,12 +188,17 @@ async function main([command, file, input, ...rest]) {
     return write({ url: 'http://127.0.0.1:' + server.address().port })
   }
   if (command === 'build') {
-    const source = await read(file, paintLimit * 3)
+    const source = await read(file, 26 * 1024 * 1024)
     if (source.trimStart().startsWith('{')) {
       if (input) throw new BuddyError('E_ARGUMENT', 'Chat builds take no assets')
+      const model = json(source)
+      if (model?.format === 'buddy.nano.q1') {
+        const { nanoPage } = await import('./nano-page.js')
+        return write(await nanoPage(model))
+      }
       if (source.length > 10 * 1024 * 1024) throw new BuddyError('E_LIMIT', 'Chat model exceeds 10 MiB')
       const { chatPage } = await import('./chat-page.js')
-      return write(await chatPage(json(source)))
+      return write(await chatPage(model))
     }
     if (isPainting(source)) {
       if (input) throw new BuddyError('E_ARGUMENT', 'Painting programs take no assets')
@@ -205,6 +217,12 @@ async function main([command, file, input, ...rest]) {
     const report = check(text)
     if (!report.ok) process.exitCode = 1
     return write(report)
+  }
+  if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*network\s/.test(text)) {
+    if (!input || (file === '-' && input === '-'))
+      throw new BuddyError('E_ARGUMENT', 'Use buddy train NETWORK.buddy DATA.json')
+    const { trainNetwork } = await import('./train-network.js')
+    return write(await trainNetwork(text, json(await read(input, 16 * 1024 * 1024))))
   }
   if (command === 'train' && /^(?:\s|\/\/[^\n]*\n)*pretrain\s/.test(text)) {
     if (!input || rest.length || (file === '-' && input === '-'))

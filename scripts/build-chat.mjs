@@ -6,10 +6,13 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 const dir = mkdtempSync(join(tmpdir(), 'buddy-wasm-'))
 try {
-  for (const train of [false, true]) {
-    const name = train ? 'fit' : 'decode'
+  for (const name of process.argv.includes('--nano') ? ['nano'] : ['decode', 'fit']) {
+    const train = name === 'fit'
     const target = join(dir, name + '.wasm')
-    const symbols = ['configure', 'weights', 'generate', 'tokens', 'score']
+    const symbols =
+      name === 'nano'
+        ? ['configure', 'weights', 'step']
+        : ['configure', 'weights', 'generate', 'tokens', 'score']
     if (train) symbols.push('initialize', 'rows', 'epoch', 'gradients', 'clear_grad', 'learn')
     execFileSync(
       process.env.ZIG || 'zig',
@@ -26,6 +29,7 @@ try {
         '-Wl,--no-entry',
         '-s',
         ...(train ? [] : ['-DINFERENCE_ONLY']),
+        ...(name === 'nano' ? ['-DNANO'] : []),
         ...symbols.map((s) => '-Wl,--export=' + s),
         '-o',
         target,

@@ -1,0 +1,5 @@
+// A causal decoder. 1,473,024 embedding + 7,097,856 attention/MLP + 1,429,120 output.
+network "Model A Nano" tokens 124
+embedding 3712 384
+transformer 6 4
+linear 3712

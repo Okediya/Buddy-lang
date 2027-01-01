@@ -53,7 +53,14 @@ function attend(x, block, cache, headWidth) {
   const y = linear(norm(x, block.ffNorm), block.expand).map(gelu)
   add(x, linear(y, block.reduce))
 }
-export function decoder(data, { width: d, heads, layers }, vocab, context, offset) {
+export function decoder(
+  data,
+  { width: d, heads, layers },
+  vocab,
+  context,
+  offset,
+  normalizeOutput = false,
+) {
   let index = 0
   const take = (n) => data.subarray(index, (index += n))
   const affine = (rows, cols = 1) => ({ weight: take(rows * cols), bias: take(rows) })
@@ -70,27 +77,41 @@ export function decoder(data, { width: d, heads, layers }, vocab, context, offse
   const head = affine(vocab, d)
   if (index !== data.length) throw new Error('Mismatched tensor layout')
 
-  return (prompt) => {
+  const final = normalizeOutput
+    ? { weight: new Float32Array(d).fill(1), bias: new Float32Array(d) }
+    : null
+  return generateTokens(vocab, context, offset, () => {
     const cache = blocks.map(() => [])
+    return (p, token, predict) => {
+      const x = embedding.slice(token * d, (token + 1) * d)
+      add(x, position.subarray(p * d, (p + 1) * d))
+      for (let i = 0; i < blocks.length; i++) attend(x, blocks[i], cache[i], d / heads)
+      return predict ? linear(final ? norm(x, final) : x, head) : null
+    }
+  })
+}
+
+export function generateTokens(vocab, context, offset, sequence) {
+  return (prompt, options = {}) => {
+    const next = sequence()
     const tokens = [1, ...prompt, 2]
     const reply = []
     let confidence = 1
     for (let p = 0; p < context; p++) {
-      const token = tokens[p]
-      const x = embedding.slice(token * d, (token + 1) * d)
-      add(x, position.subarray(p * d, (p + 1) * d))
-      for (let i = 0; i < blocks.length; i++) attend(x, blocks[i], cache[i], d / heads)
-      if (p + 1 < tokens.length) continue
-      const logits = linear(x, head)
+      const logits = next(p, tokens[p], p + 1 === tokens.length)
+      if (!logits) continue
       let best = 3 // EOS, followed by reply tokens only
       for (let i = offset; i < vocab; i++) if (logits[i] > logits[best]) best = i
       let sum = Math.exp(logits[3] - logits[best])
       for (let i = offset; i < vocab; i++) sum += Math.exp(logits[i] - logits[best])
       if (!Number.isFinite(sum)) throw new Error('Unstable model weights')
+      if (options.sample) best = options.sample(logits, best)
       confidence = Math.min(confidence, 1 / sum)
       if (best === 3) return { reply, confidence, complete: true }
       tokens.push(best)
       reply.push(best - offset)
+      options.onToken?.(reply)
+      if (reply.length === options.maxTokens) break
     }
     return { reply, confidence, complete: false }
   }

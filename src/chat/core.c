@@ -12,8 +12,14 @@ __attribute__((import_module("math"), import_name("log"))) extern float logf(flo
 #include <math.h>
 #endif
 
+#ifdef NANO
+// Separate inference-only build. Legacy chat/Wasm limits are unchanged.
+enum { D = 384, T = 124, H = 6, L = 4, V = 3712,
+       MAX_PARAMS = 10000000 };
+#else
 enum { D = 128, T = 96, H = 8, L = 4, V = 2048, N = 2048,
        MAX_PARAMS = (V + T)*D + L*(12*D*D + 13*D) + V*(D+1) };
+#endif
 
 typedef struct { int w, b, in, out; } Layer;
 typedef struct { Layer norm, qkv, project, ff_norm, expand, reduce; } Block;
@@ -46,8 +52,12 @@ static Layer reserve(int in, int out) {
 
 // Serialized order is buddy.chat.v1, including biases and absolute positions.
 int configure(int width, int h, int depth, int v, int start) {
+#ifdef NANO
+    if (width!=D || h!=H || depth!=L || v!=V || start!=4) return 0;
+#else
     if (width < 8 || width > D || h < 1 || h > H || width%h ||
         depth < 1 || depth > L || v > V || start < 5 || start >= v) return 0;
+#endif
     d = width; heads = h; layers = depth; vocab = v; offset = start;
     position = v*d;
     count = position + T*d;
@@ -138,6 +148,27 @@ static void forward(int t, float *x) {
         for (int i = 0; i < d; i++) x[i] += delta[i];
     }
 }
+#ifdef NANO
+// The caller supplies one ID at a time. Skip the output projection for
+// history, and apply the parameter-free final norm used by batch.c.
+float *step(int t, int token, int predict) {
+    static float logits[V];
+    if (count!=MAX_PARAMS || t<0 || t>=T || token<1 || token>=V) return 0;
+    ids[t]=token;
+    float x[D];
+    forward(t,x);
+    if (predict) {
+        float mean=0, var=0;
+        for (int i=0;i<D;i++) mean+=x[i];
+        mean/=D;
+        for (int i=0;i<D;i++) { x[i]-=mean; var+=x[i]*x[i]; }
+        float inv=1/sqrtf(var/D+1e-5f);
+        for (int i=0;i<D;i++) x[i]*=inv;
+        linear(output,x,logits);
+    }
+    return logits;
+}
+#else
 static int valid_prompt(int n) {
     if (!count || n < 3 || n > T || ids[0] != 1 || ids[n-1] != 2) return 0;
     for (int i = 1; i < n-1; i++) if (ids[i] < 4 || ids[i] >= offset) return 0;
@@ -163,6 +194,8 @@ int generate(int n) {
     }
     return T+1-n;
 }
+
+#endif
 
 #ifndef INFERENCE_ONLY
 // Gradients are summed across a minibatch before normalization and clipping.

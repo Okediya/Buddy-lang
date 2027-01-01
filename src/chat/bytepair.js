@@ -5,11 +5,12 @@ export const maxMerges = 766
 const base = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
-const pair = (a, b) => a * 1024 + b
-function chunks(text) {
+const pair = (a, b) => a * 4096 + b
+function chunks(text, shared) {
   if (typeof text !== 'string' || text.length > sourceLimit || /[\uD800-\uDFFF]/u.test(text))
     throw new BuddyError('E_INPUT', 'Use well-formed Unicode up to 65536 characters')
   // Preserve every byte. Merges never span word, punctuation or space boundaries.
+  if (shared) return text.match(/ ?[\p{L}\p{M}\p{N}]+(?:'[\p{L}]+)?| ?[^\p{L}\p{M}\p{N}\s]+|\s/gu) ?? []
   return text.match(/[\p{L}\p{M}\p{N}]+|\s+|[^\p{L}\p{M}\p{N}\s]+/gu) ?? []
 }
 
@@ -31,20 +32,41 @@ export function trainBytePair(texts, merges = 256) {
     throw new BuddyError('E_ARGUMENT', 'Use 0 to 766 byte-pair merges')
   if (!Array.isArray(texts) || texts.length > 4096)
     throw new BuddyError('E_DATA', 'Supply an array of up to 4096 training strings')
+  return fit(texts, merges, false)
+}
+
+// A token network uses one shared bank for user and assistant turns.
+// Allow a leading space inside a word token to avoid doubling sequence length.
+export function trainSharedPairs(texts, merges) {
+  if (
+    !Number.isInteger(merges) ||
+    merges < 0 ||
+    merges > 3836 ||
+    !Array.isArray(texts) ||
+    texts.length > 200000
+  )
+    throw new BuddyError('E_LIMIT', 'Invalid shared tokenizer training size')
+  return fit(texts, merges, true)
+}
+
+function fit(texts, merges, shared) {
   const freq = new Map()
   let length = 0
   for (const text of texts) {
-    for (const chunk of chunks(text)) freq.set(chunk, (freq.get(chunk) ?? 0) + 1)
+    for (const chunk of chunks(text, shared)) freq.set(chunk, (freq.get(chunk) ?? 0) + 1)
     length += text.length
-    if (length > sourceLimit) throw new BuddyError('E_LIMIT', 'Use up to 65536 training characters')
+    if (length > (shared ? 4000000 : sourceLimit))
+      throw new BuddyError('E_LIMIT', 'Tokenizer training corpus too large')
   }
   const corpus = [...freq].map(([word, count]) => ({ ids: [...encoder.encode(word)], count }))
+  if (shared && corpus.reduce((n, chunk) => n + chunk.ids.length, 0) > 65536)
+    throw new BuddyError('E_LIMIT', 'Limit distinct tokenizer chunks to 65536 bytes')
   const vocab = base.slice(),
     sizes = base.map(() => 1)
   for (let i = 0; i < merges; i++) {
     const counts = new Map()
     let winner = -1,
-      highest = 1
+      highest = shared ? 0 : 1
     for (const { ids, count } of corpus) {
       for (let j = 1; j < ids.length; j++) {
         if (sizes[ids[j - 1]] + sizes[ids[j]] > 64) continue
@@ -58,8 +80,8 @@ export function trainBytePair(texts, merges = 256) {
       }
     }
     if (winner < 0) break
-    const a = winner >> 10,
-      b = winner & 1023
+    const a = winner >> 12,
+      b = winner & 4095
     for (const { ids } of corpus) replace(ids, winner, vocab.length)
     vocab.push(a + ':' + b)
     sizes.push(sizes[a] + sizes[b])
@@ -67,11 +89,12 @@ export function trainBytePair(texts, merges = 256) {
   return vocab
 }
 
-export function bytePairCodec(vocab) {
+export function bytePairCodec(vocab, shared = false) {
   const bad = () => {
     throw new BuddyError('E_MODEL', 'Invalid byte-pair vocabulary')
   }
-  if (!Array.isArray(vocab) || vocab.length < 256 || vocab.length > 256 + maxMerges) bad()
+  if (!Array.isArray(vocab) || vocab.length < 256 || vocab.length > (shared ? 4092 : 256 + maxMerges))
+    bad()
   const bytes = [],
     ranks = new Map()
   for (const [id, token] of vocab.entries()) {
@@ -89,7 +112,7 @@ export function bytePairCodec(vocab) {
   }
   function encode(text) {
     const result = []
-    for (const chunk of chunks(text)) {
+    for (const chunk of chunks(text, shared)) {
       const ids = [...encoder.encode(chunk)]
       for (;;) {
         let best = Infinity,

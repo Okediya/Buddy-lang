@@ -52,7 +52,10 @@ export function quantize(data, bits) {
 export function unpack(model, size, bad) {
   const { weights, format, bits } = model
   const compact =
-    format === 'buddy.chat.q1' || format === 'buddy.chat.bpe.q1' || format === 'buddy.language.v1'
+    format === 'buddy.chat.q1' ||
+    format === 'buddy.chat.bpe.q1' ||
+    format === 'buddy.language.v1' ||
+    format === 'buddy.nano.q1'
   if (compact && !valid(bits)) bad()
   const length = compact ? Math.ceil(size / block) * bytesPerBlock(bits) : size * 4
   if (typeof weights !== 'string' || weights.length !== 4 * Math.ceil(length / 3)) bad()

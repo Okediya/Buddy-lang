@@ -1,0 +1,656 @@
+{
+  "digest": "afae8cf61e2e44daa21ff30b75da197adaa63a2c39ffb1205cec90b82749409d",
+  "epoch": 12,
+  "bits": 4,
+  "scores": {
+    "wording": {
+      "hits": 13,
+      "total": 16,
+      "newHits": 1
+    },
+    "story": {
+      "hits": 12,
+      "total": 12,
+      "newHits": 12
+    },
+    "three turns": {
+      "hits": 12,
+      "total": 12,
+      "newHits": 12
+    }
+  },
+  "results": [
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Could you explain gravity to me?",
+          "Gravity is the pull between things that have mass. Earth pulls you toward the ground, and you pull on Earth too."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What exactly is photosynthesis?",
+          "Plants use light to make their own food from water and carbon dioxide."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Please tell me what a loop is.",
+          "A loop repeats instructions. You might use one to draw ten stars or visit each item in a list."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Can you describe a database?",
+          "I can find, but I can't read your mind. What are you thinking about?"
+        ]
+      ],
+      "ok": false,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Help me understand a neural network.",
+          "A neural network connects layers of simple calculations. Training adjusts how strongly they influence each other."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "How would you explain the moon?",
+          "The Moon is Earth's natural satellite. We see it because it reflects sunlight."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Please introduce yourself to me.",
+          "I'm Model A Nano, a small language model built with Buddy Lang."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What can a computer do?",
+          "A computer is a machine that follows instructions to process information."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Could you explain a token?",
+          "A token is one piece of text a model processes. It could be a word or part of a word."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Which city is the capital of Japan?",
+          "Tokyo is the capital of Japan."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What do you know about Elon Musk?",
+          "Musk founded SpaceX, helped build Tesla's electric car business, and acquired Twitter. Earlier, he co-founded Zip2 and started X.com, an online bank that became part of PayPal."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "What do you mean by machine learning?",
+          "What would you like me to explain another way?"
+        ]
+      ],
+      "ok": false,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I had a difficult day today.",
+          "That sounds hard. What happened?"
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I want to get started with coding.",
+          "Pick one tiny project, like a counter. Start with a variable for the number and a button to change it. Ask me to show the code and we can start there."
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "I just landed my first job!",
+          "Congratulations on the new job! How do you feel about starting?"
+        ]
+      ],
+      "ok": true,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "wording",
+      "history": [
+        [
+          "Any chance you can tell me a joke?",
+          "Why was the computer cold? It left its windows open."
+        ]
+      ],
+      "ok": false,
+      "novel": false,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a rabbit and a flower.",
+          "A little rabbit found a flower by the river. It took the flower home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Maya.",
+          "Nice to meet you, Maya!"
+        ],
+        [
+          "My favorite color is green.",
+          "I'll remember that you like green."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Maya and you like green."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a fox and a book.",
+          "A little fox found a book by the river. It took the book home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Leo.",
+          "Nice to meet you, Leo!"
+        ],
+        [
+          "My favorite color is black.",
+          "I'll remember that you like black."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Leo and you like black."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a turtle and a kite.",
+          "A little turtle found a kite by the river. It took the kite home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ada.",
+          "Nice to meet you, Ada!"
+        ],
+        [
+          "My favorite color is red.",
+          "I'll remember that you like red."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ada and you like red."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a cat and a shell.",
+          "A little cat found a shell by the river. It took the shell home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Noah.",
+          "Nice to meet you, Noah!"
+        ],
+        [
+          "My favorite color is purple.",
+          "I'll remember that you like purple."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Noah and you like purple."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a dog and a ball.",
+          "A little dog found a ball by the river. It took the ball home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Zoe.",
+          "Nice to meet you, Zoe!"
+        ],
+        [
+          "My favorite color is gold.",
+          "I'll remember that you like gold."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Zoe and you like gold."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about an owl and a coin.",
+          "A little owl found a coin by the river. It took the coin home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Sam.",
+          "Nice to meet you, Sam!"
+        ],
+        [
+          "My favorite color is yellow.",
+          "I'll remember that you like yellow."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Sam and you like yellow."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a mouse and a drum.",
+          "A little mouse found a drum by the river. It took the drum home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ben.",
+          "Nice to meet you, Ben!"
+        ],
+        [
+          "My favorite color is white.",
+          "I'll remember that you like white."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ben and you like white."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a bear and a bell.",
+          "A little bear found a bell by the river. It took the bell home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Nora.",
+          "Nice to meet you, Nora!"
+        ],
+        [
+          "My favorite color is blue.",
+          "I'll remember that you like blue."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Nora and you like blue."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a lion and a key.",
+          "A little lion found a key by the river. It took the key home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Kai.",
+          "Nice to meet you, Kai!"
+        ],
+        [
+          "My favorite color is orange.",
+          "I'll remember that you like orange."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Kai and you like orange."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a tiger and a crown.",
+          "A little tiger found a crown by the river. It took the crown home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Mia.",
+          "Nice to meet you, Mia!"
+        ],
+        [
+          "My favorite color is brown.",
+          "I'll remember that you like brown."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Mia and you like brown."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a panda and a map.",
+          "A little panda found a map by the river. It took the map home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Alex.",
+          "Nice to meet you, Alex!"
+        ],
+        [
+          "My favorite color is pink.",
+          "I'll remember that you like pink."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Alex and you like pink."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "story",
+      "history": [
+        [
+          "Tell me a story about a duck and a star.",
+          "A little duck found a star by the river. It took the star home to show its friends."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    },
+    {
+      "group": "three turns",
+      "history": [
+        [
+          "My name is Ella.",
+          "Nice to meet you, Ella!"
+        ],
+        [
+          "My favorite color is silver.",
+          "I'll remember that you like silver."
+        ],
+        [
+          "What do you remember about me?",
+          "Your name is Ella and you like silver."
+        ]
+      ],
+      "ok": true,
+      "novel": true,
+      "complete": true
+    }
+  ],
+  "exploratory": [
+    [
+      [
+        "My name is Zuri.",
+        "Mark Zuckerberg is an American programmer and entrepreneur. In 2004, he and several classmates launched Facebook while studying at Harvard."
+      ],
+      [
+        "My favorite color is teal.",
+        "Your name of PayPal."
+      ],
+      [
+        "What do you remember about me?",
+        "Your name is a ball like me to vi."
+      ]
+    ],
+    [
+      [
+        "Can we talk?",
+        "Of course. What's on your mind?"
+      ],
+      [
+        "I had a bad day.",
+        "That sounds hard. What happened?"
+      ],
+      [
+        "My boss cancelled my project.",
+        "When you did, like a counter. Give the number, a button that increases it by one. Ask me to talk about eight minutes."
+      ]
+    ],
+    [
+      [
+        "I have a dog called Rocket.",
+        "I'm here. Would you like to talk about your day, make something or hear a joke?"
+      ],
+      [
+        "What is my dog called?",
+        "Why. What are you want the pencil take a nap?"
+      ]
+    ],
+    [
+      [
+        "Explain why leaves change color in autumn.",
+        "I'm sorry it's a small transformer built with Buddy Lang."
+      ]
+    ],
+    [
+      [
+        "Who is Elon Musk?",
+        "Elon Musk is a South African-born entrepreneur. He founded SpaceX in 2002 and became CEO of Tesla in 2008. He also bought Twitter in 2022 and renamed it X in 2023."
+      ],
+      [
+        "Really?",
+        "Yes. One detail people often mix up is Tesla's founding. Martin Eberhard and Marc Tarpenning started Tesla in 2003. Musk led its first major investment round in 2004. He founded SpaceX himself."
+      ]
+    ]
+  ]
+}

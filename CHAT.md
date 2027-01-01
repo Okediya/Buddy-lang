@@ -1,5 +1,7 @@
 # Train a chat model in Buddy Lang
 
+For the separate 10-million-parameter causal transformer, see [Model A Nano](NANO.md). This guide covers the smaller chat models and the Model A web app.
+
 [Talk to Model A](https://getbuddyai.app/model-a/) · [Training examples](examples/chat/model-a.buddy) · [Conversation logic](examples/chat/assistant.buddy) · [Download the weights](https://getbuddyai.app/model-a/weights.json)
 
 Model A is a small English chat experiment. It learns from question and answer pairs, including examples where the answer is Buddy code. It starts with random weights. Try asking “What are model weights?”, “Explain a loop”, or “Why does it rain?” It can also generate a single sphere, box, cylinder or tree in nine colors. It often repeats training answers and can get unfamiliar questions wrong.
