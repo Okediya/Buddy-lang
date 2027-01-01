@@ -18,6 +18,7 @@ state person: string = ""
 state shape: string = ""
 state topic: string = ""
 state subject: string = ""
+state evidence: string = ""
 state dialogue: string = ""
 state origin: string = ""
 state unresolved: bool = false
@@ -162,7 +163,7 @@ on send
                   set response = "I don’t know your name yet. Try saying “My name is …”"
                 end
               else
-                call discuss(prompt, subject, lastAnswer) -> dialogue
+                call discuss(prompt, subject, lastAnswer, evidence, message) -> dialogue
                 if dialogue != ""
                   set response = dialogue
                   call attribution() -> origin
@@ -201,6 +202,9 @@ on send
   if generated == false and dialogue == "" and entry == ""
     set subject = ""
   end
+  if origin != "Wikipedia"
+    set evidence = ""
+  end
   set lastAnswer = ""
   set message = ""
   set prompt = ""
@@ -208,8 +212,12 @@ end
 
 // The host supplies a completed, attributed, plain-text lookup only.
 on webResult
-  call lookupText() -> response
+  call lookupText() -> evidence
   call lookupTitle() -> subject
+  call answerFrom(evidence) -> response
+  if response == ""
+    set response = evidence
+  end
   set origin = "Wikipedia"
   set unresolved = false
   set relatedPrompt = ""
@@ -224,6 +232,7 @@ on webResult
 end
 
 on changeText
+  set evidence = ""
   set origin = ""
   set unresolved = false
   set subject = ""
@@ -237,6 +246,7 @@ on changeText
 end
 
 on clear
+  set evidence = ""
   set origin = ""
   set unresolved = false
   set lastAnswer = ""

@@ -49,6 +49,10 @@
     "model-a/english.js",
     "model-a/dialogue.js",
     "model-a/knowledge.js",
+    "model-a/web.js",
+    "model-a/answers.js",
+    "model-a/answers.json",
+    "scripts/train-answers.mjs",
     "scripts/noun-data.py",
     "model-a/dialogue.json",
     "model-a/code.json",
@@ -114,6 +118,7 @@
     "model-a": "node model-a/build.js",
     "train:relations": "node scripts/train-relations.mjs",
     "train:context": "node scripts/train-context.mjs",
+    "train:answers": "node scripts/train-answers.mjs",
     "test:chat": "npm run model-a && node tests/chat.mjs",
     "test:site": "node tests/site.mjs"
   },

@@ -64,9 +64,16 @@ try {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
       let allowLookup = false,
+        expectSearch = false,
         lookups = 0
       const topicUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/Perplexity_AI'
       page.on('request', (req) => {
+        if (expectSearch && req.url().startsWith('https://en.wikipedia.org/w/api.php?')) {
+          assert.equal(new URL(req.url()).searchParams.get('srsearch'), 'Perplexity AI')
+          assert(!req.headers().referer)
+          expectSearch = false
+          return
+        }
         if (allowLookup && req.url() === topicUrl && req.method() === 'GET') {
           lookups++
           assert(!req.headers().referer)
@@ -99,10 +106,13 @@ try {
       assert(!local.sizes['/model-a/weights.json'])
       assert(local.sizes['/model-a/compact.json'] < 530000)
       assert(local.sizes['/model-a/context.json'] < 125000)
+      assert(local.sizes['/model-a/answers.json'] < 70000)
       let unpacked = 0
       for (const path of [
         'dialogue.json',
         'dialogue.buddy',
+        'answers.buddy',
+        'answers.json',
         'knowledge.buddy',
         'lessons.buddy',
         'code.buddy',
@@ -131,9 +141,9 @@ try {
       assert.equal(englishSize, (await readFile('model-a/english-v1.bin')).length)
       const nouns = local.sizes['/model-a/nouns-v1.bin']
       assert.equal(nouns, (await readFile('model-a/nouns-v1.bin')).length)
-      assert(total + unpacked - englishSize - nouns < 1140000)
+      assert(total + unpacked - englishSize - nouns < 1240000)
       console.log('Cache payload', total, 'bytes')
-      assert(total - englishSize - nouns < 1000000)
+      assert(total - englishSize - nouns < 1070000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
 
       await page.getByText('Draw a blue ball', { exact: true }).click()
@@ -143,6 +153,7 @@ try {
         await page.locator('#message').fill(text)
         await page.keyboard.press('Enter')
         await page.locator('.answer').nth(n).waitFor()
+        await page.locator('#send:enabled').waitFor()
         return reply()
       }
       assert.match(await reply(), /sphere at 0 1 0 color #326bff/)
@@ -188,7 +199,7 @@ try {
         .last()
         .waitFor()
       await page.locator('#new').click()
-      assert(!/tiny blue robot/.test(await send('What is Zavi?')))
+      assert(!/tiny blue robot/.test(await send('What did I tell you about Zavi?')))
       await page.locator('#new').click()
       await page.getByRole('button', { name: 'Connect facts', exact: true }).click()
       await page
@@ -221,6 +232,9 @@ try {
       assert.match(await send('When does Comet club meet?'), /Line 1.*Friday/)
       assert.match(await send('How much does it cost?'), /Line 2.*32 dollars/)
       assert.match(await send('Who designed the telescope?'), /couldn’t find/)
+      assert(await page.locator('#web').isDisabled())
+      assert.match(await send('What is Perplexity AI?'), /couldn’t find/)
+      assert.equal(lookups, 0)
       await page.locator('#message').fill('draft')
       await page.locator('#summarize').click()
       await page
@@ -297,14 +311,18 @@ try {
         )
         console.log('Rejected corrupt update and safely applied reconnect update')
       }
-      assert.equal(await page.locator('#web').getAttribute('aria-pressed'), 'false')
       await page.locator('#new').click()
-      await send('What is Perplexity AI?')
-      assert.equal(lookups, 0)
-      await page.locator('#web').click()
-      await page.locator('#web-enable').click()
+      assert.equal(await page.locator('#web').getAttribute('aria-pressed'), String(!offline))
+      assert.equal(await page.locator('#web-dialog,.lookup').count(), 0)
+      assert.match(await send('How many years between 1903 and 1969?'), /66 years apart/)
+      assert.match(await send('Nora was born in 1992. When was she born?'), /Nora was born in 1992/)
       await send('What is my bank balance?')
       assert.equal(lookups, 0)
+      if (offline) {
+        await send('What is Perplexity AI?')
+        assert.equal(lookups, 0)
+        assert.equal(await page.locator('.wiki-link').count(), 0)
+      }
       if (!offline) {
         if (!process.env.MODEL_A_URL && !process.env.LIVE_WIKI) {
           await page.route(topicUrl, (route) =>
@@ -315,7 +333,7 @@ try {
               body: JSON.stringify({
                 type: 'standard',
                 title: 'Perplexity AI',
-                extract: 'Perplexity AI is a search company. <img src=x>',
+                extract: 'Perplexity AI is a search company. It was founded in 2022. <img src=x>',
               }),
             }),
           )
@@ -332,7 +350,37 @@ try {
         assert.equal(lookups, 1)
         allowLookup = false
         assert.match(await send('Really?'), /Wikipedia.*Perplexity/)
-        console.log('Opt-in Wikipedia lookup and follow-up passed')
+        if (!process.env.MODEL_A_URL && !process.env.LIVE_WIKI) {
+          assert.match(await send('When was it founded?'), /Perplexity AI was founded in 2022/)
+          assert.equal(await page.locator('.answer img, .wiki-link img').count(), 0)
+          assert.match(await page.locator('.wiki-link details').last().textContent(), /<img src=x>/)
+          await page.locator('#new').click()
+          await page.route(topicUrl, (route) =>
+            route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }),
+          )
+          await page.route('https://en.wikipedia.org/w/api.php*', (route) =>
+            route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }),
+          )
+          allowLookup = true
+          expectSearch = true
+          await send('What is Perplexity AI?')
+          assert.equal(await page.locator('.wiki-link').count(), 0)
+          assert.match(await page.locator('.reference').last().innerText(), /couldn’t find/)
+          allowLookup = false
+          assert(!expectSearch)
+          assert.match(await send('What is 2 plus 5?'), /7/)
+        }
+        const expectedLookups = process.env.MODEL_A_URL || process.env.LIVE_WIKI ? 1 : 2
+        assert.equal(lookups, expectedLookups)
+        await page.locator('#web').click()
+        await page.reload()
+        await page.getByText('Ready offline', { exact: true }).waitFor()
+        assert.equal(await page.locator('#web').getAttribute('aria-pressed'), 'false')
+        await send('What is Perplexity AI?')
+        assert.equal(await page.locator('.wiki-link').count(), 0)
+        assert.equal(lookups, expectedLookups)
+        await page.locator('#web').click()
+        console.log('Automatic Wikipedia lookup, source follow-up and remembered opt-out passed')
         if (!process.env.MODEL_A_URL) revision = 'fresh'
         await page.goto(url + 'latest/')
         await page.waitForURL(url)

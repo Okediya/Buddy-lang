@@ -14,11 +14,27 @@ Try “Who is Elon Musk?”, “Really?” and “When was he born?” The [Budd
 
 For another example, ask “Is a whale a mammal?” The [reference reader](model-a/knowledge.js) looks for a path from a word sense to successively broader categories in WordNet. It also uses names and phrases for queries like “Who was Marie Curie?” and “Where is Lagos?” No path means the reference is inconclusive. The data is from WordNet 3.0, which dates to 2006. Some entries are ambiguous or outdated.
 
-**Web is optional.** Tap the globe by the message box and choose **Enable Web** to let the app look up eligible public questions it cannot answer offline. You can also press a one-time Wikipedia search button under a reply. Try “What is Perplexity AI?” The [web reader](model-a/web.js) tries an article title and falls back to a title search on English Wikipedia. It displays plain text from the article summary as the response arrives and links to the source and license. Small replies may arrive all at once. The excerpt can be related background rather than the exact answer. Wikipedia is not a live market, weather or account service.
+**Web is automatic by default.** Ask “What is Perplexity AI?” Model A tries the local tools first. For eligible factual questions that remain unanswered, the [web reader](model-a/web.js) tries a title and then a title search on English Wikipedia. The summary appears as plain text as data arrives. Small responses may arrive all at once. The answer includes a source and license link. A related article may only give background. Wikipedia can be wrong and cannot verify live prices, weather or personal accounts.
 
-The browser sends search terms derived from your current question to Wikipedia. This can include most of the question. Wikipedia receives your IP address. The app omits credentials, referrers, previous turns, saved facts and attachments from these requests. A filter skips some personal queries, but it cannot identify every private detail. Keep sensitive information out of online searches. Turn off Web with the globe or reload the page. Offline chat and online update checks work independently of this setting.
+**For private questions, turn off the globe before sending.** The browser remembers that preference when local storage is available. Lookups pause automatically while offline or while text is attached. The search terms come from the current message and can include most of a short question. For example, “When was Ada Lovelace born?” gives the topic “Ada Lovelace”. Wikipedia receives the topic and your IP address. Requests omit credentials, referrers, earlier turns, saved notes and attachments. The filter skips many personal questions but can miss sensitive details. Site update checks operate independently.
 
-The local models, reference retrieval and web search are separate. Neither a downloaded article nor a chat rewrites the trained weights. This experiment still struggles with broad reasoning, creative requests and open-ended follow-ups.
+The Buddy app keeps the current article summary in the tab for follow-ups. “Really?” can cite a passage, and “When was it founded?” can use the same article without sending another query. Changing the topic, attaching text or starting a new chat clears this context. Search results and conversations never change the weights.
+
+### Train the answer model
+
+From the repository root with Node.js 22.13 or newer, run the following commands.
+
+```sh
+node bin/buddy.js check examples/chat/answers.buddy
+npm run train:answers
+node --test tests/grounded-answers.test.js
+```
+
+The [training script](scripts/train-answers.mjs) trains a 71,337-parameter transformer from scratch on 308 [Buddy examples](examples/chat/answers.buddy) for 32 passes and saves six-bit weights. It reproduced all 308 training targets after compression. These are training examples. The separate tests cover new wordings, imaginary names, missing evidence, and birthdays before and after a given date.
+
+Try “Talia was born on 19 May 1988 in Lagos. Where was she born?” The [reader](model-a/answers.js) identifies the name, date and place. It passes the question and the names of the available fields to the local transformer. The transformer predicts words and placeholders such as `@name was born in @place @birth.` The reader checks each clause, fills in the fields, and calculates ages using complete dates and the device clock. Names and dates can be new to the model. The same reader works with a short single-statement attachment or a supported Wikipedia introduction. For a web answer, open **Source excerpt** to compare the original text with the generated answer.
+
+The model has a limited set of sentence patterns. It can miss a date, mistake a subject or lack the facts to answer. When it cannot validate a generated web answer, the app can show the original excerpt. This remains a small experiment in answering from evidence, with limited reasoning and open-ended dialogue.
 
 ### Ask about something new
 
@@ -263,7 +279,7 @@ The [encoder](src/chat/quantize.js) accepts full-precision `buddy.chat.v1` artif
 
 The site's main chat weights file shrank from 3,075,988 bytes to 686,273 bytes. The app builds its search indexes from the cached Buddy training file to avoid shipping a duplicate question list. The 6-bit version matched all 1,859 training replies and all 48 drawing prompts. The 4-bit version missed one training reply and lost some wording checks. Run `BUDDY_AUDIT_CHAT=1 npm test` to include the full replay.
 
-The [service worker](model-a/sw.js) stores the four six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached about 7.23 MB of response bodies, including 4,397,512 bytes of English data and 1,862,262 bytes of noun relationships. The app, sources and models together use less than 1 MB of this cache. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
+The [service worker](model-a/sw.js) stores the five six-bit weight arrays as raw bytes and compresses the Buddy programs where supported. The [browser test](tests/chat.mjs) compares the reconstructed files byte for byte. Chromium cached about 7.30 MB of response bodies, including 4,397,512 bytes of English data and 1,862,262 bytes of noun relationships. The app, sources and models together use about 1.04 MB of this cache. Browser metadata, initial network transfer and working memory are separate. The full-precision chat download is available online.
 
 The browser checks this site's service worker on startup. The app requests update checks on reconnect and periodically while visible, with an hourly interval. You can also select **Check for updates** in settings. A release supplies hashes for the assets over HTTPS. The browser verifies the new files before replacing the working cache. An interrupted or mismatched update leaves the previous release available. A new version takes effect when you start a new chat or reload. The site never submits your conversations for training. Updates install published versions independently of optional Wikipedia queries.
 
@@ -295,7 +311,7 @@ After freezing the model and matching rules, we tried 20 further follow-ups, res
 
 The web app [matches questions](model-a/questions.js) using common word forms and spelling variants. A [topic index](model-a/meaning.js) links words in training questions and replies to possible prompts. It can find a subject using clues, such as the words “plants” and “sugar”. For some unfamiliar prompts the app also checks whether the raw model and a matching topic independently produce the same answer. A comparison such as “CPU vs GPU” can call the model twice and show both definitions. The matching logic is a feature of the app. The transformer still sees a single prompt at a time. The CLI and standalone HTML use the model directly.
 
-Prompts for model generation are limited to 32 words after cleanup. The app can still pick a poor match, miss an answer or produce an incorrect one. For unknown questions, it may offer a shorter question to tap. The separate [text reader](src/chat/reading.js) accepts up to 100,000 characters and 5,000 sentence fragments. It uses word forms, a small English synonym list, weighted term matching and the previous question to select quotes. It can miss a relevant sentence or quote a sentence that only partly answers the question. File text is treated as data. No file is uploaded or sent to the model.
+Prompts for model generation are limited to 32 words after cleanup. The app can still pick a poor match, miss an answer or produce an incorrect one. When automatic lookup is unavailable or unsuccessful, the app may suggest a related question. The separate [text reader](src/chat/reading.js) accepts up to 100,000 characters and 5,000 sentence fragments. It uses word forms, a small English synonym list, weighted term matching and the previous question to select quotes. It can miss a relevant sentence or quote a sentence that only partly answers the question. File text is treated as data. The app can use the local answer model for a short factual statement. Files stay on the device.
 
 The site keeps messages in the current tab. Reloading or starting a new chat clears the conversation. Dictation requires browser support for on-device English speech recognition and may require installing a language pack. Read-aloud requires a local English voice. Text chat works independently.
 

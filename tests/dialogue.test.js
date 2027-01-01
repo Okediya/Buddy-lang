@@ -34,6 +34,7 @@ function open() {
       codeModel: json('code'),
       lessons: read('lessons'),
       knowledge: read('knowledge'),
+      answers: json('answers'),
     },
   )
   app.setEnglish(english, nouns)
@@ -281,4 +282,36 @@ test('name and confirmation survive the next turn and clear on reset', async () 
   assert.match(await ask('What is quantum mechanics?'), /quantum physics/i)
   await app.acceptWebResult('A verified title', 'A verified result')
   assert.match(await ask('really?'), /Wikipedia.*verified title/i)
+})
+
+test('web questions use a local passage until the subject changes or the user clears it', async () => {
+  const { app, ask } = open()
+  assert.match(await ask('Can you browse the web?'), /automatically.*Wikipedia/)
+  assert.match(await ask('Is this private?'), /globe/)
+  const source = 'Marian Clay (8 April 1919 – 7 April 2001) was a British artist. Clay lived in Bristol.'
+  await app.acceptWebResult('Marian Clay', source, 'Who was Marian Clay?')
+  assert.equal(app.state().evidence, source)
+  assert.match(app.state().response, /British artist.*born.*1919.*died.*2001/)
+  assert.match(await ask('How old was she when she died?'), /81 years old/)
+  assert.match(await ask('When exactly was she born?'), /8 April 1919/)
+  assert.match(await ask('Where was she born?'), /couldn’t verify/)
+  assert.match(await ask('Tell me more'), /Clay/)
+  await ask('What is 2 times 3?')
+  assert.equal(app.state().evidence, '')
+  assert.doesNotMatch(await ask('Really?'), /Marian|Clay/)
+  await app.acceptWebResult(
+    'Moon Bakery',
+    'Moon Bakery makes bread. It was founded by Jessie Nu in 2001.',
+  )
+  assert.equal(await ask('Who founded it?'), 'It was founded by Jessie Nu in 2001.')
+  assert.equal(await ask('When was it founded?'), 'It was founded by Jessie Nu in 2001.')
+  await app.acceptWebResult('Marian Clay', source)
+  app.setText('Sasha Bell was born on May 14, 1989 in Kyoto.')
+  await app.dispatch('changeText')
+  assert.equal(app.state().evidence, '')
+  assert.match(await ask('Where was Sasha Bell born?'), /Sasha Bell was born in Kyoto/)
+  await assert.rejects(app.acceptWebResult('Marian Clay', source))
+  await app.dispatch('clear')
+  assert.equal(app.state().evidence, '')
+  assert.doesNotMatch(await ask('Where was she born?'), /Kyoto|Clay/)
 })

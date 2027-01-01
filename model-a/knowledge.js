@@ -140,15 +140,6 @@ export function referenceReader(source) {
       .replace(/^(?:and |sorry |no )?(?:i meant|i mean|what about|how about) /, 'tell me about ')
     const subject = previous.replace(/^(?:word|ref|wiki) /, '')
     const confirmation = checkAgain.test(normalize(prompt))
-    if (confirmation && previous.startsWith('wiki '))
-      return {
-        answer:
-          'That information came from the Wikipedia summary for ' +
-          subject +
-          '. The link under my previous reply opens the source so you can check the details.',
-        topic: subject,
-        by: 'Wikipedia',
-      }
     if (confirmation && previous.startsWith('ref ')) {
       const more = card('more ' + subject)
       if (more) return { ...more, by: 'Buddy reference' }
@@ -157,10 +148,7 @@ export function referenceReader(source) {
         return {
           ...saved,
           by: 'Buddy reference',
-          answer:
-            'That’s what my saved notes say. ' +
-            saved.answer +
-            ' You can check the online source for more detail.',
+          answer: 'That’s what my saved notes say. ' + saved.answer,
         }
       text = 'more ' + subject
     }

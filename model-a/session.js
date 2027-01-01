@@ -5,9 +5,28 @@ import { calculate } from './arithmetic.js'
 import { questionIndex } from './questions.js'
 import { casual, dialogueReader } from './dialogue.js'
 import { referenceReader, confirmation } from './knowledge.js'
+import { answerReader } from './answers.js'
 import { createApp } from 'buddy-lang/app'
 import { parse } from 'buddy-lang/language'
 import { compileChat, words, indexText } from 'buddy-lang/chat'
+
+function followUpExcerpt(prompt, evidence) {
+  const patterns = [
+    [
+      /^(?:who founded it|who (?:created|started) it|who is the founder)$/,
+      /\bfounded by\b|\bfounded\b.*\bby\b|\bfounders?\b/i,
+    ],
+    [/^(?:when|what year) was it (?:founded|established)$/, /\b(?:founded|established)\b.*\b\d{4}\b/i],
+    [
+      /^what (?:is|was|are|were) (?:she|he|it|they) (?:famous|known) for$/,
+      /\b(?:known|famous|notable|recognized) for\b/i,
+    ],
+    [/^where (?:is|was) it (?:based|located|headquartered)$/, /\b(?:based|located|headquartered) in\b/i],
+    [/^where was (?:she|he) born$/, /\bborn in \p{Lu}/u],
+  ]
+  const cue = patterns.find(([question]) => question.test(prompt))?.[1]
+  return cue && evidence.split(/(?<=[.?!])\s+(?=\p{Lu})/u).find((line) => cue.test(line))
+}
 
 // Named, local capabilities only. Text from the network is never executed.
 export function conversation(source, artifact, readMessage, questions, features, contextModel, turns) {
@@ -20,6 +39,7 @@ export function conversation(source, artifact, readMessage, questions, features,
     online,
     origin = ''
   const reference = turns?.knowledge ? referenceReader(turns.knowledge) : null
+  const compose = turns?.answers ? answerReader(turns.answers) : null
   const dialogue = turns
     ? dialogueReader(
         turns,
@@ -59,10 +79,12 @@ export function conversation(source, artifact, readMessage, questions, features,
       return { word: previous, text: message }
   }
   let lookup = null,
+    passage = '',
     readLinks = null
   function setText(text) {
     lookup = text ? indexText(text) : null
     readLinks = text ? relationReader(text, true) : null
+    passage = text.trim()
   }
   function decode(request) {
     if (!request) return ''
@@ -74,6 +96,7 @@ export function conversation(source, artifact, readMessage, questions, features,
       readMessage,
       lookupText: () => online.answer,
       lookupTitle: () => 'wiki ' + online.title,
+      answerFrom: (evidence) => compose?.(online.question, online.title, evidence) || '',
       calculate,
       englishLookup(message, previous, memory, meaning) {
         if (!dictionary || meaning || definition(message) || recallDefinition(message, memory)) return ''
@@ -177,14 +200,57 @@ export function conversation(source, artifact, readMessage, questions, features,
         }
       },
       hasText: () => Boolean(lookup),
-      readText: (query, previous) => lookup?.(query, previous) ?? '',
+      readText(query, previous) {
+        // Use an unambiguous single statement for local date questions.
+        if (passage.length <= 300 && !/[.!?]\s/.test(passage)) {
+          const answer = compose?.(query, '', passage)
+          if (answer) return answer
+        }
+        return lookup?.(query, previous) ?? ''
+      },
       clearText: () => {
-        lookup = null
-        readLinks = null
+        setText('')
         return false
       },
-      discuss(prompt, subject, lastAnswer) {
+      discuss(prompt, subject, lastAnswer, evidence, message) {
         origin = ''
+        const local = compose?.(message)
+        if (local) {
+          origin = 'Model A · From your question'
+          nextTopic = ''
+          return local
+        }
+        if (evidence && subject.startsWith('wiki ')) {
+          const title = subject.slice(5)
+          const answer = compose?.(message, title, evidence)
+          // A second sentence often identifies a founder or achievement.
+          // Quote it verbatim if this is asking about the same article.
+          const excerpt = followUpExcerpt(prompt, evidence)
+          if (answer || excerpt || confirmation(prompt)) {
+            origin = 'Wikipedia'
+            nextTopic = subject
+            if (answer || excerpt) return answer || excerpt
+            const sentences = evidence.split(/(?<=[.?!])\s+(?=\p{Lu})/u)
+            const extra = sentences.find((line) => !lastAnswer.includes(line))
+            if (/^(more|tell me more|go on|what else)$/.test(prompt))
+              return (
+                extra ||
+                'That’s all I have from the Wikipedia summary for ' +
+                  title +
+                  '. What detail are you curious about?'
+              )
+            return 'My source is the Wikipedia summary for ' + title + '. It says “' + sentences[0] + '”'
+          }
+          if (
+            /^(?:when|what year|where|how old|who founded|what is) .*\b(?:she|he|it|they|her|him)\b/.test(
+              prompt,
+            )
+          ) {
+            origin = 'Wikipedia'
+            nextTopic = subject
+            return 'I couldn’t verify that detail from the Wikipedia summary for ' + title + '.'
+          }
+        }
         const builtin = dialogue?.subjectOf(
           casual(prompt).replace(
             /^(?:and |now |no )?(?:how about|what about|tell me about|i meant) /,
@@ -193,7 +259,7 @@ export function conversation(source, artifact, readMessage, questions, features,
         )
         const ref = reference?.(prompt, subject, builtin ? null : nouns)
         if (ref) {
-          nextTopic = (ref.by === 'Wikipedia' ? 'wiki ' : 'ref ') + ref.topic
+          nextTopic = 'ref ' + ref.topic
           origin = ref.by
           return ref.answer
         }
@@ -285,18 +351,20 @@ export function conversation(source, artifact, readMessage, questions, features,
   return Object.assign(app, {
     engine: ask.engine,
     setText,
-    async acceptWebResult(title, answer) {
+    async acceptWebResult(title, answer, question = '') {
       if (
         lookup ||
         typeof title !== 'string' ||
         !title ||
         title.length > 160 ||
         typeof answer !== 'string' ||
+        typeof question !== 'string' ||
+        question.length > 1024 ||
         !answer ||
         answer.length > 3000
       )
         throw Error('Invalid lookup')
-      online = { title, answer }
+      online = { title, answer, question }
       try {
         await app.dispatch('webResult')
       } finally {

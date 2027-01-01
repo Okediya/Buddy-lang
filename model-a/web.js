@@ -1,32 +1,52 @@
 // Only search terms from this turn can leave the tab. The reference service
 // never receives prior messages, model output, saved notes or attachments.
 export function publicTopic(message) {
+  if (typeof message !== 'string' || message.length > 160) return ''
   const text = message
     .trim()
     .replace(/[?!.]+$/, '')
-    .replace(/^(?:can you |could you |please )?tell me about /i, 'Explain ')
+    .replace(/ +/g, ' ')
+    .replace(
+      /^(?:what (?:do you know|can you tell me) about|(?:can you |could you )?tell me more about|teach me about) /i,
+      'Explain ',
+    )
+    .replace(
+      /^(?:please |hey |hi )?(?:(?:can|could|would) you (?:please )?|do you know )?(?:tell me |show me )?(?=about |who |what |how |where |when |why |explain |define |search |look up )/i,
+      '',
+    )
+    .replace(
+      /^(?:who|what) (.+?) (is|was|are|were)$/i,
+      (all, topic, verb) => all.split(' ')[0] + ' ' + verb + ' ' + topic,
+    )
+    .replace(/ (?:please|in simple (?:terms|words))$/i, '')
     .trim()
   if (
     text.length > 140 ||
-    !/^(?:please )?(?:who|what|whos|whats|where|when|how|why|which|does|do|did|can|is|are|define|explain|look up|search(?: for)?|find out about)\b/i.test(
-      text,
-    ) ||
-    /[^\p{L}\p{M}0-9 '’.,()-]/u.test(text) ||
-    /\d{5}|\b(?:i|i'm|my|mine|we|our|your|you|me|myself|ours|he|she|it|they|him|her|password|passcode|secret|private|address|email|phone|account|balance|payment|card|token|key|medical|diagnosis|symptoms|remember|forget|attached|attachment|file|notes|weather|tomorrow|stock price)\b/i.test(
+    /[^\p{L}\p{M}0-9 '’()-]/u.test(text) ||
+    /\d{5}|(?:\d[ -]?){6}|[\p{L}\d]{25}|\b(?:i|my|mine|we|our|your|you|me|myself|ours|yours|he|she|it|they|him|her|his|them|their|this|that|here|there|password|passcode|pin|otp|secret|confidential|private|address|email|phone|mobile number|account|balance|payment|card|token|key|ssn|passport|medical|diagnosis|symptoms|remember|forget|attached|attachment|file|notes?|message|conversation|chat history|weather|today|latest|current|currently|right now|tomorrow|stock price|nearby)\b/iu.test(
       text,
     )
   )
     return ''
-  const query = text
-    .replace(
-      /^(?:please )?(?:who(?: is| was| are| were|['’]s)|what(?: is| was| are| were|['’]s)|whos|whats|where is|define|explain|tell me about|look up|search for|search|find out about)\s+/i,
-      '',
+  const topic =
+    text.match(
+      /^(?:when|where|what year) (?:was|were|is|are) (.+) (?:born|established|founded|based|headquartered|located)$/i,
+    )?.[1] ??
+    text.match(/^(?:when|what year) did (.+) (?:die|start)$/i)?.[1] ??
+    text.match(/^how (?:does|do) (.+) work$/i)?.[1] ??
+    text.match(
+      /^(?:who(?: is| was| are| were|['’]s)|what(?: is| was| are| were|['’]s| about)|whos|whats|where (?:is|was|are)|how old (?:is|was|are)|how about|who (?:founded|created|invented)|define|explain|about|look up|search for|search|find out about) (.+)$/i,
+    )?.[1] ??
+    (/^(?:how|why|when|what|which|who|where) (?:do|does|did|is|was|are|were|can|causes|makes|invented|discovered) /i.test(
+      text,
     )
-    .replace(/^(?:the |an? )/i, '')
-    .trim()
+      ? text
+      : '')
+  const query = topic.replace(/^(?:the |an? )/i, '').trim()
   if (
     query.length < 3 ||
-    query.split(/\s+/).length > 14 ||
+    query.split(/\s+/).length > 9 ||
+    !/\p{L}/u.test(query) ||
     /^(?:hey|hi|hello|why|really|thanks|yes|no|okay|ok|lol|how|who|what|when|where|that|this|more|help|please|sorry|nice|great|stop|again)$/i.test(
       query,
     )
@@ -35,6 +55,7 @@ export function publicTopic(message) {
   return query
 }
 const root = 'https://en.wikipedia.org'
+export const articleURL = (title) => root + '/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))
 async function request(path, signal) {
   const r = await fetch(root + path, {
     credentials: 'omit',
@@ -76,7 +97,8 @@ async function search(query, signal) {
     (row) =>
       row.ns === 0 &&
       typeof row.title === 'string' &&
-      terms.some((t) => row.title.toLowerCase().includes(t)),
+      terms.filter((t) => row.title.toLowerCase().includes(t)).length >=
+        Math.max(1, Math.ceil(terms.length * 0.6)),
   )?.title
 }
 
@@ -138,7 +160,7 @@ async function summary(title, signal, progress) {
   return {
     title: page.title,
     answer: excerpt(page.extract),
-    href: root + '/wiki/' + encodeURIComponent(page.title.replaceAll(' ', '_')),
+    href: articleURL(page.title),
   }
 }
 export async function wikipedia(query, signal, progress) {

@@ -19,6 +19,7 @@ for (const file of [
   'assistant.buddy',
   'context.buddy',
   'dialogue.buddy',
+  'answers.buddy',
   'lessons.buddy',
   'knowledge.buddy',
 ]) {
@@ -27,7 +28,7 @@ for (const file of [
 }
 write(output('code.buddy'), codeDataset())
 files.push('code.buddy')
-for (const name of ['dialogue', 'code']) {
+for (const name of ['dialogue', 'code', 'answers']) {
   const weights = JSON.parse(read('model-a/' + name + '.json', 'utf8'))
   if (
     createHash('sha256')

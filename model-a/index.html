@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#fcfcfe" />
     <meta
       name="description"
-      content="Meet Model A, a private chat assistant built with Buddy Lang. Run a small transformer on your own device, even offline."
+      content="Meet Model A, an offline-capable chat assistant built with Buddy Lang. Run a small transformer on your own device, with automatic Wikipedia lookup when online."
     />
     <title>Model A · Buddy</title>
     <link rel="icon" href="./buddy.svg" />
@@ -124,7 +124,8 @@
             <button
               type="button"
               id="web"
-              aria-label="Web answers"
+              aria-label="Automatic Wikipedia lookup"
+              aria-describedby="privacy-label"
               aria-pressed="false"
               title="Web answers"
             >
@@ -167,20 +168,6 @@
       <svg><use href="#lock" /></svg><span id="privacy-label">On this device</span><i></i>Built with
       <a href="/buddy-lang/">Buddy Lang</a>
     </footer>
-    <dialog id="web-dialog" aria-labelledby="web-title">
-      <h2 id="web-title">Web answers</h2>
-      <p>
-        Model A answers on your device first. When it needs help, it can send search terms from your
-        current message to English Wikipedia and show an excerpt with a link.
-      </p>
-      <p>
-        Previous messages, saved notes and attachments stay in this tab. Keep private information out of
-        searches. Web answers turn off when you reload.
-      </p>
-      <div class="source-actions">
-        <button id="web-cancel">Stay offline</button><button id="web-enable">Enable Web</button>
-      </div>
-    </dialog>
     <dialog id="source-dialog" aria-labelledby="source-title">
       <h2 id="source-title">Ask about your text</h2>
       <p>
@@ -235,9 +222,15 @@
       <p>
         Try “What does bank mean?” and reply with a sentence. The built-in context model recognizes 16
         words with several meanings. Teach a word by typing “Zavi means a tiny blue robot.” A separate
-        99-parameter model connects up to six facts. Add text to search local notes. Web answers send
-        search terms to Wikipedia only when enabled or requested. Starting a new chat clears local
-        messages and notes. Model A can misunderstand questions or give incorrect answers.
+        99-parameter model connects up to six facts. Add text to search local notes. Starting a new chat
+        clears messages and notes.
+      </p>
+      <p>
+        With Web on, Model A automatically sends search terms from unanswered factual questions to
+        English Wikipedia. Earlier messages and saved notes stay here. Attaching text pauses searches.
+        The filter can miss sensitive details. For private questions, turn off the globe before sending.
+        This browser remembers your choice. Model A can misunderstand questions or give incorrect
+        answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"
@@ -248,6 +241,8 @@
         <a href="./model-a.buddy" download>Training code</a
         ><a href="./dialogue.buddy" download>Conversation training</a
         ><a href="./dialogue.json" download>Conversation weights</a
+        ><a href="./answers.buddy" download>Answer training</a
+        ><a href="./answers.json" download>Answer weights</a
         ><a href="./knowledge.buddy" download>Offline profiles</a
         ><a href="./lessons.buddy" download>Explanations</a
         ><a href="./code.buddy" download>Program examples</a

@@ -5,6 +5,19 @@ import { publicTopic, wikipedia } from '../model-a/web.js'
 test('web queries use a bounded public topic and only the approved origin', async (t) => {
   assert.equal(publicTopic('Who is Elon Musk?'), 'Elon Musk')
   assert.equal(publicTopic('Tell me about Ada Lovelace.'), 'Ada Lovelace')
+  for (const q of [
+    'Can you tell me who Ada Lovelace was?',
+    'Who’s Ada Lovelace?',
+    'When was Ada Lovelace born?',
+    'How old was Ada Lovelace?',
+    'What do you know about Ada Lovelace?',
+    'What year did Ada Lovelace die?',
+    'Could you please tell me about Ada Lovelace?',
+  ])
+    assert.equal(publicTopic(q), 'Ada Lovelace', q)
+  assert.equal(publicTopic('How does photosynthesis work?'), 'photosynthesis')
+  assert.equal(publicTopic('Who founded Perplexity AI?'), 'Perplexity AI')
+  assert.equal(publicTopic('When was Perplexity AI founded?'), 'Perplexity AI')
   assert.equal(publicTopic('a random personal statement'), '')
   for (const q of [
     'What is my bank balance?',
@@ -15,6 +28,23 @@ test('web queries use a bounded public topic and only the approved origin', asyn
     'really',
     'who is he?',
     'What is in the attached file?',
+    'What is Jane’s private address?',
+    'What is an OTP for 192 344?',
+    'What is Sam@example.org?',
+    'Tell me about account 334-22-4444',
+    'What is the file called New Project?',
+    'How old is she?',
+    'Who is president today?',
+    'Look up x.com/secret',
+    'Tell me about Saturn. Call Alice.',
+    'When was he born?',
+    'What is the current weather?',
+    'Please explain my private notes',
+    'How do I find a hospital?',
+    'Where is 123 456 7890?',
+    'What is that?',
+    'What is this about?',
+    'Who is a person' + '\n' + 'Alice?',
     'x'.repeat(141),
   ])
     assert.equal(publicTopic(q), '', q)

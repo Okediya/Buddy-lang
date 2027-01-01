@@ -28,7 +28,7 @@ async function download(url) {
 }
 // Public weight downloads use portable JSON. Store the large base64 field
 // as raw bytes on device and restore the same JSON for offline downloads.
-const weightFiles = urls.filter((url) => /\/(?:compact|context|dialogue|code)\.json$/.test(url))
+const weightFiles = urls.filter((url) => /\/(?:compact|context|dialogue|code|answers)\.json$/.test(url))
 // Keep the downloadable training sources available offline. Older browsers
 // can store these as plain text and still fit the same cache budget.
 const sources =

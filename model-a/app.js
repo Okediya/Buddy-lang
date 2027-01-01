@@ -6,7 +6,7 @@ import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
 import { updates } from './updates.js'
-import { publicTopic, wikipedia } from './web.js'
+import { articleURL, publicTopic, wikipedia } from './web.js'
 import { silk } from './silk.js'
 import { voiceControls } from './voice.js'
 
@@ -97,33 +97,57 @@ let app,
 const sourceUI = sourceControls(
   () => app,
   () => {
+    renderWeb()
     fit()
     input.focus()
   },
   submit,
 )
 function setBusy(value) {
-  $('web').disabled = value
   input.readOnly = value
   for (const id of ['attach', 'detach', 'summarize', 'source-name']) $(id).disabled = value || !app
   busy = value
+  renderWeb()
   $('send').disabled = value || !app
   $('new').disabled = value
 }
-let web = false
-function webMode(value) {
-  web = value
-  $('web').setAttribute('aria-pressed', String(value))
-  $('privacy-label').textContent = value ? 'Web answers on' : 'On this device'
+const webKey = 'buddy.model-a.web'
+let web = true
+try {
+  web = localStorage.getItem(webKey) !== 'off'
+} catch {
+  // When storage is unavailable, the preference lasts for this tab.
+}
+function renderWeb() {
+  const paused = !navigator.onLine || app?.state().reading
+  const active = web && !paused
+  $('web').disabled = busy || paused
+  $('web').setAttribute('aria-pressed', String(active))
+  $('web').title = paused
+    ? 'Available online without an attachment'
+    : active
+      ? 'Turn off automatic Wikipedia searches'
+      : 'Turn on automatic Wikipedia searches'
+  $('privacy-label').textContent = active ? 'Auto-search Wikipedia' : 'On this device'
   $('privacy-label')
     .previousElementSibling.querySelector('use')
-    .setAttribute('href', value ? '#globe' : '#lock')
+    .setAttribute('href', active ? '#globe' : '#lock')
 }
-$('web').onclick = () => (web ? webMode(false) : $('web-dialog').showModal())
-$('web-cancel').onclick = () => $('web-dialog').close()
-$('web-enable').onclick = () => {
-  webMode(true)
-  $('web-dialog').close()
+for (const event of ['online', 'offline']) window.addEventListener(event, renderWeb)
+window.addEventListener('storage', (event) => {
+  if (event.key !== webKey) return
+  web = event.newValue !== 'off'
+  renderWeb()
+})
+renderWeb()
+$('web').onclick = () => {
+  web = !web
+  renderWeb()
+  try {
+    localStorage.setItem(webKey, web ? 'on' : 'off')
+  } catch {
+    say('This choice will last until you reload.')
+  }
   input.focus()
 }
 function external(label, href) {
@@ -132,6 +156,20 @@ function external(label, href) {
   a.target = '_blank'
   a.rel = 'noopener noreferrer'
   return a
+}
+function cite(item, title, excerpt) {
+  const citation = node('div', '', 'wiki-link')
+  citation.append(
+    external('Wikipedia · ' + title + ' ↗', articleURL(title)),
+    ' · ',
+    external('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'),
+  )
+  if (item.text !== excerpt) {
+    const details = node('details', '', 'reference')
+    details.append(node('summary', 'Source excerpt'), node('p', excerpt))
+    citation.append(details)
+  }
+  item.col.append(citation)
 }
 async function lookup(item, query) {
   const controller = new AbortController()
@@ -146,17 +184,11 @@ async function lookup(item, query) {
       item.answer.textContent = text
       scroll()
     })
-    await app.acceptWebResult(result.title, result.answer)
-    item.text = result.answer
-    item.answer.textContent = result.answer
-    const citation = node('div', '', 'wiki-link')
-    citation.append(
-      external('Wikipedia · ' + result.title + ' ↗', result.href),
-      ' · ',
-      external('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'),
-    )
-    item.col.append(citation)
-    actions(item, 'Wikipedia excerpt')
+    controller.signal.throwIfAborted()
+    await app.acceptWebResult(result.title, result.answer, current)
+    item.answer.textContent = item.text = app.state().response
+    cite(item, result.title, result.answer)
+    actions(item, item.text === result.answer ? 'Wikipedia excerpt' : 'Model A · Based on Wikipedia')
     scroll()
     return true
   } catch {
@@ -175,30 +207,6 @@ async function lookup(item, query) {
     clearTimeout(timer)
     cancel.remove()
   }
-}
-function offerLookup(item, query) {
-  const btn = button(
-    'Search Wikipedia for “' + query + '”',
-    'globe',
-    async () => {
-      if (busy || app.state().reading) return
-      if (!navigator.onLine) return say('Reconnect to search Wikipedia.')
-      setBusy(true)
-      btn.remove()
-      const result = assistant()
-      result.text = 'I couldn’t retrieve an online reference for “' + query + '”.'
-      try {
-        await lookup(result, query)
-      } finally {
-        setBusy(false)
-        scroll()
-        input.focus()
-      }
-    },
-    true,
-  )
-  btn.className = 'related lookup'
-  item.col.append(btn)
 }
 async function submit(text) {
   if (!app || busy || !text.trim()) return
@@ -229,6 +237,8 @@ async function submit(text) {
       dialogue,
       unresolved,
       origin,
+      subject,
+      evidence,
     } = app.state()
     input.value = ''
     document.body.classList.add('chat')
@@ -236,8 +246,8 @@ async function submit(text) {
     log.append(node('div', current, 'message user'))
     const item = assistant()
     item.text = response
-    const query = !reading && (unresolved || origin === 'Buddy reference') ? publicTopic(current) : ''
-    if (query && unresolved && web && navigator.onLine && (await lookup(item, query))) {
+    const query = !reading && unresolved && web && navigator.onLine ? publicTopic(current) : ''
+    if (query && (await lookup(item, query))) {
       fit()
       return
     }
@@ -264,7 +274,7 @@ async function submit(text) {
       const [summary, proof] = response.split('\n\n')
       item.answer.append(node('strong', summary), node('div', proof, 'support'))
     } else item.answer.textContent = response
-    if (query && navigator.onLine) offerLookup(item, query)
+    if (origin === 'Wikipedia' && evidence) cite(item, subject.slice(5), evidence)
     if (relatedPrompt) {
       const label = relatedPrompt[0].toUpperCase() + relatedPrompt.slice(1)
       const retry = button(label, 'up', () => submit(label), true)
@@ -334,6 +344,7 @@ $('new').onclick = async () => {
   if (!$('update-ready').hidden) return location.reload()
   if (app) await app.dispatch('clear')
   sourceUI.reset()
+  renderWeb()
   input.value = ''
   log.replaceChildren()
   document.body.classList.remove('chat')
@@ -351,7 +362,7 @@ async function load() {
         $('update-ready').hidden = false
       },
     )
-    const [model, training, wordModel, turnModel, lessons, code, codeModel, knowledge] =
+    const [model, training, wordModel, turnModel, lessons, code, codeModel, knowledge, answers] =
       await Promise.all(
         [
           'compact.json',
@@ -362,6 +373,7 @@ async function load() {
           'code.buddy',
           'code.json',
           'knowledge.buddy',
+          'answers.json',
         ].map(async (name) => {
           const integrity = MODEL_INTEGRITY[name]
           const response = await fetch('./' + name + '?v=' + encodeURIComponent(integrity), {
@@ -381,6 +393,7 @@ async function load() {
       code,
       codeModel,
       knowledge,
+      answers,
     })
     $('state').textContent = model.parameters.toLocaleString('en-US') + ' parameters'
     $('stats').textContent =
@@ -399,6 +412,8 @@ async function load() {
       turnModel.parameters.toLocaleString('en-US') +
       ' parameters · Code model with ' +
       codeModel.parameters.toLocaleString('en-US') +
+      ' parameters · Answer model with ' +
+      answers.parameters.toLocaleString('en-US') +
       ' parameters'
     const [title, ...choices] = app.view()
     document.querySelector('h1').textContent = title.text
