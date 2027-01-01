@@ -300,3 +300,23 @@ Open [Buddy-Nano-GPU.ipynb](notebooks/Buddy-Nano-GPU.ipynb) in a CUDA-enabled Go
 The broader corpus recipe downloaded eleven public-domain books, with all validation books held out. The actual tokenized training split contained 878,074 input positions, 919 encoded rows and 95 validation rows. This is a first larger English-language experiment, not enough evidence of conversational competence. Historical science text is not a reliable source of current scientific facts.
 
 On CPU, two tiny models initialized from identical float32 weights agreed with the native trainer on initial validation loss within 0.000001 for both dialogue and text objectives. A 10,738,816-parameter warm-start training smoke test processed 2,890 input positions, exported the checkpoint, and loaded it through Buddy's CLI. The CUDA path is untested until a GPU runtime is available. No GPU performance or production quality claim is made.
+
+### First real GPU run (January 1, 2027)
+
+On a free Tesla T4 (PyTorch 2.14.1 CUDA 13.0), three epochs processed 2,634,222 text input positions with observed throughput 23,237–25,103 tokens/second (including epoch evaluation). Held-out text loss decreased from 9.60394 to 4.54337. Three dialogue epochs each processed 106,187 input positions (58,428 supervised). Best held-out dialogue loss was 5.10665 in epoch 1; subsequent validation worsened to 5.45694 as training loss fell to 0.29700, a strong overfitting signal. On the 24 targeted multi-turn lexical checks, release scored 7, untrained context extension scored 10, and GPU-trained candidate scored 6. The trained candidate is not release-ready; no production model was changed.
+
+### Human-annotated instruction corpus
+
+The optional recipe `scripts/nano-human-dialogues.mjs` uses the publicly released [OpenAssistant/oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) human-generated, human-annotated conversation trees (Apache-2.0, pinned dataset revision fdf72ae0827c1cda404aff25b6603abec9e3399b). Use the official ready-message artifact `2023-04-12_oasst_ready.messages.jsonl.gz` (SHA-256 286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c). This is training data, not third-party model weights. Keep the raw data outside the repository. Attribution and source hash are recorded in the output manifest.
+
+The recipe retains reviewed English messages, rank-zero assistant branches when ranked, high quality/helpfulness, and privacy/safety-label filtering. It excludes likely private identifiers, model-identity contamination, and some high-risk topics; automated filters are imperfect, and this is an experimental training corpus rather than a verified safety dataset. It selects one conversation per tree, splits by whole tree hash, deduplicates normalized initial prompts, and uses Buddy's tokenizer to cap complete conversations at 1,900 positions. The initial run produced 596 training conversations (315,248 input positions, 92 multi-turn and 52 at least 1,000 positions) and 60 validation conversations (34,826 positions). Maximum training row: 1,798 positions.
+
+```sh
+curl -fL https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/fdf72ae0827c1cda404aff25b6603abec9e3399b/2023-04-12_oasst_ready.messages.jsonl.gz -o ready.jsonl.gz
+node scripts/nano-human-dialogues.mjs pretrained.json ready.jsonl.gz human-conversations.json
+node scripts/nano-gpu-prepare.mjs pretrained.json human-conversations.json human.bin human-meta.json pretrained.f32
+python python/train_nano_gpu.py human.bin human.f32 human-metrics.json --tokens 4096
+node scripts/nano-gpu-export.mjs human-meta.json human.f32 human-metrics.json human.json
+```
+
+Evaluate against separate multi-turn generation checks, not validation loss alone, before considering any release.
