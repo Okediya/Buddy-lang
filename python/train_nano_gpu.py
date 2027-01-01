@@ -206,6 +206,10 @@ def train(args):
             count += n
             input_tokens += sum(len(row[0]) for row in batch)
             updates += 1
+            if args.log_every and updates % args.log_every == 0:
+                print(json.dumps(dict(epoch=epoch+1, step=updates, input_tokens=input_tokens, training=total/count, tokens_per_second=input_tokens/max(time.monotonic()-start,.01))), flush=True)
+            if args.save_every and updates % args.save_every == 0:
+                save_flat(args.output+".partial", model)
         validation = evaluate(valid_rows)
         if not math.isfinite(validation):
             raise RuntimeError("Nonfinite validation loss")
@@ -228,7 +232,11 @@ if __name__ == "__main__":
     parser.add_argument("--tokens", type=int, default=4096)
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--resume")
+    parser.add_argument("--log-every", type=int, default=100)
+    parser.add_argument("--save-every", type=int, default=0)
     args = parser.parse_args()
+    if args.log_every < 0 or args.save_every < 0:
+        parser.error("Invalid logging or partial checkpoint interval")
     if not 1 <= args.tokens <= 65536:
         parser.error("Invalid token budget")
     train(args)
