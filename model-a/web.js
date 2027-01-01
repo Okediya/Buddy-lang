@@ -28,7 +28,25 @@ export function publicTopic(message) {
     )
   )
     return ''
+  if (
+    /\b(?:mine|us|yourself|ourselves|myself|i['’]m|we['’]re|family|friend|mom|dad|sister|brother|neighbor|patient|personal|contact|location|salary|banking|prescription|therapy|therapist|medication|illness|symptom|disease|health|pregnant|insurance|id|username|login|codeword|access code|wallet|api key|street|avenue|apartment|postcode|zip code|birthday|confession|attached|document|saved|previous|earlier|confide|sensitive)\b/i.test(
+      text,
+    )
+  )
+    return ''
   const topic =
+    text.match(
+      /^(?:how (?:tall|large|big|long|high|far away)|what size) (?:is|are|was|were) (.+)$/i,
+    )?.[1] ??
+    text.match(/^is (?:a |an |the )?(.+?) (?:a|an) [\p{L} ]+$/iu)?.[1] ??
+    text.match(
+      /^when (?:was|were) (.+) (?:invented|discovered|built|published|released|created)$/i,
+    )?.[1] ??
+    text.match(/^how many (?:protons|electrons|neutrons|moons|legs) (?:does|do) (.+) have$/i)?.[1] ??
+    text.match(/^what does (.+) mean$/i)?.[1] ??
+    text.match(
+      /^(?:who (?:is|was) the author of|what (?:is|was) the (?:capital|population|currency|atomic number|atomic mass|chemical symbol|president|founder|height) of) (.+)$/i,
+    )?.[1] ??
     text.match(
       /^(?:when|where|what year) (?:was|were|is|are) (.+) (?:born|established|founded|based|headquartered|located)$/i,
     )?.[1] ??
@@ -45,9 +63,10 @@ export function publicTopic(message) {
     )
       ? text
       : '')
-  const query = topic.replace(/^(?:the |an? )/i, '').trim()
+  const term = topic.replace(/^(?:the |an? )/i, '').trim()
+  const query = /^(?:AI|ML|VR|AR|UK|EU)$/i.test(term) ? term.toUpperCase() : term
   if (
-    query.length < 3 ||
+    (query.length < 3 && !/^(?:AI|ML|VR|AR|UK|EU)$/.test(query)) ||
     query.split(/\s+/).length > 9 ||
     !/\p{L}/u.test(query) ||
     /^(?:hey|hi|hello|why|really|thanks|yes|no|okay|ok|lol|how|who|what|when|where|that|this|more|help|please|sorry|nice|great|stop|again)$/i.test(
@@ -59,8 +78,8 @@ export function publicTopic(message) {
 }
 const root = 'https://en.wikipedia.org'
 export const articleURL = (title) => root + '/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))
-async function request(path, signal) {
-  const r = await fetch(root + path, {
+export async function request(url, signal) {
+  const r = await fetch(url, {
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     cache: 'no-store',
@@ -72,7 +91,8 @@ async function request(path, signal) {
 }
 async function search(query, signal) {
   const reader = await request(
-    '/w/api.php?action=query&list=search&srsearch=' +
+    root +
+      '/w/api.php?action=query&list=search&srsearch=' +
       encodeURIComponent(query) +
       '&srlimit=3&srprop=&format=json&origin=*',
     signal,
@@ -134,7 +154,7 @@ function excerpt(text) {
 async function summary(title, signal, progress) {
   if (!title || title.length > 160 || /[\x00-\x1f/:?#]/.test(title)) throw Error('Missing topic')
   const reader = await request(
-    '/api/rest_v1/page/summary/' + encodeURIComponent(title.replaceAll(' ', '_')),
+    root + '/api/rest_v1/page/summary/' + encodeURIComponent(title.replaceAll(' ', '_')),
     signal,
   )
   let json = ''

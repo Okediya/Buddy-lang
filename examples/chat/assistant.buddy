@@ -18,10 +18,15 @@ state person: string = ""
 state shape: string = ""
 state topic: string = ""
 state subject: string = ""
+state oldSubject: string = ""
+state earlier: string = ""
+state follow: string = ""
+state sourceName: string = ""
 state evidence: string = ""
 state dialogue: string = ""
 state origin: string = ""
 state unresolved: bool = false
+state checkWeb: bool = false
 state lastAnswer: string = ""
 state calculation: string = ""
 state relatedPrompt: string = ""
@@ -61,6 +66,8 @@ on teach
 end
 
 on send
+  set checkWeb = false
+  set oldSubject = subject
   set lastAnswer = response
   set origin = ""
   set unresolved = false
@@ -163,11 +170,12 @@ on send
                   set response = "I don’t know your name yet. Try saying “My name is …”"
                 end
               else
-                call discuss(prompt, subject, lastAnswer, evidence, message) -> dialogue
+                call discuss(prompt, subject, lastAnswer, evidence, message, earlier, follow, sourceName, person) -> dialogue
                 if dialogue != ""
                   set response = dialogue
                   call attribution() -> origin
                   call subjectAfter() -> subject
+                  call followAfter() -> follow
                   set shape = ""
                   set topic = ""
                 else
@@ -202,9 +210,26 @@ on send
   if generated == false and dialogue == "" and entry == ""
     set subject = ""
   end
-  if origin != "Wikipedia"
-    set evidence = ""
+  if dialogue == ""
+    set follow = ""
   end
+  if subject == ""
+    set earlier = ""
+  else
+    if oldSubject != "" and oldSubject != subject
+      set earlier = oldSubject
+    end
+  end
+  if subject != oldSubject or subject == ""
+    set evidence = ""
+    set sourceName = ""
+  end
+  // Check public topics even with a local answer. Keep private turns local.
+  // The host filters the current message and handles connectivity and opt-out.
+  if reading == false and inferred == "" and remembered == "" and meaning == "" and calculation == "" and sceneReady == false
+    set checkWeb = unresolved or generated or dialogue != "" or entry != ""
+  end
+  set oldSubject = ""
   set lastAnswer = ""
   set message = ""
   set prompt = ""
@@ -212,13 +237,17 @@ end
 
 // The host supplies a completed, attributed, plain-text lookup only.
 on webResult
+  set checkWeb = false
+  set follow = ""
+  set earlier = ""
   call lookupText() -> evidence
   call lookupTitle() -> subject
   call answerFrom(evidence) -> response
   if response == ""
     set response = evidence
   end
-  set origin = "Wikipedia"
+  call lookupSource() -> sourceName
+  set origin = sourceName
   set unresolved = false
   set relatedPrompt = ""
   set topic = ""
@@ -232,6 +261,10 @@ on webResult
 end
 
 on changeText
+  set checkWeb = false
+  set follow = ""
+  set earlier = ""
+  set sourceName = ""
   set evidence = ""
   set origin = ""
   set unresolved = false
@@ -246,6 +279,10 @@ on changeText
 end
 
 on clear
+  set checkWeb = false
+  set follow = ""
+  set earlier = ""
+  set sourceName = ""
   set evidence = ""
   set origin = ""
   set unresolved = false

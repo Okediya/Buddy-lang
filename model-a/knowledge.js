@@ -132,13 +132,21 @@ export function referenceReader(source) {
     facts.set(normalize(node.label), info)
   }
   const card = (key) => facts.get(key)
-  return (prompt, previous, nouns, atlas) => {
+  return (prompt, previous, nouns, atlas, follow) => {
     let text = casual(prompt)
       .replace(/^(?:do you know |can you tell me )who (.+?) (?:is|was)$/, 'who is $1')
       .replace(/^who(?:'s|s| was) /, 'who is ')
       .replace(/^(?:what's|whats) /, 'what is ')
       .replace(/^(?:and |sorry |no )?(?:i meant|i mean|what about|how about) /, 'tell me about ')
-    const subject = previous.replace(/^(?:word|ref|wiki) /, '')
+    const subject = previous.replace(/^(?:word|ref|web) /, '')
+    if (
+      previous.startsWith('atlas ') &&
+      follow &&
+      /^(?:and|for|how about|what about|i meant) /.test(prompt)
+    ) {
+      const continued = atlas?.(prompt, previous, undefined, follow)
+      if (continued) return continued
+    }
     const confirmation = checkAgain.test(normalize(prompt))
     if (confirmation && previous.startsWith('ref ')) {
       const more = card('more ' + subject)

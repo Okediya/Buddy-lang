@@ -816,6 +816,58 @@ dialog p {
   cursor: pointer;
   font-weight: 550;
 }
+#learning label,
+#learning summary {
+  font-weight: 550;
+  cursor: pointer;
+}
+#learn-web {
+  accent-color: var(--pop);
+}
+#learning summary,
+#saved-topics {
+  font-size: 0.86rem;
+}
+#saved-topics {
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+#saved-topics li {
+  margin: 8px 0;
+}
+#learning-status:empty {
+  display: none;
+}
+#learning button,
+.feedback button {
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  background: #fff;
+  box-shadow: var(--line);
+  color: #4036a2;
+}
+#forget-web {
+  margin-top: 12px;
+}
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+#learning button:hover,
+.feedback button:hover {
+  background: #e9e7ff;
+}
+.wiki-link {
+  overflow-wrap: anywhere;
+}
+.wiki-link + .wiki-link {
+  margin-top: 12px;
+}
 @media (max-width: 365px) {
   footer {
     font-size: 0.65rem;

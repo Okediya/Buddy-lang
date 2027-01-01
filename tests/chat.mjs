@@ -30,7 +30,7 @@ const server = createServer(async (req, res) => {
           '.json': 'application/json',
         }[extname(file)] || 'text/plain',
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://en.wikipedia.org; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://en.wikipedia.org https://api.duckduckgo.com https://openlibrary.org https://api.crossref.org https://api.dictionaryapi.dev; base-uri 'none'",
     })
     if (file === 'english-v1.bin') englishTransfers++
     if (file === 'atlas-v1.bin') atlasTransfers++
@@ -65,11 +65,29 @@ try {
       page.on('console', (msg) => {
         if (msg.type() === 'error') console.error(msg.text().slice(0, 160))
       })
+      const external = []
       let allowLookup = false,
         expectSearch = false,
         lookups = 0
       const topicUrl = 'https://en.wikipedia.org/api/rest_v1/page/summary/Perplexity_AI'
       page.on('request', (req) => {
+        if (allowLookup && !req.url().startsWith(url)) {
+          const dest = new URL(req.url())
+          assert(
+            [
+              'https://en.wikipedia.org',
+              'https://api.duckduckgo.com',
+              'https://openlibrary.org',
+              'https://api.crossref.org',
+              'https://api.dictionaryapi.dev',
+            ].includes(dest.origin),
+          )
+          assert.equal(req.method(), 'GET')
+          assert(!req.headers().referer && !req.headers().cookie)
+          external.push(dest)
+          if (!req.url().startsWith('https://en.wikipedia.org/')) return
+          if (!expectSearch && req.url() !== topicUrl) return
+        }
         if (expectSearch && req.url().startsWith('https://en.wikipedia.org/w/api.php?')) {
           assert.equal(new URL(req.url()).searchParams.get('srsearch'), 'Perplexity AI')
           assert(!req.headers().referer)
@@ -149,12 +167,16 @@ try {
       const atlas = local.sizes['/model-a/atlas-v1.bin']
       assert.equal(atlas, (await readFile('model-a/atlas-v1.bin')).length)
       assert(atlas < 3100000)
-      assert(total + unpacked - englishSize - nouns - atlas < 1360000)
+      assert(total + unpacked - englishSize - nouns - atlas < 1480000)
       console.log('Cache payload', total, 'bytes')
-      assert(total - englishSize - nouns - atlas < 1180000)
-      assert(total < 10500000)
+      assert(total - englishSize - nouns - atlas < 1280000)
+      assert(total < 10600000)
       assert(local.sizes['/model-a/relations.buddy'] > 0)
 
+      if (!offline) {
+        assert.equal(await page.locator('#web').getAttribute('aria-pressed'), 'true')
+        await page.locator('#web').click()
+      }
       await page.getByText('Draw a blue ball', { exact: true }).click()
       const reply = () => page.locator('.answer').last().innerText()
       const send = async (text) => {
@@ -245,6 +267,7 @@ try {
       assert.match(await send('Compare a CPU and a GPU'), /CPU.*GPU/is)
       assert.match(await send('Remember that my bicycle is violet.'), /remember/)
       assert.match(await send('What color is my bicycle?'), /violet/)
+      if (!offline) await page.locator('#web').click()
       await page.locator('#attach').click()
       await page
         .locator('#source-text')
@@ -269,6 +292,7 @@ try {
       assert.equal(await page.locator('#message').inputValue(), 'draft')
       await page.screenshot({ path: 'test-output/model-a-' + screen + '-source.png' })
       await page.locator('#detach').click()
+      if (!offline) await page.locator('#web').click()
       assert.match(await send('Hello'), /Model A/)
       await page.locator('#attach').click()
       await page.locator('#source-file').setInputFiles({
@@ -340,6 +364,7 @@ try {
         assert.equal(atlasTransfers, 1)
       }
       await page.locator('#new').click()
+      if (!offline) await page.locator('#web').click()
       assert.equal(await page.locator('#web').getAttribute('aria-pressed'), String(!offline))
       assert.equal(await page.locator('#web-dialog,.lookup').count(), 0)
       assert.match(await send('How many years between 1903 and 1969?'), /66 years apart/)
@@ -347,12 +372,44 @@ try {
       await send('What is my bank balance?')
       assert.equal(lookups, 0)
       if (offline) {
-        await send('What is Perplexity AI?')
+        assert.match(await send('What is Perplexity AI?'), /Perplexity/i)
         assert.equal(lookups, 0)
+        assert.match(await page.locator('.wiki-link').last().innerText(), /Saved/)
+        await page.locator('#settings').click()
+        await page.locator('#forget-web').click()
+        assert.match(await page.locator('#saved-count').innerText(), /\(0\)/)
+        await page.locator('#close').click()
+        await page.locator('#new').click()
+        await send('What is Perplexity AI?')
         assert.equal(await page.locator('.wiki-link').count(), 0)
       }
       if (!offline) {
         if (!process.env.MODEL_A_URL && !process.env.LIVE_WIKI) {
+          const response = (json) => ({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            json,
+          })
+          await page.route('https://api.duckduckgo.com/**', (route) => route.fulfill(response({})))
+          await page.route('https://openlibrary.org/**', (route) =>
+            route.fulfill(
+              response({
+                docs: [
+                  {
+                    title: 'Pride and Prejudice',
+                    author_name: ['Jane Austen'],
+                    key: '/works/OL66554W',
+                    first_publish_year: 1813,
+                  },
+                ],
+              }),
+            ),
+          )
+          for (const title of ['Elon Musk', 'Pride and Prejudice']) {
+            await page.route(topicUrl.replace('Perplexity_AI', title.replaceAll(' ', '_')), (route) =>
+              route.fulfill(response({ type: 'standard', title, extract: title + ' is a test topic.' })),
+            )
+          }
           await page.route(topicUrl, (route) =>
             route.fulfill({
               status: 200,
@@ -367,6 +424,25 @@ try {
           )
         }
         allowLookup = true
+        assert.match(await send('Who is Elon Musk?'), /SpaceX/)
+        await page.locator('.wiki-link a').first().waitFor()
+        assert(
+          external.some(
+            (u) => u.hostname === 'api.duckduckgo.com' && u.searchParams.get('q') === 'Elon Musk',
+          ),
+        )
+        await page.locator('#new').click()
+        assert.match(await send('Who wrote Pride and Prejudice?'), /Jane Austen/)
+        assert(
+          external.some(
+            (u) =>
+              u.hostname === 'openlibrary.org' && u.searchParams.get('title') === 'Pride and Prejudice',
+          ),
+        )
+        assert.match(await page.locator('.wiki-link').first().innerText(), /Open Library/)
+        await page.getByRole('button', { name: 'Helpful', exact: true }).first().click()
+        assert.match(await page.locator('.feedback').first().innerText(), /saved/)
+        await page.locator('#new').click()
         await send('What is Perplexity AI?')
         await page.locator('.wiki-link a').first().waitFor()
         assert.match(await reply(), /Perplexity/i)
@@ -392,23 +468,35 @@ try {
           allowLookup = true
           expectSearch = true
           await send('What is Perplexity AI?')
+          assert.match(await page.locator('.wiki-link').last().innerText(), /Saved/)
+          await page.locator('#settings').click()
+          await page.locator('#learn-web').uncheck()
+          await page.locator('#close').click()
+          await page.locator('#new').click()
+          expectSearch = true
+          await send('What is Perplexity AI?')
           assert.equal(await page.locator('.wiki-link').count(), 0)
           assert.match(await page.locator('.reference').last().innerText(), /couldn’t find/)
+          await page.locator('#settings').click()
+          await page.locator('#learn-web').check()
+          await page.locator('#close').click()
           allowLookup = false
           assert(!expectSearch)
           assert.match(await send('What is 2 plus 5?'), /7/)
         }
-        const expectedLookups = process.env.MODEL_A_URL || process.env.LIVE_WIKI ? 1 : 2
+        const expectedLookups = process.env.MODEL_A_URL || process.env.LIVE_WIKI ? 1 : 3
         assert.equal(lookups, expectedLookups)
         await page.locator('#web').click()
         await page.reload()
         await page.getByText('Ready offline', { exact: true }).waitFor()
         assert.equal(await page.locator('#web').getAttribute('aria-pressed'), 'false')
         await send('What is Perplexity AI?')
-        assert.equal(await page.locator('.wiki-link').count(), 0)
+        assert.match(await page.locator('.wiki-link').last().innerText(), /Saved/)
         assert.equal(lookups, expectedLookups)
         await page.locator('#web').click()
-        console.log('Automatic Wikipedia lookup, source follow-up and remembered opt-out passed')
+        console.log(
+          'Automatic web checks, source feedback, saved fallback and remembered opt-out passed',
+        )
         if (!process.env.MODEL_A_URL) revision = 'fresh'
         await page.goto(url + 'latest/')
         await page.waitForURL(url)

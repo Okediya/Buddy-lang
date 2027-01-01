@@ -23,6 +23,11 @@ function followUpExcerpt(prompt, evidence) {
       /\b(?:known|famous|notable|recognized) for\b/i,
     ],
     [/^where (?:is|was) it (?:based|located|headquartered)$/, /\b(?:based|located|headquartered) in\b/i],
+    [/^(?:who (?:wrote|authored) (?:it|that)|who was the author)$/, /written by|authored by/i],
+    [
+      /^(?:when|what year) was (?:it|that) (?:released|published|written)$/,
+      /published in \d{4}|\(\d{4}\) was written/i,
+    ],
     [/^where was (?:she|he) born$/, /\bborn in \p{Lu}/u],
   ]
   const cue = patterns.find(([question]) => question.test(prompt))?.[1]
@@ -35,6 +40,7 @@ export function conversation(source, artifact, readMessage, questions, features,
   const verify = corroborate(features ?? [], ask)
   const match = questions ? questionIndex(questions, features) : null
   let dictionary = null,
+    nextFollow = '',
     nextTopic = ''
   let nouns,
     atlas,
@@ -98,7 +104,8 @@ export function conversation(source, artifact, readMessage, questions, features,
     capabilities: {
       readMessage,
       lookupText: () => online.answer,
-      lookupTitle: () => 'wiki ' + online.title,
+      lookupSource: () => online.source,
+      lookupTitle: () => 'web ' + online.title,
       answerFrom: (evidence) => compose?.(online.question, online.title, evidence) || '',
       calculate,
       englishLookup(message, previous, memory, meaning) {
@@ -153,10 +160,17 @@ export function conversation(source, artifact, readMessage, questions, features,
       relationContext,
       inferRelations(message, memory, previous) {
         if (readLinks) return readLinks(message)
+        if (/\b(?:change|switch) (?:the )?(?:subject|topics?)\b/i.test(message)) return ''
         if (/^remember\b/i.test(message)) return ''
         return relationReader(memory)(message, previous)
       },
       memoryEdit(message, memory) {
+        if (
+          /^(?:(?:honestly|well|actually)[, ]+)?(?:it|today|i|we) (?:has|have|had) (?:been |a |an |such )/i.test(
+            message,
+          )
+        )
+          return memory
         if (/^forget (?:my notes|what i (?:said|told you)|everything)[.!]?$/i.test(message)) return ''
         const fact =
           message.match(/^remember(?: that| this)?(?:\s*:\s*|\s+)(.+)$/i)?.[1]?.trim() ??
@@ -215,7 +229,8 @@ export function conversation(source, artifact, readMessage, questions, features,
         setText('')
         return false
       },
-      discuss(prompt, subject, lastAnswer, evidence, message) {
+      discuss(prompt, subject, lastAnswer, evidence, message, earlier, follow, sourceName, person) {
+        nextFollow = ''
         origin = ''
         const local = compose?.(message)
         if (local) {
@@ -223,14 +238,14 @@ export function conversation(source, artifact, readMessage, questions, features,
           nextTopic = ''
           return local
         }
-        if (evidence && subject.startsWith('wiki ')) {
-          const title = subject.slice(5)
+        if (evidence && subject.startsWith('web ')) {
+          const title = subject.slice(4)
           const answer = compose?.(message, title, evidence)
           // A second sentence often identifies a founder or achievement.
           // Quote it verbatim if this is asking about the same article.
           const excerpt = followUpExcerpt(prompt, evidence)
           if (answer || excerpt || confirmation(prompt)) {
-            origin = 'Wikipedia'
+            origin = sourceName
             nextTopic = subject
             if (answer || excerpt) return answer || excerpt
             const sentences = evidence.split(/(?<=[.?!])\s+(?=\p{Lu})/u)
@@ -238,30 +253,36 @@ export function conversation(source, artifact, readMessage, questions, features,
             if (/^(more|tell me more|go on|what else)$/.test(prompt))
               return (
                 extra ||
-                'That’s all I have from the Wikipedia summary for ' +
+                'That’s all I have from ' +
+                  sourceName +
+                  ' for ' +
                   title +
                   '. What detail are you curious about?'
               )
-            return 'My source is the Wikipedia summary for ' + title + '. It says “' + sentences[0] + '”'
+            return 'My source is ' + sourceName + ' for ' + title + '. It says “' + sentences[0] + '”'
           }
           if (
             /^(?:when|what year|where|how old|who founded|what is) .*\b(?:she|he|it|they|her|him)\b/.test(
               prompt,
             )
           ) {
-            origin = 'Wikipedia'
+            origin = sourceName
             nextTopic = subject
-            return 'I couldn’t verify that detail from the Wikipedia summary for ' + title + '.'
+            return 'I couldn’t verify that detail from ' + sourceName + ' for ' + title + '.'
           }
         }
         const builtin = dialogue?.subjectOf(
-          casual(prompt).replace(
-            /^(?:and |now |no )?(?:how about|what about|tell me about|i meant) /,
-            'explain ',
-          ),
+          casual(prompt)
+            .replace(/^(?:(?:no )?sorry |but )+/, '')
+            .replace(/^(?:and |now |no )?(?:how about|what about|tell me about|i meant) /, 'explain '),
         )
-        const ref = reference?.(prompt, subject, builtin ? null : nouns, atlas)
+        const corrected = /^(?:no |but )?sorry |^(?:no )?i (?:meant|mean|was asking about) /.test(prompt)
+        const ref =
+          corrected && builtin
+            ? null
+            : reference?.(prompt, subject, builtin ? null : nouns, atlas, follow)
         if (ref) {
+          nextFollow = ref.follow ?? ''
           nextTopic = !ref.topic || ref.topic.startsWith('atlas ') ? ref.topic : 'ref ' + ref.topic
           origin = ref.by
           return ref.answer
@@ -276,11 +297,18 @@ export function conversation(source, artifact, readMessage, questions, features,
               : 'What would you like me to check?')
           )
         }
-        const result = dialogue?.turn(prompt, subject)
+        const display = subject.startsWith('atlas ')
+          ? atlas?.display(subject)
+          : /^(?:web|ref) /.test(subject)
+            ? subject.replace(/^\w+ /, '')
+            : ''
+        const result = dialogue?.turn(prompt, subject, { lastAnswer, earlier, follow, person, display })
+        nextFollow = result?.follow ?? ''
         nextTopic = result?.topic ?? dialogue?.subjectOf(prompt) ?? ''
         return result?.answer ?? ''
       },
       subjectAfter: () => nextTopic,
+      followAfter: () => nextFollow,
       attribution: () => origin,
       recall: (prompt) =>
         /^(?:(?:do you )?remember my name|who am i|what(?: is|'s) my name|tell me my name|what did i say my name was)$/.test(
@@ -354,9 +382,12 @@ export function conversation(source, artifact, readMessage, questions, features,
   return Object.assign(app, {
     engine: ask.engine,
     setText,
-    async acceptWebResult(title, answer, question = '') {
+    async acceptWebResult(title, answer, question = '', source = 'Wikipedia') {
       if (
         lookup ||
+        typeof source !== 'string' ||
+        !source ||
+        source.length > 64 ||
         typeof title !== 'string' ||
         !title ||
         title.length > 160 ||
@@ -367,7 +398,7 @@ export function conversation(source, artifact, readMessage, questions, features,
         answer.length > 3000
       )
         throw Error('Invalid lookup')
-      online = { title, answer, question }
+      online = { title, answer, question, source }
       try {
         await app.dispatch('webResult')
       } finally {

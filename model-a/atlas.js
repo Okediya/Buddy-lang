@@ -351,6 +351,7 @@ export function atlasReader(data, model, training) {
     if (keys.some((k) => !Object.hasOwn(values, k) || !values[k])) return
     return {
       answer: text.replace(/@([a-z]+)/g, (_, key) => values[key]),
+      follow: prompt,
       topic: 'atlas ' + id,
       by: credits[id[0]],
     }
@@ -377,13 +378,13 @@ export function atlasReader(data, model, training) {
       by: 'Buddy reference',
     }
   }
-  return function lookup(message, previous = '', now = new Date()) {
+  function lookup(message, previous = '', now = new Date(), follow = '') {
     let q = normalize(message)
       .replace(/^(?:(?:and|so|please|hey|actually|can you|could you|do you know) )+/, '')
       .replace(/^(?:tell me |show me )(?=who |what |when |where |which |how )/, '')
       .replace(/^what's /, 'what is ')
       .replace(/^(?:whos|who's) /, 'who is ')
-      .replace(/ (?:please|exactly|actually)$/, '')
+      .replace(/ (?:please|exactly|actually|again)$/, '')
       .replace(/\b(?:exactly|actually|really) (?=(?:is|was|did) )/, '')
       .replace(/^what about /, 'tell me about ')
       .replace(/^how about /, 'tell me about ')
@@ -403,6 +404,20 @@ export function atlasReader(data, model, training) {
     }
     const prev =
       previous.startsWith('atlas ') && !previous.startsWith('atlas ?') ? previous.slice(6) : ''
+    if (prev && follow.includes('entity')) {
+      const change =
+        /^(?:(?:and|now) )?(?:what about |how about |and |for |i meant )(.+?)(?: instead| then)?$/.exec(
+          normalize(message).replace(/^and for /, 'for '),
+        )
+      if (change) {
+        const matches = ids(change[1]).filter((id) => id[0] === prev[0])
+        if (matches.length) return choices(matches, follow, now)
+      }
+    }
+    if (prev)
+      q = q
+        .replace(/^(?:what|which) currency do (?:people|they) use there$/, 'what currency does it use')
+        .replace(/\bdoes that have$/, 'does it have')
     if (prev && confirmation(message)) return phrased(prev, 'more about entity', now)
     if (
       prev &&
@@ -488,4 +503,6 @@ export function atlasReader(data, model, training) {
       }
     }
   }
+  lookup.display = (subject) => get(subject.slice(6))?.[0] ?? ''
+  return lookup
 }

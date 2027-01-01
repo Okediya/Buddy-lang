@@ -6,7 +6,7 @@ import { sourceControls } from './source.js'
 import { conversation } from './session.js'
 import source from '../examples/chat/assistant.buddy'
 import { updates } from './updates.js'
-import { articleURL, publicTopic, wikipedia } from './web.js'
+import { referenceControls } from './reference-controls.js'
 import { silk } from './silk.js'
 import { voiceControls } from './voice.js'
 
@@ -113,6 +113,15 @@ function setBusy(value) {
 }
 const webKey = 'buddy.model-a.web'
 let web = true
+const references = referenceControls({
+  $,
+  node,
+  external,
+  actions,
+  scroll,
+  app: () => app,
+  online: () => web && navigator.onLine && !app.state().reading,
+})
 try {
   web = localStorage.getItem(webKey) !== 'off'
 } catch {
@@ -121,14 +130,15 @@ try {
 function renderWeb() {
   const paused = !navigator.onLine || app?.state().reading
   const active = web && !paused
+  if (!active) references.stop()
   $('web').disabled = busy || paused
   $('web').setAttribute('aria-pressed', String(active))
   $('web').title = paused
     ? 'Available online without an attachment'
     : active
-      ? 'Turn off automatic Wikipedia searches'
-      : 'Turn on automatic Wikipedia searches'
-  $('privacy-label').textContent = active ? 'Auto-search Wikipedia' : 'On this device'
+      ? 'Turn off automatic web searches'
+      : 'Turn on automatic web searches'
+  $('privacy-label').textContent = active ? 'Auto-search web' : 'On this device'
   $('privacy-label')
     .previousElementSibling.querySelector('use')
     .setAttribute('href', active ? '#globe' : '#lock')
@@ -157,57 +167,6 @@ function external(label, href) {
   a.rel = 'noopener noreferrer'
   return a
 }
-function cite(item, title, excerpt) {
-  const citation = node('div', '', 'wiki-link')
-  citation.append(
-    external('Wikipedia · ' + title + ' ↗', articleURL(title)),
-    ' · ',
-    external('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'),
-  )
-  if (item.text !== excerpt) {
-    const details = node('details', '', 'reference')
-    details.append(node('summary', 'Source excerpt'), node('p', excerpt))
-    citation.append(details)
-  }
-  item.col.append(citation)
-}
-async function lookup(item, query) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 14000)
-  const cancel = node('button', 'Stop', 'related')
-  cancel.onclick = () => controller.abort()
-  item.answer.textContent = 'Looking up “' + query + '” on Wikipedia…'
-  item.col.append(cancel)
-  scroll()
-  try {
-    const result = await wikipedia(query, controller.signal, (text) => {
-      item.answer.textContent = text
-      scroll()
-    })
-    controller.signal.throwIfAborted()
-    await app.acceptWebResult(result.title, result.answer, current)
-    item.answer.textContent = item.text = app.state().response
-    cite(item, result.title, result.answer)
-    actions(item, item.text === result.answer ? 'Wikipedia excerpt' : 'Model A · Based on Wikipedia')
-    scroll()
-    return true
-  } catch {
-    item.answer.textContent = item.text
-    item.col.append(
-      node(
-        'div',
-        controller.signal.aborted
-          ? 'Search stopped.'
-          : 'I couldn’t find a matching article. Try a specific name or title.',
-        'reference',
-      ),
-    )
-    return false
-  } finally {
-    clearTimeout(timer)
-    cancel.remove()
-  }
-}
 async function submit(text) {
   if (!app || busy || !text.trim()) return
   voice.stop()
@@ -215,7 +174,7 @@ async function submit(text) {
   setBusy(true)
   current = text.trim()
   try {
-    // Wait for local facts before deciding whether a web request is necessary.
+    // Keep local answers available even if online services fail.
     if (!app.state().reading && !/^(?:hi|hey|hello)[!.]?$/i.test(current)) await englishReady
     await app.dispatch('send')
     const {
@@ -231,10 +190,7 @@ async function submit(text) {
       focus,
       entry,
       dialogue,
-      unresolved,
       origin,
-      subject,
-      evidence,
     } = app.state()
     input.value = ''
     document.body.classList.add('chat')
@@ -242,8 +198,7 @@ async function submit(text) {
     log.append(node('div', current, 'message user'))
     const item = assistant()
     item.text = response
-    const query = !reading && unresolved && web && navigator.onLine ? publicTopic(current) : ''
-    if (query && (await lookup(item, query))) {
+    if (await references.answer(item, current)) {
       fit()
       return
     }
@@ -270,7 +225,7 @@ async function submit(text) {
       const [summary, proof] = response.split('\n\n')
       item.answer.append(node('strong', summary), node('div', proof, 'support'))
     } else item.answer.textContent = response
-    if (origin === 'Wikipedia' && evidence) cite(item, subject.slice(5), evidence)
+    references.supplement(item, current)
     if (relatedPrompt) {
       const label = relatedPrompt[0].toUpperCase() + relatedPrompt.slice(1)
       const retry = button(label, 'up', () => submit(label), true)
@@ -338,6 +293,7 @@ $('new').onclick = async () => {
   voice.stop()
   say()
   if (!$('update-ready').hidden) return location.reload()
+  references.reset()
   if (app) await app.dispatch('clear')
   sourceUI.reset()
   renderWeb()

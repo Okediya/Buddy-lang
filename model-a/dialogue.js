@@ -96,18 +96,34 @@ function replies(source) {
 // subject must not disappear merely because its tokens are out of vocabulary.
 const cues = {
   simplify:
-    /\b(simple|simply|simplify|easier|easy|simpler|mean|english|shorter|words|kid|child|five|get|understand|break|rephrase|confused|summarize|nutshell|eli5|tldr|another way|saying|plain language|layman's)\b/,
-  example: /\b(examples?|instance|practice|real life|where|use|like what|look like)\b/,
+    /\b(simple|simply|simplify|easier|easy|simpler|mean|english|shorter|words|kid|child|five|get|understand|break|rephrase|confused|lost|complicated|summarize|nutshell|eli5|tldr|another way|saying|plain language|layman's)\b/,
+  example:
+    /\b(examples?|instance|practice|real life|where|use|used|useful|good for|situation|in action|scenario|illustration|like what|look like|different one|another one)\b/,
   deeper:
     /\b(why|happen|happens|how|causes|deeper|details?|depth|more|elaborate|continue|expand|further|go on|next)\b/,
-  code: /\b(code|program|buddy)\b/,
+  code: /\b(code|program|buddy|coded)\b/,
   recap: /\b(ask|asked|asking|topic|question|recap|discussing|talking|talk|where were|saying)\b/,
   repair: /\b(missed|wrong|misunderstood|not|isn't|don't|didn't)\b/,
   overwhelmed:
-    /\b(pressure|worried|overwhelm\w*|stress\w*|bad day|rough|anxious|lot|tough|vent|down|hard|not doing great|full|too much)\b/,
-  work: /\b(work|school|exams|studies|job|boss|deadline\w*|tasks|workload)\b/,
+    /\b(pressure|worried|overwhelm\w*|stress\w*|day|rough|tired|drain\w*|worn out|exhaust\w*|low|burn\w* out|not okay|anxious|lot|tough|vent|down|hard|not doing great|full|too much)\b/,
+  work: /\b(work|school|exams|studies|job|boss|manager|deadline\w*|tasks|workload)\b/,
   plan: /\b(plan|started|advice|handle|start|should|next|fix|figure|now)\b/,
-  listen: /\b(vent|listen|talk|explain|advice)\b/,
+  listen: /\b(vent|listen|talk|explain|advice|chest|hear me|let it out)\b/,
+  thanks: /\b(thanks|thank|appreciate|cheers|appreciated)\b/,
+  ack: /\b(got it|sense|understand|helped|helps|i see|cool|interesting|great|awesome|nice|perfect|alright|fair enough|wow|okay|ok|i like|i get it|clears it up)\b/,
+  accept:
+    /^(?:yes|yeah|sure|ok|yep|absolutely|alright|go |let's|please do|sounds good|that sounds good|i'd like that|i would like that|i'm ready|do it)\b/,
+  decline:
+    /^(?:no|not now|nope|nah|stop|forget it|never ?mind|maybe|i don't need help|that's (?:all|enough)|leave it|i'm good for now|let's stop|let's leave it|all good for now)\b/,
+  change: /\b(topics?|subject|something else|something different|start over|move on)\b/,
+  back: /\b(back|previous|earlier|before that|return)\b/,
+  chat: /\b(chat|talk|there|tell you|ask you|chatting|conversation)\b/,
+  good: /\b(good|well|fine|great|happy|not bad|excited|nice|doing okay)\b/,
+  jobwin: /\b(job|hired|promotion|start work)\b/,
+  mixed: /\b(nervous|worried|scared|both)\b/,
+  dayone: /\b(first day|day one|new job|prepare|starting)\b/,
+  run: /\b(run|try|paste|execute|test|use this code|code go)\b/,
+  lonely: /\b(lonely|alone|left out|no one|nobody|miss my|someone to talk)\b/,
   coding: /\b(coding|code|programming|programmer|coded)\b/,
   offline: /\b(offline|wifi|connection|data|internet|network|airplane)\b/,
   english: /\b(english|dictionary)\b/,
@@ -130,7 +146,7 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
   const lookup = (key, topic) => rows.get(key + ' ' + topic) ?? ''
   const custom = new Map()
   for (const [label, answer] of rows) {
-    if (!label.includes(' ') || /^(?:simplify|example|deeper) /.test(label)) continue
+    if (!label.includes(' ') || /^(?:simplify|example|deeper|alternate) /.test(label)) continue
     const topic = [...topics].find((t) => (' ' + label + ' ').includes(' ' + t + ' ')) ?? ''
     custom.set(label, { answer, topic })
   }
@@ -156,6 +172,24 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
   }
   function classify(s) {
     const compact = s
+      .replace(/^(?:no sorry |sorry |wait |honestly |guess what |oh |but )+/, '')
+      .replace(/ (?:though|for me|again|exactly|specifically)$/, '')
+      .replace(
+        /\b(?:as if|like) (?:i was|i were|i am|i'm) (?:a )?(?:child|kid|beginner)\b/,
+        'like i am five',
+      )
+      .replace(/^how do they (work|learn|function)$/, 'how does it $1')
+      .replace(/\b(?:tough|difficult|bad) day\b/, 'rough day')
+      .replace(
+        /^(?:can|could|would) you (?:please )?(?:give|show) me (?:some |the )?(?:buddy )?(?:source )?code\b/,
+        'show me the code',
+      )
+      .replace(/\beveryday life\b/g, 'real life')
+      .replace(/\b(?:scenario|situation) from real life\b/, 'real life example')
+      .replace(
+        /\b(?:my manager|my boss) .*(?:tasks|more to do|more work)$/,
+        'my boss keeps adding more work',
+      )
       .replace(/^(?:i am|i'm)(?: feeling)? (overwhelmed|anxious|worried|stressed)\b/, 'i feel $1')
       .replace(/^how about (.*\bexamples?)$/, 'give me $1')
       .replace(/^(?:can|could|would) you (?:please )?remind me /, 'remind me ')
@@ -175,20 +209,117 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
       return ''
     if (
       /\b(?:never|not|no|don't|can't|isn't)\b/.test(compact) &&
-      !['repair', 'simplify', 'coding', 'listen', 'offline'].includes(text)
+      ![
+        'repair',
+        'simplify',
+        'coding',
+        'listen',
+        'offline',
+        'decline',
+        'overwhelmed',
+        'good',
+        'lonely',
+      ].includes(text)
     )
       return ''
     return text
   }
   // All state lives in the Buddy app. Both a topic change and an answer
   // are derived from the same input, even when several tabs are open.
-  function turn(prompt, previous) {
+  function turn(
+    prompt,
+    previous,
+    { lastAnswer = '', earlier = '', follow = '', person = '', display = '' } = {},
+  ) {
     const text = casual(prompt)
+      .replace(/^(?:(?:no |but )?sorry |wait |but )+/, '')
+      .replace(/ sorry$/, '')
+      .replace(/^(?:i was asking about|i was referring to|i meant to ask about) /, 'i meant ')
     if (!text || text.length > 512 || words(text).length > 34) return null
     const isWord = previous.startsWith('word ')
     const subject = isWord ? previous.slice(5) : previous
-    const result = (answer, topic = previous) => (answer ? { answer, topic } : null)
+    const result = (answer, topic = previous, next = '') =>
+      answer ? { answer, topic, follow: next } : null
     const simple = (topic) => lookup('simplify', topic)
+    const action = classify(text)
+    const lesson = (key) => {
+      let chosen = key
+      if (key === 'example' && (follow === 'example' || lastAnswer === lookup('example', subject)))
+        chosen = 'alternate'
+      if (lastAnswer === lookup(chosen, subject)) chosen = key === 'simplify' ? 'example' : 'deeper'
+      const response = lookup(chosen, subject) || lookup(key, subject)
+      return result(
+        response === lastAnswer ? 'Which part of ' + subject + ' should we focus on?' : response,
+        subject,
+        chosen,
+      )
+    }
+    if (/^(?:is )?buddy lang (?:is |can be )?(?:the |a )?dataset(?: now)?$/.test(text))
+      return result(rows.get('datasetQuestion'), 'dataset')
+    if (action === 'change') return result(rows.get(action), '')
+    if (action === 'back')
+      return result(
+        simple(earlier) || 'Which earlier topic would you like to return to?',
+        simple(earlier) ? earlier : previous,
+      )
+    if (action === 'recap') {
+      const label = display || (topics.has(subject) || isWord ? subject : '')
+      return result(
+        label
+          ? 'We were talking about ' + label + '.'
+          : 'We haven’t picked a topic yet. What would you like to talk about?',
+        previous,
+        follow,
+      )
+    }
+    if (action === 'thanks' || action === 'ack') {
+      let answer = rows.get(action)
+      if (action === 'thanks' && person) answer = 'You’re welcome, ' + person + '.'
+      if (action === 'ack' && !previous) answer = 'What’s on your mind?'
+      if (answer === lastAnswer)
+        answer = action === 'thanks' ? 'Anytime.' : 'What would you like to explore next?'
+      return result(answer, previous, follow)
+    }
+    if (action === 'decline') return result(rows.get(action), previous)
+    if (action === 'accept') {
+      if (follow === 'offerCode') return result(checkedCode(subject), subject, 'code')
+      if (previous === 'work') return result(rows.get('workChoice'))
+      if (['chat', 'listen', 'lonely', 'overwhelmed'].includes(subject))
+        return result(rows.get('listen'), 'listen')
+      if (topics.has(subject)) return lesson('example')
+      return result(rows.get(action))
+    }
+    if (action === 'run')
+      return follow === 'code' || /^(?:app|chat|world|model|voice|painting) "/.test(lastAnswer)
+        ? result(rows.get('run'))
+        : null
+    if (action === 'coding') return result(rows.get('coding'), 'programming', 'offerCode')
+    if (action === 'mixed')
+      return result(rows.get(previous === 'jobwin' ? 'mixed' : 'mixedFeeling'), 'mixed')
+    if (
+      action === 'dayone' &&
+      !['jobwin', 'mixed'].includes(previous) &&
+      !/first day|day one|new job/.test(text)
+    )
+      return null
+    if (action === 'work' && previous === 'listen') return result(rows.get('listeningWork'), 'listen')
+    if (
+      action === 'work' &&
+      /\b(?:rough|difficult|hard|bad|tough|stressful|exhausting|long) day\b/.test(text)
+    )
+      return result(rows.get('roughDay'), 'work')
+    if (action === 'listen' && previous === 'listen') return result(rows.get('listeningMore'))
+    if (['good', 'chat', 'jobwin', 'dayone', 'lonely', 'listen', 'overwhelmed'].includes(action))
+      return result(rows.get(action), action)
+    if (
+      simple(subject) &&
+      (action === 'example' || action === 'deeper' || action === 'simplify') &&
+      !shift.test(text) &&
+      !exampleOf.test(text) &&
+      !level.test(text) &&
+      !/\b(?:different from|compare|versus|instead|difference between)\b/.test(text)
+    )
+      return lesson(action)
     const connected = text
       .replace(/\b(?:it|that|this)\b/g, subject)
       .replace(/\b(?:is|does) (.+) (?:spinning|rotating|rotate)$/, 'does $1 spin')
@@ -219,7 +350,7 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
       return result(rows.get('offline'), '')
     const describe = (topic) => simple(topic) || dictionary()?.lookup(topic, '') || ''
     const change = text.match(shift)
-    if (/^(?:can you )?tell me more$/.test(text) && !isWord) return result(lookup('example', subject))
+    if (/^(?:can you )?tell me more$/.test(text) && !isWord) return lesson('example')
     const example = text.match(exampleOf)
     const program = text.match(codeFor)
     if (program && programs.has('code ' + canonical(program[1]))) {
@@ -261,21 +392,14 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
     }
     if (named && (level.test(text) || text === named || !resolve(text)))
       return result(simple(named), named)
-    const action = classify(text)
     if (!action) return null
-    if (action === 'recap')
-      return result(
-        subject
-          ? 'We were talking about ' + subject + '.'
-          : 'We haven’t picked a topic yet. What would you like to talk about?',
-      )
     if (action === 'repair') return result(rows.get(action))
     if (action === 'code')
       return result(
         checkedCode(subject) ??
-          (subject
+          (display || isWord || topics.has(subject)
             ? 'I don’t have a checked Buddy example for ' +
-              subject +
+              (display || subject) +
               ' yet. I can show code for a loop, a counter or a small chatbot.'
             : ''),
       )
@@ -293,7 +417,7 @@ export function dialogueReader({ model, lessons, code, codeModel }, resolve, dic
           return result('Related words for ' + subject + ' include ' + sense.synonyms.join(', ') + '.')
         return null
       }
-      return result(lookup(action, subject))
+      return lesson(action)
     }
     return result(rows.get(action), action === 'coding' ? 'programming' : action)
   }

@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#fcfcfe" />
     <meta
       name="description"
-      content="Meet Model A, an offline-capable chat assistant built with Buddy Lang. Run a small transformer on your own device, with automatic Wikipedia lookup when online."
+      content="Meet Model A, a chat assistant built with Buddy Lang. Run a small transformer offline, check public sources online and save references on your device."
     />
     <title>Model A · Buddy</title>
     <link rel="icon" href="./buddy.svg" />
@@ -124,7 +124,7 @@
             <button
               type="button"
               id="web"
-              aria-label="Automatic Wikipedia lookup"
+              aria-label="Automatic web lookup"
               aria-describedby="privacy-label"
               aria-pressed="false"
               title="Web answers"
@@ -201,6 +201,19 @@
       </button>
       <img src="./buddy.svg" width="52" height="52" alt="" />
       <h2 id="title">Model A</h2>
+      <section class="updates" id="learning">
+        <label><input type="checkbox" id="learn-web" checked /> Learn from web answers</label>
+        <p>
+          Keep up to 64 matching results or dismissals in this browser for 30 days, across chats. Your
+          ratings help choose sources for similar questions. Turn this off to pause saving and reuse.
+        </p>
+        <details>
+          <summary id="saved-count"></summary>
+          <ul id="saved-topics"></ul>
+        </details>
+        <button id="forget-web">Clear saved results and ratings</button>
+        <p id="learning-status" role="status"></p>
+      </section>
       <section class="updates">
         <strong>English included</strong>
         <p id="atlas-status">Loading offline world facts…</p>
@@ -230,11 +243,11 @@
         clears messages and notes.
       </p>
       <p>
-        With Web on, Model A automatically sends search terms from unanswered factual questions to
-        English Wikipedia. Earlier messages and saved notes stay here. Attaching text pauses searches.
-        The filter can miss sensitive details. For private questions, turn off the globe before sending.
-        This browser remembers your choice. Model A can misunderstand questions or give incorrect
-        answers.
+        With Web on, Model A sends topics from factual questions to Wikipedia and one of DuckDuckGo
+        Instant Answers, Open Library, Crossref or Free Dictionary. They receive your IP address. Earlier
+        messages and notes stay here. Attaching text pauses searches. The filter can miss sensitive
+        details. For private questions, turn off the globe before sending. This browser remembers your
+        choice. Model A can misunderstand questions or give incorrect answers.
       </p>
       <p>
         <a href="https://github.com/Okediya/Buddy-lang/blob/main/CHAT.md" target="_blank" rel="noopener"
