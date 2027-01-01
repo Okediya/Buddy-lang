@@ -113,7 +113,8 @@
     "scripts/nano-gpu-prepare.mjs",
     "scripts/nano-gpu-export.mjs",
     "notebooks/Buddy-Nano-GPU.ipynb",
-    "scripts/nano-human-dialogues.mjs"
+    "scripts/nano-human-dialogues.mjs",
+    "scripts/nano-mix-dialogues.mjs"
   ],
   "scripts": {
     "dev": "vite",

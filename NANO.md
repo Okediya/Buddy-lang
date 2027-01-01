@@ -320,3 +320,11 @@ node scripts/nano-gpu-export.mjs human-meta.json human.f32 human-metrics.json hu
 ```
 
 Evaluate against separate multi-turn generation checks, not validation loss alone, before considering any release.
+
+### Human-only fine-tuning result
+
+The second T4 run started from the text-pretrained checkpoint, ran two epochs over the 315,248-position human corpus (283,829 supervised tokens each epoch), and reduced independent human-dialogue validation loss from 5.56280 to 4.78171. Both epochs ran at about 29–30k input positions per second. However, the quantitative generation check was **0/24**, and manual inspection showed extreme repetitive, incoherent replies. This is not a releasable model. A lower held-out teacher-forced loss did not transfer to autoregressive conversational quality.
+
+A separate conservative replay experiment uses the original extended 2,048-position Nano weights rather than the text-pretrained checkpoint, combines the original pilot's replay with the human dialogue corpus, deduplicates normalized openings with validation priority, and runs one epoch at learning rate 0.00003. The preparation script produced 1,798 training conversations, 75 validation conversations, 384,855 input positions, and 52 training sequences of at least 1,000 positions. The existing release and both previous experiments remain unchanged.
+
+The conservative replay GPU run processed 384,855 input positions (323,577 supervised) in one epoch at 27,674 positions/second. Held-out mixed loss decreased from 9.50019 to 6.34450. It scored 6/24 on the same multi-turn generation probes: it recovered greetings and familiar factual answers, but failed personal fact recall and quickly repeated or drifted after follow-ups. It is not an improvement over the original release (7/24) or the untrained context extension (10/24). None of the experimental weights are promoted. These tests do not isolate model-size limitations from data limitations; the next meaningful experiment should compare a fresh, much more diverse pretraining corpus and a larger model, rather than repeat the same checkpoint fine-tuning.
