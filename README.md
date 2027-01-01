@@ -10,7 +10,7 @@ Our goal is for AI to observe a real event, recreate it in editable Buddy code, 
 
 Model A is a small experimental transformer trained from scratch on 1,859 examples. Try “Explain model weights” or ask it to draw a blue ball, then say “Make it red”. It generates Buddy code on your device and works offline after the first load. The [evaluation](CHAT.md#what-we-tested) shows where it still struggles. Buddy Lang 0.6.1 includes the original 573,541 weights, the full training set and a [C engine](src/chat/core.c) for training and inference. It runs on the CPU through bundled WebAssembly or as a directly compiled executable. The default needs no Python, GPU or API key.
 
-**[Model A Nano](NANO.md)** generates short replies offline with 10 million parameters. We trained it from scratch twice. The second run used 6,248 conversations, including [everyday exchanges written in Buddy](examples/nano/everyday.buddy). It can combine familiar details and still makes mistakes on unfamiliar names and topics. [Compare both runs](NANO.md#the-second-run) or [train a practice model](NANO.md#write-conversations-in-buddy) with two `.buddy` files. Use this checkout for Nano.
+**[Model A Nano](NANO.md)** generates short replies offline with 10 million parameters. We trained it from scratch twice. The second run used 6,248 conversations, including [everyday exchanges written in Buddy](examples/nano/everyday.buddy). It can combine familiar details and still makes mistakes on unfamiliar names and topics. [Compare both runs](NANO.md#the-second-run) or [train a practice model](NANO.md#write-conversations-in-buddy) with two `.buddy` files. Use Buddy Lang 0.7.0 or this checkout for Nano.
 
 **Offline conversation** · [Model A](https://getbuddyai.app/model-a/) includes English automatically. Wait for **Ready offline** once, then reopen the same address in your browser. Try “What is a loop?” → “Show me the code” → “What about a function instead?” The web app uses about 10.5 MB of offline files. It checks for published updates when online. New versions take effect in a fresh chat. If you have an older copy, open [the update link](https://getbuddyai.app/model-a/latest/).
 
@@ -20,7 +20,7 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 **Answers from evidence** · Try “How many years between 1903 and 1969?” offline. A [small Buddy transformer](examples/chat/answers.buddy) learns to compose short answers about people, organizations and dates. The app copies names and dates from the source and calculates elapsed years on your device. [Train it locally](CHAT.md#train-the-answer-model).
 
-**Buddy programs as training data** · A [113,047-parameter conversation model](examples/chat/dialogue.buddy) learns to recognize follow-ups from 846 prompts. A second model learns from [eight checked Buddy programs](scripts/lesson-code.mjs), including a chatbot, a painting and an animated scene. The app checks its generated code against the example before showing it. [See how to retrain both models and what was tested](CHAT.md#use-buddy-programs-as-training-data). These experiments and the [compact export tools](CHAT.md#make-an-offline-model-smaller) are in this checkout. The npm 0.6.1 release uses the original full-precision model.
+**Buddy programs as training data** · A [113,047-parameter conversation model](examples/chat/dialogue.buddy) learns to recognize follow-ups from 846 prompts. A second model learns from [eight checked Buddy programs](scripts/lesson-code.mjs), including a chatbot, a painting and an animated scene. The app checks its generated code against the example before showing it. [See how to retrain both models and what was tested](CHAT.md#use-buddy-programs-as-training-data). These experiments and the [compact export tools](CHAT.md#make-an-offline-model-smaller) ship with Buddy Lang 0.7.0.
 
 **Connect facts** · Try “Kira is faster than Ana. Drew is slower than Ana. Who is the fastest?” Then ask “Who is the slowest?” The app quotes the facts it used. A [second model trained in Buddy Lang](examples/ml/relations.buddy) learns how directions combine along a chain of up to six facts. [See how to retrain it and what the tests cover](CHAT.md#connect-facts-offline).
 
@@ -32,7 +32,7 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 [Explore First Bounce](https://buddy-first-bounce.lemonydoor128.chatgpt.site/) · [Train from a scene](#train-a-model-from-a-buddy-scene) · [Test on a real recording](#test-on-a-real-recording) · [Dataset format](DATASET.md)
 
-**0.6.1 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
+**0.7.0 · developer preview** · [Agent guide](AGENTS.md) · [Models and PyTorch](AI.md) · [Apps and scripting](APPS.md) · [2D painting](PAINTING.md) · [3D reference](LANGUAGE.md)
 
 [Open the playground](https://getbuddyai.app/buddy-lang/) · [Watch the 30-second demo](https://getbuddyai.app/buddy-lang/buddy-lang.mp4) · [Beginner tutorials](TUTORIALS.md) · [Public roadmap](ROADMAP.md)
 
@@ -40,7 +40,7 @@ Model A is a small experimental transformer trained from scratch on 1,859 exampl
 
 [Voice playground](https://getbuddyai.app/buddy-lang/#voice) lets you code conversations and sound effects, then save a stereo WAV. [Listen to the demo](https://getbuddyai.app/buddy-lang/lights-out.wav) or [learn the syntax](VOICE.md).
 
-**New in 0.6.1** · [Train a chat model](CHAT.md) with up to 2,048 prompts or try the updated Model A offline.
+**New in 0.7.0** · [Try Model A Nano](https://getbuddyai.app/model-a-nano/), [compare both runs](https://getbuddyai.app/model-a-nano/comparison/) or [train a model on multi-turn conversations](NANO.md#write-conversations-in-buddy).
 
 You can also generate [labeled datasets](DATASET.md), simulate falling objects, or try [timed speech and instrument notes](VOICE.md). The public playground trains dense models. Run chat training and dataset generation locally.
 
@@ -69,7 +69,7 @@ Try **3D scene**, **2D art**, **Voice**, **Web app**, **ML model** or **PyTorch*
 With Node.js 22.13 or newer, install the CLI and try a bundled example.
 
 ```sh
-npm install buddy-lang@0.6.1
+npm install buddy-lang@0.7.0
 npx buddy --help
 npx buddy render node_modules/buddy-lang/examples/paintings/sunset.buddy > sunset.png
 npx buddy run node_modules/buddy-lang/examples/ml/xor.buddy

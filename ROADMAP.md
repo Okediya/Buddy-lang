@@ -1,11 +1,12 @@
 # Buddy Lang roadmap
 
-**0.6.1 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
+**0.7.0 developer preview** · [Try it](https://getbuddyai.app/buddy-lang/) · [Releases](https://github.com/Okediya/Buddy-lang/releases) · [Report an issue](https://github.com/Okediya/Buddy-lang/issues)
 
 The preview is for experiments and small projects. Priorities can change with feedback. Future work has no promised dates. We track each area by what someone can reproduce today and what remains to prove.
 
 | Area | Available now | Next evidence or milestone |
 |---|---|---|
+| Model A Nano | [10 million parameters, trained from scratch](NANO.md#the-second-run) with multi-turn Buddy datasets and offline inference | Test unfamiliar names, facts and variations in wording. The second run missed all eight unseen names. |
 | Language and debugging | Typed app state, functions, conditions, bounded loops, components, JSON Schema and CLI diagnostics | Check more branches before execution. Add source ranges, completions and repair examples. |
 | 2D painting | [Layered paintings](PAINTING.md), deterministic brush rendering, replay and PNG export | Improve large-program editing and brush controls. Character rigging and timeline-based 2D animation remain open. |
 | 3D, motion and games | Extruded text, scenes, controls, charts, keyframes, animated objects and offline WebM export | Test camera controls and performance on low-end phones. Prototype longer timelines and import of external 3D meshes with size limits. |

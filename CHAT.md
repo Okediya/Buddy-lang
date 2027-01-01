@@ -189,10 +189,10 @@ also "when should i water it"
 
 The first line names the model. Each `pair` teaches a prompt and a reply. An `also` line adds another way to ask the previous question. Add several examples of each idea and keep some variations separate for testing. Use data you have permission to share. Models this small can memorize exact text.
 
-Install Buddy Lang 0.6.1 with Node.js 22.13 or later. This release includes the retrained Model A, all 1,859 training examples and both C and WebAssembly builds of the chat engine. No Python, compiler, network service or GPU is needed after installation.
+Install Buddy Lang 0.7.0 with Node.js 22.13 or later. This release includes the retrained Model A, all 1,859 training examples and both C and WebAssembly builds of the chat engine. No Python, compiler, network service or GPU is needed after installation.
 
 ```sh
-npm install buddy-lang@0.6.1
+npm install buddy-lang@0.7.0
 npx buddy check node_modules/buddy-lang/examples/chat/tiny.buddy
 npx buddy train node_modules/buddy-lang/examples/chat/tiny.buddy > sprout.json
 npx buddy ask sprout.json "when should i water basil"
@@ -218,7 +218,7 @@ npx buddy train node_modules/buddy-lang/examples/chat/model-a.buddy > my-model-a
 npx buddy ask my-model-a.json "make a yellow cube"
 ```
 
-To use the same native CPU trainer we used for this release, add `--cpu`. This requires a C11 compiler named `cc`. The remaining commands run from a [Buddy Lang checkout](https://github.com/Okediya/Buddy-lang/tree/v0.6.1). Run `npm ci` once there to install build dependencies.
+To use the same native CPU trainer we used for this release, add `--cpu`. This requires a C11 compiler named `cc`. The remaining commands run from a [Buddy Lang checkout](https://github.com/Okediya/Buddy-lang/tree/v0.7.0). Run `npm ci` once there to install build dependencies.
 
 ```sh
 node bin/buddy.js train examples/chat/model-a.buddy --cpu > my-model-a.json
@@ -243,11 +243,11 @@ chat "Model A" width 96 heads 4 layers 2 epochs 32 rate 0.0016 seed 17
 | `rate` | Initial learning rate | 0.00001–0.1 |
 | `seed` | Initial random seed | 0–2147483647 |
 
-Buddy Lang 0.6.1 supports up to 2,048 prompts, 2,048 vocabulary entries including special tokens and 65,536 source characters. A question can be up to 320 characters and a reply up to 900. Together they must fit 94 tokens. Questions are normalized to lowercase Unicode words. Punctuation and case alone cannot distinguish questions. Replies split on whitespace and keep punctuation. Each reply token retains its preceding spaces.
+Buddy Lang 0.7.0 supports up to 2,048 prompts, 2,048 vocabulary entries including special tokens and 65,536 source characters. A question can be up to 320 characters and a reply up to 900. Together they must fit 94 tokens. Questions are normalized to lowercase Unicode words. Punctuation and case alone cannot distinguish questions. Replies split on whitespace and keep punctuation. Each reply token retains its preceding spaces.
 
 ## Train with byte pairs
 
-In the current checkout, add `tokenizer bytepair` and the maximum number of merges to a chat header. The original tokenizer remains the default for existing programs. The npm 0.6.1 release predates this option.
+In Buddy Lang 0.7.0, add `tokenizer bytepair` and the maximum number of merges to a chat header. The original tokenizer remains the default for existing programs.
 
 ```text
 chat "Greetings" width 16 heads 2 layers 1 epochs 100 rate 0.006 seed 17 tokenizer bytepair 64
@@ -314,7 +314,7 @@ The low-level `ask` function drops unknown words. Its `coverage` reports the fra
 
 ## Make an offline model smaller
 
-The [compact model](https://getbuddyai.app/model-a/compact.json) and the commands below require the current GitHub checkout. The published 0.6.1 CLI uses full precision. Existing downloads at [weights.json](https://getbuddyai.app/model-a/weights.json) still work with it. You can use the web app without installing anything.
+The [compact model](https://getbuddyai.app/model-a/compact.json) works with the 0.7.0 CLI. The commands below run from a checkout. Existing downloads at [weights.json](https://getbuddyai.app/model-a/weights.json) still work with it. You can use the web app without installing anything.
 
 ```sh
 node bin/buddy.js compact model-a/weights.json 6 > small.json

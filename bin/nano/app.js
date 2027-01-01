@@ -1,5 +1,9 @@
 const $ = (id) => document.getElementById(id)
 const model = JSON.parse($('model').textContent)
+if (location.protocol === 'https:' || location.protocol === 'http:') {
+  $('offline').href = location.href
+  $('offline').hidden = false
+}
 const history = []
 if (Number.isInteger(model.train))
   $('trained').textContent = model.train.toLocaleString('en-US') + ' training chats'

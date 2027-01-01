@@ -28,7 +28,7 @@ node bin/buddy.js complete model-a/pretrained/masked.json "she went [MASK] the h
 node scripts/evaluate-english.mjs model-a/pretrained/next.json
 ```
 
-Use Node.js 22.13 or later in the current checkout. The npm 0.6.1 release predates this syntax. Save a UTF-8 file with a sentence or paragraph on each line. Reserve a different file for evaluation. Use text that you have the right to use and share. Trained vocabulary lists can expose private words from your corpus.
+Use Buddy Lang 0.7.0 or later with Node.js 22.13 or later. Save a UTF-8 file with a sentence or paragraph on each line. Reserve a different file for evaluation. Use text that you have the right to use and share. Trained vocabulary lists can expose private words from your corpus.
 
 ```text
 pretrain "Model A English" objective next vocabulary 16384 width 64 window 5 epochs 4 rate 0.04 seed 17

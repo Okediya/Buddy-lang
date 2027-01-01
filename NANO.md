@@ -1,5 +1,7 @@
 # Model A Nano
 
+[Open Nano 2](https://getbuddyai.app/model-a-nano/) · [Compare the two runs](https://getbuddyai.app/model-a-nano/comparison/) · [Download weights, training code and tests](https://getbuddyai.app/model-a-nano/Model-A-Nano-2-Developer-Kit.zip)
+
 Nano is a small offline experiment in generating English from a conversation. It is a separate model from the [Model A web app](CHAT.md). It generates a reply one token at a time using its own weights. It has no lookup table of replies, online search, external AI service or access to earlier sessions.
 
 The [second run](#the-second-run) uses 6,248 training conversations. The [original run](#original-run-details) used 3,090. Both have 10 million parameters. To train a smaller network with two Buddy files, start with [writing conversations](#write-conversations-in-buddy).
@@ -119,6 +121,8 @@ Run `BUDDY_TEST_CC=1 node --test tests/nano.test.js` to include the compiled fin
 
 
 ## Write conversations in Buddy
+
+Buddy Lang 0.7.0 includes the `dialogues` syntax and `buddy-lang/nano`. Run `npm install buddy-lang@0.7.0` for the CLI and library. The examples below use the repository or developer kit. Open Nano in your browser and select **Save offline** for a single HTML file containing the trained weights.
 
 A `network` file describes the model. A `dialogues` file teaches it what an exchange sounds like. Write the user's message first and the desired reply second. The trainer predicts the replies. It reads the user's words as context.
 
