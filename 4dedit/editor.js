@@ -46,7 +46,7 @@ function medianPlate(frames){
   return{width:w,height:h,data:d}
 }
 function makeThumb(o,s,b,maxW,maxH){
-  const c=document.createElement('canvas');c.width=148;c.height=110;const x=c.getContext('2d')
+  const c=document.createElement('canvas');c.width=208;c.height=170;const x=c.getContext('2d')
   if(!b||b.confidence<.4||s.confidence<.4||s.width<2||s.height<2)return c
   const f={width:s.width,height:s.height,data:new Uint8ClampedArray(s.data)},mask=Uint8Array.from({length:s.width*s.height},(_,i)=>s.data[i*4+3])
   for(const e of b.effects)if(e.kind==='effect'&&e.effect!=='depth'&&e.effect!=='isolate')paintPixels(f,mask,e)
@@ -66,7 +66,7 @@ function makeThumb(o,s,b,maxW,maxH){
   }
   cx.putImageData(pixels,0,0)
   const tr=transformed(b),depth=b.effects.filter(e=>e.effect==='depth').at(-1)?.amount??b.depth,ratio=Math.min(104/Math.max(1,s.width)*s.boxWidth/maxW,85/Math.max(1,s.height)*s.boxHeight/maxH),w=s.width*ratio,h=s.height*ratio
-  x.save();x.translate(74+tr.dx*27,55+tr.dy*21);x.rotate(tr.rotation*Math.PI/180);x.scale(tr.scale*(.85+.15*depth),tr.scale*(.85+.15*depth));x.shadowColor='#0002';x.shadowBlur=6;x.drawImage(cut,-w/2,-h/2,w,h);x.restore();return c
+  x.save();x.translate(104+tr.dx*27,85+tr.dy*21);x.rotate(tr.rotation*Math.PI/180);x.scale(tr.scale*(.85+.15*depth),tr.scale*(.85+.15*depth));x.shadowColor='#0002';x.shadowBlur=6;x.drawImage(cut,-w/2,-h/2,w,h);x.restore();return c
 }
 function anchor(t,seekVideo=true){anchorTime=round(clamp(t,0,duration));if(seekVideo&&loaded){video.pause();video.currentTime=clamp(anchorTime,0,Math.max(0,duration-.005))}refreshSelection();refreshActiveCards();render()}
 function refreshSelection(){
@@ -82,11 +82,11 @@ function refreshActiveCards(){
 function refreshLifetime(){
   const o=current(),grid=$('lifetimeGrid');$('lifetime').hidden=!o||!o.snapshots?.length;const offset=grid.scrollLeft;grid.replaceChildren()
   if(!o||!o.snapshots?.length)return
-  const sorted=o.snapshots.slice().sort((a,b)=>a.time-b.time),maxW=Math.max(...sorted.map(s=>s.boxWidth*(stateAt(o,s.time)?transformed(stateAt(o,s.time)).scale:1))),maxH=Math.max(...sorted.map(s=>s.boxHeight*(stateAt(o,s.time)?transformed(stateAt(o,s.time)).scale:1)))
+  const sorted=o.snapshots.slice().sort((a,b)=>a.time-b.time),maxW=Math.max(...sorted.map(s=>s.boxWidth)),maxH=Math.max(...sorted.map(s=>s.boxHeight))
   $('lifeTitle').textContent=o.name+' through time';$('lifeCount').textContent=sorted.length+' sampled moments';$('lifeDescription').textContent=(o.depthEstimated?'Neural relative depth · ':'Relative depth · ')+'Swipe sideways or tap a moment to edit from there.'
   const fragment=document.createDocumentFragment()
   for(const s of sorted){
-    const b=stateAt(o,s.time),card=document.createElement('button');card.className='time-slice';card.dataset.time=s.time;card.setAttribute('aria-label','Select '+o.name+' at '+s.time.toFixed(2)+' seconds');card.onclick=()=>{if(!slid&&!exporting){anchor(s.time);card.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}}
+    const b=stateAt(o,s.time),card=document.createElement('button');card.className='time-slice';card.dataset.time=s.time;card.setAttribute('aria-label','Select '+o.name+' at '+s.time.toFixed(2)+' seconds');card.onclick=()=>{if(!slid&&!exporting&&anchorTime!==s.time){anchor(s.time);card.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}}
     const content=document.createElement('div');content.className='slice-content';content.append(makeThumb(o,s,b,maxW,maxH))
     if(!b||b.confidence<.4){card.classList.add('uncertain');const span=document.createElement('span');span.className='uncertain-text';span.textContent='Uncertain';content.append(span)}
     if(b?.effects?.length)card.classList.add('edited')
@@ -204,7 +204,7 @@ async function estimateLifetime(o){
 async function trackObject(o,b,t){
   if(tracking||exporting)return
   tracking=true;canceled=false;video.pause();$('processing').hidden=false;$('progress').value=0;refreshUI()
-  const size=Math.max(1,Math.min(88,Math.ceil(duration*6))),interval=duration/size
+  const size=Math.max(1,Math.min(88,Math.ceil(duration*6-.01))),interval=duration/size
   const times=[...Array(size+1)].map((_,i)=>round(i*interval)).filter(x=>Math.abs(x-t)>.004);times.push(round(t));times.sort((a,b)=>a-b)
   const earlier=times.filter(x=>x<t-.002).reverse(),later=times.filter(x=>x>t+.002),shots=[],plates=new Map();let count=0,lost=0
   function record(frame,box,time){shots.push(makeSnapshot(frame,box,o.appearance,time));const part=Math.round(time/duration*8);if(!plates.has(part)&&box.confidence>=.4)plates.set(part,{frame,mask:maskRegion(frame,box,o.appearance)})}
@@ -328,7 +328,7 @@ function positionRibbon(){
   }
 }
 ribbon.onscroll=positionRibbon
-ribbon.onpointerdown=e=>{slid=false;swipe={x:e.clientX,left:ribbon.scrollLeft}}
+ribbon.onpointerdown=e=>{slid=false;swipe={x:e.clientX,left:ribbon.scrollLeft,card:e.target.closest('button')}}
 ribbon.onpointermove=e=>{
   if(!swipe)return
   const dx=swipe.x-e.clientX
@@ -337,6 +337,10 @@ ribbon.onpointermove=e=>{
 }
 ribbon.onpointercancel=()=>swipe=null
 ribbon.onpointerup=()=>{
+  if(!slid&&swipe?.card&&!exporting){
+    anchor(+swipe.card.dataset.time)
+    swipe.card.scrollIntoView({inline:'center',block:'nearest'})
+  }
   if(slid&&swipe&&!exporting&&ribbon.querySelector('button')){
     const center=ribbon.scrollLeft+ribbon.clientWidth/2
     const dist=c=>Math.abs(c.offsetLeft+c.offsetWidth/2-center)
