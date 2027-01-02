@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),video=$('video'),tracker=$('trackerVideo
 const work=document.createElement('canvas'),wc=work.getContext('2d',{willReadFrequently:true}),capture=document.createElement('canvas'),cc=capture.getContext('2d',{willReadFrequently:true})
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),round=v=>Math.round(v*1000000)/1000000
 const palette=['#7565e5','#36a4b9','#e79a54','#d4678a','#6aa77c','#7c89bf']
-let url='',title='Untitled video',duration=0,objects=[],active=null,nextId=1,program=null,raf=0,tracking=false, exporting=false,canceled=false,mode='video',selection='new',drag=null,loaded=false,pair=null,poll=0,revision=0,proposal=null,toastTimer=0,depthWorker=null,depthReject=null,orbit=.5,orbitDrag=null
+let url='',title='Untitled video',duration=0,objects=[],active=null,nextId=1,program=null,raf=0,tracking=false, exporting=false,canceled=false,mode='video',selection='new',drag=null,loaded=false,pair=null,poll=0,revision=0,proposal=null,toastTimer=0,depthWorker=null,depthReject=null,orbit=.5,orbitDrag=null,audioContext=null,audioSource=null,audioOutput=null,audioDestination=null
 const current=()=>objects.find(o=>o.id===active)
 const fmt=t=>{t=Math.max(0,t||0); return String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60).toFixed(1).padStart(4,'0')}
 const status=(text)=>{$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3400)}
@@ -212,7 +212,7 @@ video.addEventListener('play',()=>{$('play').textContent='Ⅱ';$('play').setAttr
 video.addEventListener('pause',()=>{$('play').textContent='▶';$('play').setAttribute('aria-label','Play');cancelAnimationFrame(raf);render()})
 video.addEventListener('seeked',render);video.addEventListener('loadeddata',render);video.addEventListener('ended',render)
 $('scrub').oninput=e=>{video.currentTime=Number(e.target.value);render()}
-$('mute').onclick=()=>{video.muted=!video.muted;$('mute').textContent=video.muted?'×♪':'♪';$('mute').setAttribute('aria-label',video.muted?'Unmute video':'Mute video')}
+$('mute').onclick=()=>{video.muted=!video.muted;if(audioOutput)audioOutput.gain.value=video.muted?0:1;$('mute').textContent=video.muted?'×♪':'♪';$('mute').setAttribute('aria-label',video.muted?'Unmute video':'Mute video')}
 $('viewFlat').onclick=()=>switchMode('video');$('viewSpace').onclick=()=>switchMode('space')
 space.addEventListener('pointerdown',e=>{space.setPointerCapture(e.pointerId);orbitDrag={x:e.clientX,start:orbit}});space.addEventListener('pointermove',e=>{if(!orbitDrag)return;orbit=clamp(orbitDrag.start+(e.clientX-orbitDrag.x)/space.clientWidth*3,-1,1);render()});space.addEventListener('pointerup',()=>{orbitDrag=null});space.addEventListener('pointercancel',()=>{orbitDrag=null})
 function switchMode(m){mode=m;canvas.hidden=!loaded||m==='space';space.hidden=!loaded||m==='video';$('viewFlat').setAttribute('aria-pressed',String(m==='video'));$('viewSpace').setAttribute('aria-pressed',String(m==='space'));refreshUI();render()}
@@ -247,11 +247,19 @@ $('export').onclick=async()=>{
   if(!canvas.captureStream||!window.MediaRecorder){status('This browser cannot export canvas video. Try desktop Chrome.');return}
   const priorTime=video.currentTime,priorMode=mode,priorMuted=video.muted
   exporting=true;video.pause();switchMode('video');refreshUI();$('processing').hidden=false;$('cancelTrack').hidden=true;$('processingText').textContent='Exporting video in real time…';$('progress').value=0
-  let recorder,stream,sourceStream
+  let recorder,stream,sourceStream,audioCaptured=false
   try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext
+    if(AudioCtx){
+      try{
+        if(!audioContext){audioContext=new AudioCtx();audioSource=audioContext.createMediaElementSource(video);audioOutput=audioContext.createGain();audioSource.connect(audioOutput);audioOutput.connect(audioContext.destination)}
+        await audioContext.resume();audioDestination=audioContext.createMediaStreamDestination();audioSource.connect(audioDestination);audioOutput.gain.value=0
+      }catch{audioDestination=null}
+    }
     await seek(video,0);render();const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))
     stream=canvas.captureStream(30);video.muted=false
-    if(video.captureStream){sourceStream=video.captureStream();for(const track of sourceStream.getAudioTracks())stream.addTrack(track)}
+    if(audioDestination){for(const track of audioDestination.stream.getAudioTracks()){stream.addTrack(track);audioCaptured=true}}
+    else if(video.captureStream){sourceStream=video.captureStream();for(const track of sourceStream.getAudioTracks()){stream.addTrack(track);audioCaptured=true}}
     recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{videoBitsPerSecond:5000000})
     let parts=[]
     const done=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};recorder.onerror=()=>reject(Error('Video export failed'));recorder.onstop=()=>resolve(new Blob(parts,{type:'video/webm'}))})
@@ -260,9 +268,9 @@ $('export').onclick=async()=>{
     const timer=setInterval(()=>{$('progress').value=video.currentTime/duration},250)
     try{await ended}finally{clearInterval(timer)}
     recorder.stop();const recorded=await done,blob=await finalizeWebm(recorded,duration);if(!blob.size)throw Error('Export produced no video')
-    download(blob,title.replace(/[^a-z0-9_-]/gi,'-')+'-4dedit.webm');msg('Exported edited WebM.'+(sourceStream?.getAudioTracks().length?' Original audio was included.':' No source audio track was captured.'))
+    download(blob,title.replace(/[^a-z0-9_-]/gi,'-')+'-4dedit.webm');msg('Exported edited WebM.'+(audioCaptured?' Audio is included when present in the source.':' No source audio track was captured.'))
   }catch(e){msg(e.message,'buddy',true);if(recorder?.state==='recording')recorder.stop()}
-  finally{stream?.getTracks().filter(t=>t.kind==='video').forEach(t=>t.stop());sourceStream?.getTracks().forEach(t=>t.stop());exporting=false;video.muted=priorMuted;video.pause();await seek(video,priorTime).catch(()=>{});$('processing').hidden=true;$('cancelTrack').hidden=false;switchMode(priorMode);refreshUI();render()}
+  finally{stream?.getTracks().filter(t=>t.kind==='video').forEach(t=>t.stop());sourceStream?.getTracks().forEach(t=>t.stop());if(audioDestination){audioSource?.disconnect(audioDestination);audioDestination.stream.getTracks().forEach(t=>t.stop());audioDestination=null}if(audioOutput)audioOutput.gain.value=priorMuted?0:1;exporting=false;video.muted=priorMuted;video.pause();await seek(video,priorTime).catch(()=>{});$('processing').hidden=true;$('cancelTrack').hidden=false;switchMode(priorMode);refreshUI();render()}
 }
 $('demo').onclick=async()=>{
   if(loaded||tracking)return
