@@ -17,7 +17,7 @@ const help = `Buddy Lang ${pkg.version}
   buddy picture WORLD [POSTER.png] write a .buddy3d world to stdout
   buddy extract FILE.buddy3d       write its Buddy source to stdout
   buddy check FILE                 validate source and report diagnostics
-  buddy schema world|voice|painting|photo|app|model|network|chat|dialogues|pretrain print JSON Schema
+  buddy schema world|voice|painting|photo|videoedit|app|model|network|chat|dialogues|pretrain print JSON Schema
   buddy train FILE.buddy CORPUS.txt   pretrain a word model on plain text
   buddy train NETWORK.buddy DATA.buddy  train on dialogues or a JSON dataset
   buddy score MODEL.json HELDOUT.txt  evaluate word predictions against word frequencies

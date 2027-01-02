@@ -28,7 +28,8 @@
     "./photo-stage": "./src/photo-stage.js",
     "./painting": "./src/painting.js",
     "./web": "./src/web.js",
-    "./network": "./src/network.js"
+    "./network": "./src/network.js",
+    "./video-edit": "./src/video-edit.js"
   },
   "files": [
     "src",

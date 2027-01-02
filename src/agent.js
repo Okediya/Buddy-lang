@@ -21,6 +21,7 @@ import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
 import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
 import { parsePhoto, photoLine } from './photo.js'
+import { parseVideoEdit, videoEditLine, editEffects } from './video-edit.js'
 import { parseVoice, voiceLine, voiceOptions, voiceLimits, sounds, instruments } from './voice.js'
 
 export { BuddyError }
@@ -51,6 +52,8 @@ export function parseProgram(source) {
       return parseChat(source)
     case 'voice':
       return parseVoice(source)
+    case 'videoedit':
+      return parseVideoEdit(source)
     case 'photo':
       return [parsePhoto(source)]
     case 'painting':
@@ -109,6 +112,9 @@ export function check(source) {
         sounds: events.filter((n) => n.kind === 'sound').length,
         notes: events.filter((n) => n.kind === 'note').length,
       }
+    } else if (kind === 'videoedit') {
+      const nodes = parseVideoEdit(source)
+      summary = { title: nodes[0].label, duration: nodes[0].duration, objects: nodes.filter(n=>n.kind==='object').length, effects: nodes.filter(n=>n.kind==='effect').length }
     } else if (kind === 'photo') {
       const { label, depth, focus } = parsePhoto(source)
       summary = { title: label, depth, focus }
@@ -262,6 +268,8 @@ function contracts(kind) {
       node('pause', { seconds: number(0.01, 60) }),
     ]
   }
+  if (kind === 'videoedit')
+    return [node('videoedit', {label:string(96),duration:number(.01,600)}), node('object',{label:string(32),name:string(96)}), node('key',{label:string(32),time:number(0,600),x:number(0,1),y:number(0,1),width:number(.005,1),height:number(.005,1),depth:number(0,1),confidence:number(0,1)}), node('effect',{label:string(32),start:number(0,600),end:number(0,600),effect:{enum:editEffects},amount:number(0,1),color:{type:'string',pattern:'^#[a-fA-F0-9]{6}$'}})]
   if (kind === 'photo')
     return [node('photo', { label: string(96), depth: number(0, 1), focus: number(0, 1) }, ['label'])]
   if (kind === 'painting')
@@ -300,7 +308,7 @@ function contracts(kind) {
   if (kind !== 'model')
     throw new BuddyError(
       'E_KIND',
-      'Choose world, voice, painting, photo, app, chat, dialogues, pretrain, model or network',
+      'Choose world, voice, painting, photo, videoedit, app, chat, dialogues, pretrain, model or network',
     )
   const spec = Object.fromEntries(
     Object.entries(modelRanges).map(([k, r]) => [k, (k === 'rate' ? number : int)(...r)]),
@@ -331,6 +339,7 @@ export function schema(kind = 'world') {
       chat: 1 + chatLimits.rows,
       voice: voiceLimits.events + voiceLimits.notes + 1,
       photo: 1,
+      videoedit: 600,
       painting: paintNodes,
       world: 181,
       network: 33,
@@ -393,6 +402,7 @@ export function emit(nodes) {
           ? 'app ' + JSON.stringify(n.label) + ' description ' + JSON.stringify(n.description) + '\n'
           : n.line + '\n'
     else if (kind === 'photo') source += photoLine(n)
+    else if (kind === 'videoedit') source += videoEditLine(n)
     else if (kind === 'painting') source += paintLine(n) + '\n'
     else if (kind === 'network' && i === 0) source = formatNetwork([n])
     else if (kind === 'network')

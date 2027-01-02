@@ -23,3 +23,5 @@ export { parseVoice, voiceLine, speakers, sounds, instruments } from './voice.js
 export { renderVoice } from './voice-audio.js'
 export { sourceGLB } from './asset-glb.js'
 export { subject, reconstruct } from './reconstruct.js'
+
+export { parseVideoEdit, compileVideoEdit, videoEditLine, interpretVideoEdit } from './video-edit.js'
