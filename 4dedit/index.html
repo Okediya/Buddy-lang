@@ -10,39 +10,37 @@
 <body>
 <header class="top">
   <a class="brand" href="/" aria-label="Buddy home"><span class="orb"><i></i><i></i></span>buddy<span class="separator"></span><strong>4D Edit</strong></a>
-  <span class="privacy"><span class="dot"></span> On-device · experimental</span>
-  <div class="top-actions"><button id="upload" class="light">Open video</button><button id="export" class="dark" disabled>Export <span>↗</span></button></div>
+  <span class="privacy"><span class="dot"></span> Local · experimental</span>
+  <div class="top-actions"><button id="upload" class="light">Import</button><button id="export" class="dark" disabled>Export <span>↗</span></button></div>
   <input type="file" accept="video/*" id="file" hidden>
 </header>
 <main class="workspace">
   <section class="studio">
     <div class="studio-top">
-      <div><div class="eyebrow">SPATIOTEMPORAL EDITOR</div><h1 id="title">Your video, in space and time.</h1><p id="summary">Select an object. Tell Buddy what to change.</p></div>
-      <div class="mode"><button id="viewFlat" aria-pressed="true">Video</button><button id="viewSpace" aria-pressed="false">Space + time</button></div>
+      <div><div class="eyebrow">SPACE × TIME</div><h1 id="title">Edit anything in time.</h1><p id="summary">Import a video, then click the object you want to change.</p></div>
     </div>
     <div id="stage" class="stage">
-      <div id="empty" class="empty"><div class="big-orb"><span></span><span></span></div><h2>Nothing is fixed in time.</h2><p>Drop a video here to begin editing the things inside it.</p><button id="emptyUpload" class="white">Open a video <span>＋</span></button><button id="demo" class="text-button">Try a sample instead</button><small>MP4, WebM and browser-supported files · up to 60 seconds</small></div>
-      <canvas id="surface" tabindex="0" aria-label="Video canvas. Click an object or drag a rectangle to select it." hidden></canvas>
-      <canvas id="space" aria-label="Relative depth and object trajectory preview" hidden></canvas>
+      <div id="empty" class="empty"><div class="big-orb"><span></span><span></span></div><h2>Nothing is fixed in time.</h2><p>Pick a moment. Change what comes next.</p><button id="emptyUpload" class="white">Import a video <span>＋</span></button><button id="demo" class="text-button">Try the sample</button><small>Local video · up to 60 seconds</small></div>
+      <canvas id="surface" tabindex="0" aria-label="Video canvas. Click an object or drag around it." hidden></canvas>
       <div id="selectionHint" class="overlayHint" hidden>Click or drag around an object</div>
       <div id="processing" class="processing" hidden><span class="spinner"></span><span id="processingText">Tracking object…</span><progress id="progress" max="1" value="0"></progress><button id="cancelTrack" class="light">Cancel</button></div>
     </div>
-    <div class="transport">
-      <button class="icon" id="play" aria-label="Play" disabled>▶</button><span id="time">00:00.0</span><input id="scrub" aria-label="Seek video" type="range" min="0" max="1" step=".01" value="0" disabled><span id="duration">00:00.0</span><button id="mute" class="icon" aria-label="Mute video" disabled>♪</button>
-    </div>
-    <div class="timeline"><div class="timeline-head"><span>OBJECTS IN TIME</span><button id="add" class="small" disabled>＋ Select object</button><button id="correct" class="small" disabled>Refine track</button><button id="depth" class="small" disabled title="Estimate relative depth using the Buddy3D on-device model">Estimate depth</button></div><div id="ruler" class="ruler"><span>0s</span><span>—</span></div><div id="tracks"><p class="subtle">Your tracked objects will appear here.</p></div></div>
+    <div class="transport"><button class="icon" id="play" aria-label="Play" disabled>▶</button><span id="time">00:00.0</span><input id="scrub" aria-label="Seek video" type="range" min="0" max="1" step=".01" value="0" disabled><span id="duration">00:00.0</span><button id="mute" class="icon" aria-label="Mute video" disabled>♪</button></div>
+    <section id="lifetime" class="lifetime" hidden>
+      <div class="life-heading"><div><div class="eyebrow">OBJECT LIFETIME</div><h2 id="lifeTitle">Object 1</h2></div><span id="lifeCount" class="life-info">0 moments</span></div>
+      <p class="life-description" id="lifeDescription">Select any moment to edit it and everything after it.</p>
+      <div id="lifetimeGrid" class="lifetime-grid" aria-label="Isolated object snapshots across time"></div>
+    </section>
   </section>
   <aside class="assistant">
-    <div class="assistant-title"><div class="orb assistant-orb"><i></i><i></i></div><div><strong>Edit with Buddy</strong><small>Chat to edit a selected object</small></div><button id="agentToggle" class="small">Connect AI ↗</button></div>
+    <div class="assistant-title"><div class="orb assistant-orb"><i></i><i></i></div><div><strong>Buddy Edit</strong><small>Dedicated on-device editing model</small></div></div>
     <div id="selected" class="selection"><div class="selection-marker"></div><div><b>No object selected</b><small>Click an object inside your video.</small></div></div>
-    <div id="messages" class="messages" role="log" aria-live="polite"><div class="intro"><h2>Make it yours.</h2><p>Click a subject and describe a change. Buddy will track it through the clip and apply it across time.</p><div class="suggestions"><button data-prompt="Make it blue">Make it blue</button><button data-prompt="Blur it from 1 to 3 seconds">Blur from 1–3s</button><button data-prompt="Bring it closer in depth">Bring it closer</button></div></div></div>
+    <div id="messages" class="messages" role="log" aria-live="polite"><div class="intro"><h2>What should change?</h2><p>Select an object and a moment in its lifetime. Tell Buddy what you want to happen from then on.</p><div class="suggestions"><button data-prompt="Make it blue">Make it blue</button><button data-prompt="Move it right 15%">Move it right</button><button data-prompt="Make it twice as large">Make it bigger</button></div></div></div>
     <div id="effects" class="effects"></div>
-    <form id="compose" class="compose"><label for="prompt" class="sr">Describe a video edit</label><textarea id="prompt" rows="2" placeholder="What should change?" maxlength="1000"></textarea><button id="send" class="send" type="submit" aria-label="Apply edit">↑</button></form>
-    <div class="footnote">Local editing commands · no video upload · <button id="codeToggle">Buddy Lang source</button></div>
+    <form id="compose" class="compose"><label for="prompt" class="sr">Describe a video edit</label><textarea id="prompt" rows="2" placeholder="Tell Buddy what should change…" maxlength="1000"></textarea><button id="send" class="send" type="submit" aria-label="Apply edit">↑</button></form>
+    <div class="footnote">Powered by Buddy Lang · Your video stays on your device</div>
   </aside>
 </main>
-<dialog id="codeDialog"><form method="dialog" class="dialog-head"><div><div class="eyebrow">BUDDY LANG · VIDEOEDIT</div><h2>Scene source</h2></div><button class="icon" aria-label="Close">×</button></form><p>Every object has x, y, relative depth and time keys. Your agent can propose an edit program for you to review.</p><textarea id="source" spellcheck="false" aria-label="Buddy Lang video edit source"></textarea><div class="dialog-actions"><button id="copyCode" class="light">Copy source</button><button id="downloadCode" class="light">Download .buddy</button><button id="applyCode" class="dark">Apply reviewed source</button></div><div id="codeStatus" class="subtle"></div></dialog>
-<dialog id="agentDialog"><form method="dialog" class="dialog-head"><div><div class="eyebrow">PRIVATE AGENT CONNECTION</div><h2>Bring your own AI</h2></div><button class="icon" aria-label="Close">×</button></form><p>Use a Buddy Lang 4D-enabled checkout with your agent's MCP server. Run <code>node bin/buddy.js mcp --playground</code>, ask it for <code>buddy_connect</code>, then paste the private pairing link.</p><label for="pairLink">Pairing link</label><input id="pairLink" type="url" placeholder="https://getbuddyai.app/buddy-lang/#pair=…" autocomplete="off"><div class="dialog-actions"><button id="pair" class="dark">Pair agent</button><button id="shareSource" class="light" disabled>Share scene source</button><button id="disconnect" class="light" disabled>Disconnect</button></div><p id="pairStatus" class="subtle">Video frames are never sent. Only the source you explicitly share is visible to the paired agent.</p><div id="proposal" hidden><h3>Agent proposal</h3><textarea id="proposalSource" readonly spellcheck="false"></textarea><div class="dialog-actions"><button id="rejectProposal" class="light">Discard</button><button id="applyProposal" class="dark">Apply proposal</button></div></div></dialog>
 <video id="video" playsinline preload="auto" hidden></video>
 <video id="trackerVideo" playsinline muted preload="auto" hidden></video>
 <div id="toast" role="status" hidden></div>

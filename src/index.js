@@ -25,3 +25,5 @@ export { sourceGLB } from './asset-glb.js'
 export { subject, reconstruct } from './reconstruct.js'
 
 export { parseVideoEdit, compileVideoEdit, videoEditLine, interpretVideoEdit } from './video-edit.js'
+
+export { predictVideoIntent, videoIntentLabels } from './video-intent.js'

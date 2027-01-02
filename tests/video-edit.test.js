@@ -67,3 +67,22 @@ test('recorded WebM receives a finite duration without re-encoding',async()=>{
   assert.equal(new DataView(arr.buffer).getFloat64(i+3,false),6000)
   assert.equal((await finalizeWebm(fixed,6)).size,fixed.size)
 })
+
+test('a selected time controls the present and future, leaving the past untouched',()=>{
+  const base='videoedit "Lifetime" duration 6\nobject "object-1" name "Ball"\nkey "object-1" at 0 box 0.1 0.1 0.2 0.2 depth 0.5 confidence 1\nkey "object-1" at 6 box 0.6 0.5 0.2 0.2 depth 0.7 confidence 1\n'
+  const e=interpretVideoEdit('Make it blue',{label:'object-1',duration:6,start:2.5,intent:'recolor'})
+  assert.equal(e.start,2.5);assert.equal(e.end,6)
+  const moved=interpretVideoEdit('Move it right 15%',{label:'object-1',duration:6,start:3,intent:'move'})
+  assert.equal(moved.dx,.15)
+  const red=interpretVideoEdit('turn it red',{label:'object-1',duration:6,start:4,intent:'recolor'})
+  const text=base+[e,moved,red].map(videoEditLine).join('')
+  assert.equal(check(text).ok,true);assert.equal(emit(parseProgram(text)),text)
+  const model=compileVideoEdit(text)
+  assert.equal(model.sample('object-1',2.4).effects.length,0)
+  assert.equal(model.sample('object-1',2.5).effects[0].color,'#2766d7')
+  assert.equal(model.sample('object-1',3.5).effects.find(e=>e.kind==='transform').dx,.15)
+  assert.equal(model.sample('object-1',4.5).effects.find(e=>e.effect==='recolor').color,'#c82f3d')
+  assert.equal(model.sample('object-1',4.5).effects.filter(e=>e.effect==='recolor').length,1)
+  assert.equal(interpretVideoEdit('undo',{label:'object-1',duration:6,start:6,intent:'undo'}).action,'undo')
+  assert.throws(()=>interpretVideoEdit('move it',{label:'object-1',duration:6,intent:'move'}))
+})

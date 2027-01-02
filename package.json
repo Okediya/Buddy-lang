@@ -30,7 +30,8 @@
     "./web": "./src/web.js",
     "./network": "./src/network.js",
     "./video-edit": "./src/video-edit.js",
-    "./video-track": "./src/video-track.js"
+    "./video-track": "./src/video-track.js",
+    "./video-intent": "./src/video-intent.js"
   },
   "files": [
     "src",
@@ -45,6 +46,7 @@
     "4DEDIT.md",
     "4dedit",
     "scripts/build-4dedit.mjs",
+    "scripts/train-video-intent.mjs",
     "AI.md",
     "CHAT.md",
     "NANO.md",

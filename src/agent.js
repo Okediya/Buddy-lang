@@ -21,7 +21,7 @@ import { bounds, operators, parseNetwork, formatNetwork } from './network.js'
 import { BuddyError, sourceLimit } from './syntax.js'
 import { isPainting, paintLimit, paintLine, paintNodes, parsePainting } from './painting.js'
 import { parsePhoto, photoLine } from './photo.js'
-import { parseVideoEdit, videoEditLine, editEffects } from './video-edit.js'
+import { parseVideoEdit, videoEditLine, editEffects, transformEffects } from './video-edit.js'
 import { parseVoice, voiceLine, voiceOptions, voiceLimits, sounds, instruments } from './voice.js'
 
 export { BuddyError }
@@ -114,7 +114,7 @@ export function check(source) {
       }
     } else if (kind === 'videoedit') {
       const nodes = parseVideoEdit(source)
-      summary = { title: nodes[0].label, duration: nodes[0].duration, objects: nodes.filter(n=>n.kind==='object').length, effects: nodes.filter(n=>n.kind==='effect').length }
+      summary = { title: nodes[0].label, duration: nodes[0].duration, objects: nodes.filter(n=>n.kind==='object').length, effects: nodes.filter(n=>n.kind==='effect'||n.kind==='transform').length }
     } else if (kind === 'photo') {
       const { label, depth, focus } = parsePhoto(source)
       summary = { title: label, depth, focus }
@@ -269,7 +269,7 @@ function contracts(kind) {
     ]
   }
   if (kind === 'videoedit')
-    return [node('videoedit', {label:string(96),duration:number(.01,600)}), node('object',{label:string(32),name:string(96)}), node('key',{label:string(32),time:number(0,600),x:number(0,1),y:number(0,1),width:number(.005,1),height:number(.005,1),depth:number(0,1),confidence:number(0,1)}), node('effect',{label:string(32),start:number(0,600),end:number(0,600),effect:{enum:editEffects},amount:number(0,1),color:{type:'string',pattern:'^#[a-fA-F0-9]{6}$'}})]
+    return [node('videoedit', {label:string(96),duration:number(.01,600)}), node('object',{label:string(32),name:string(96)}), node('key',{label:string(32),time:number(0,600),x:number(0,1),y:number(0,1),width:number(.005,1),height:number(.005,1),depth:number(0,1),confidence:number(0,1)}), node('effect',{label:string(32),start:number(0,600),end:number(0,600),effect:{enum:editEffects},amount:number(0,1),color:{type:'string',pattern:'^#[a-fA-F0-9]{6}$'}}), node('transform',{label:string(32),start:number(0,600),end:number(0,600),effect:{enum:transformEffects},dx:number(-1,1),dy:number(-1,1),scale:number(.25,3),rotation:number(-180,180)})]
   if (kind === 'photo')
     return [node('photo', { label: string(96), depth: number(0, 1), focus: number(0, 1) }, ['label'])]
   if (kind === 'painting')
