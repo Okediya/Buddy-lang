@@ -43,7 +43,7 @@ export function trackRegion(frame,template,previous,{search=.13,velocity=[0,0]}=
   if(!validFrame(frame))throw Error('Invalid tracking frame')
   const b=boxPixels(frame,previous),d=frame.data,w=frame.width,h=frame.height
   const cx=b.x+b.w/2+velocity[0]*w,cy=b.y+b.h/2+velocity[1]*h
-  const radius=Math.max(8,Math.round(Math.min(w,h)*search)),step=Math.max(2,Math.round(Math.min(w,h)/90))
+  const radius=Math.max(8,Math.round(Math.min(w,h)*search)),step=Math.max(2,Math.round(Math.min(w,h)/46))
   let best=null
   function measure(x,y,bw,bh,scalePenalty=0) {
     if(x<0||y<0||x+bw>w||y+bh>h)return
@@ -56,10 +56,10 @@ export function trackRegion(frame,template,previous,{search=.13,velocity=[0,0]}=
     score+=.018*Math.hypot(x+bw/2-cx,y+bh/2-cy)/radius+scalePenalty
     if(!best||score<best.score)best={x,y,bw,bh,score}
   }
-  for(const scale of [.88,1,1.13]) {
+  for(const scale of [1,.9,1.1]) {
     const bw=Math.round(b.w*scale),bh=Math.round(b.h*scale)
     if(bw<4||bh<4)continue
-    for(let dy=-radius;dy<=radius;dy+=step)for(let dx=-radius;dx<=radius;dx+=step)
+    for(let dy=-step*Math.floor(radius/step);dy<=radius;dy+=step)for(let dx=-step*Math.floor(radius/step);dx<=radius;dx+=step)
       measure(Math.round(cx+dx-bw/2),Math.round(cy+dy-bh/2),bw,bh,Math.abs(scale-1)*.016)
   }
   if(!best)return {...previous,confidence:0}
@@ -72,6 +72,11 @@ export function trackRegion(frame,template,previous,{search=.13,velocity=[0,0]}=
 export function maskRegion(frame,box,appearance) {
   const {width:w,height:h,data}=frame, mask=new Uint8Array(w*h)
   const b=boxPixels(frame,box), x0=clamp(b.x,0,w),y0=clamp(b.y,0,h),x1=clamp(b.x+b.w,0,w),y1=clamp(b.y+b.h,0,h)
+  if(appearance?.alpha){
+    const {alpha,mw,mh}=appearance
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)mask[y*w+x]=alpha[Math.floor((y-b.y)*mh/b.h)*mw+Math.floor((x-b.x)*mw/b.w)]
+    return mask
+  }
   const feather=Math.max(1,Math.min(b.w,b.h)*.055)
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++) {
     const i=y*w+x
@@ -117,4 +122,31 @@ export function paintPixels(frame,mask,effect) {
     }
   }
   return frame
+}
+
+// Keep only the connected foreground under the pointer. A drag narrows
+// the inference crop and takes its largest component, including hollow cups.
+export function subjectComponent(map,point,crop,manual=false){
+  const n=320, seen=new Uint8Array(n*n), queue=new Int32Array(n*n)
+  let best=null
+  for(let i=0;i<map.length;i++){
+    if(seen[i]||map[i]<128)continue
+    let count=1,left=n,right=0,top=n,bottom=0,hit=false
+    queue[0]=i;seen[i]=1
+    for(let k=0;k<count;k++){
+      const p=queue[k],x=p%n,y=p/n|0
+      if(Math.abs(x-point.x*n)<3&&Math.abs(y-point.y*n)<3)hit=true
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)
+      for(const j of [x?p-1:-1,x<n-1?p+1:-1,p-n,p+n]){
+        if(!seen[j]&&map[j]>=128){seen[j]=1;queue[count++]=j}
+      }
+    }
+    if((!manual&&!hit)||count<100||count>n*n*.9||count<=(best?.count||0))continue
+    const mw=right-left+1,mh=bottom-top+1,alpha=new Uint8Array(mw*mh)
+    for(let k=0;k<count;k++){
+      const p=queue[k];alpha[(Math.floor(p/n)-top)*mw+p%n-left]=map[p]
+    }
+    best={count,mw,mh,alpha,mode:'subject',x:crop.x+left/n*crop.width,y:crop.y+top/n*crop.height,width:mw/n*crop.width,height:mh/n*crop.height}
+  }
+  return best
 }

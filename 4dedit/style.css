@@ -13,3 +13,13 @@ dialog{border:1px solid var(--line);border-radius:22px;padding:24px;width:min(68
 @media(max-width:680px){body{padding-bottom:84px}.assistant{min-height:200px;padding-bottom:25px}.assistant .compose{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:12px;right:12px;z-index:20;box-shadow:0 8px 26px #1919212a;background:#fffffff5;backdrop-filter:blur(12px)}.assistant .footnote{margin:5px 0}.assistant .messages{max-height:260px}.effects{margin-bottom:10px}#toast{bottom:100px}}
 .top{position:sticky;top:0;z-index:30}.assistant{top:72px}.studio:has(.lifetime:not([hidden])) .stage{max-height:43svh}.studio:has(.lifetime:not([hidden])) .studio-top{margin-bottom:10px}
 @media(max-width:680px){.assistant{position:relative;top:auto}.studio:has(.lifetime:not([hidden])) .stage{max-height:43svh;min-height:215px}}
+
+.lifetime-grid{position:relative;display:flex;align-items:center;overflow-x:auto;touch-action:pan-y;user-select:none;gap:0;height:212px;padding:0 6%;background:radial-gradient(ellipse at 50% 110%,#344670,transparent 68%),linear-gradient(155deg,#101729,#192440);border-radius:14px;scrollbar-color:#879dc2 transparent;scrollbar-width:thin}
+.lifetime-grid .time-slice{flex:0 0 115px;display:block;overflow:visible;border:none;background:none;outline:none;cursor:grab}
+.lifetime-grid .slice-content{width:178px;height:140px;margin-left:-32px;overflow:visible;pointer-events:none;background:none;filter:drop-shadow(3px 7px 6px #030a1c88)}
+.lifetime-grid .slice-meta{justify-content:center;border-top:1px solid #849cc7;background:none!important;color:#ccdafa}
+.lifetime-grid strong{color:#bac9e6;font-size:12px}
+.lifetime-grid .slice-meta span{display:none}
+.lifetime-grid .active strong,.lifetime-grid .edited strong{color:#8df3ff}
+.lifetime-grid .active .slice-meta,.lifetime-grid :focus-visible .slice-meta{border-top:3px solid #82ebff}
+.lifetime-grid .active .slice-content,.lifetime-grid button:hover .slice-content{filter:drop-shadow(0 0 7px #6ae4ff99)}

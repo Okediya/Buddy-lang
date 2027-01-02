@@ -1,5 +1,5 @@
 import {compileVideoEdit,videoEditLine,interpretVideoEdit,sampleRelativeDepth,finalizeWebm} from '../src/video-edit.js'
-import {selectRegion,makeTemplate,trackRegion,maskRegion,paintPixels} from '../src/video-track.js'
+import {subjectComponent,selectRegion,makeTemplate,trackRegion,maskRegion,paintPixels} from '../src/video-track.js'
 import {predictVideoIntent} from '../src/video-intent.js'
 
 const $=id=>document.getElementById(id),video=$('video'),tracker=$('trackerVideo'),canvas=$('surface'),ctx=canvas.getContext('2d',{willReadFrequently:true}),stage=$('stage')
@@ -50,7 +50,21 @@ function makeThumb(o,s,b,maxW,maxH){
   if(!b||b.confidence<.4||s.confidence<.4||s.width<2||s.height<2)return c
   const f={width:s.width,height:s.height,data:new Uint8ClampedArray(s.data)},mask=Uint8Array.from({length:s.width*s.height},(_,i)=>s.data[i*4+3])
   for(const e of b.effects)if(e.kind==='effect'&&e.effect!=='depth'&&e.effect!=='isolate')paintPixels(f,mask,e)
-  const cut=document.createElement('canvas');cut.width=f.width;cut.height=f.height;cut.getContext('2d').putImageData(new ImageData(f.data,f.width,f.height),0,0)
+  // Project the visible surface as depth-tested point splats.
+  const cut=document.createElement('canvas');cut.width=f.width;cut.height=f.height
+  const cx=cut.getContext('2d'),pixels=cx.createImageData(f.width,f.height),z=new Float32Array(mask.length).fill(-Infinity)
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue
+    const d=s.relief?.[i]||0,u=i%s.width,v=Math.floor(i/s.width)
+    const px=Math.round((u-s.width/2)*.92+s.width*(.5+d*.13)),py=Math.round(v-u*.04*s.height/s.width+.02*s.height)
+    for(let x=px;x<=px+1;x++){
+      const j=py*s.width+x
+      if(x<0||x>=s.width||!(z[j]<d))continue
+      z[j]=d
+      for(let k=0;k<4;k++)pixels.data[4*j+k]=f.data[4*i+k]
+    }
+  }
+  cx.putImageData(pixels,0,0)
   const tr=transformed(b),depth=b.effects.filter(e=>e.effect==='depth').at(-1)?.amount??b.depth,ratio=Math.min(104/Math.max(1,s.width)*s.boxWidth/maxW,85/Math.max(1,s.height)*s.boxHeight/maxH),w=s.width*ratio,h=s.height*ratio
   x.save();x.translate(74+tr.dx*27,55+tr.dy*21);x.rotate(tr.rotation*Math.PI/180);x.scale(tr.scale*(.85+.15*depth),tr.scale*(.85+.15*depth));x.shadowColor='#0002';x.shadowBlur=6;x.drawImage(cut,-w/2,-h/2,w,h);x.restore();return c
 }
@@ -66,24 +80,24 @@ function refreshActiveCards(){
   closest?.classList.add('active')
 }
 function refreshLifetime(){
-  const o=current(),grid=$('lifetimeGrid');$('lifetime').hidden=!o||!o.snapshots?.length;grid.replaceChildren()
+  const o=current(),grid=$('lifetimeGrid');$('lifetime').hidden=!o||!o.snapshots?.length;const offset=grid.scrollLeft;grid.replaceChildren()
   if(!o||!o.snapshots?.length)return
   const sorted=o.snapshots.slice().sort((a,b)=>a.time-b.time),maxW=Math.max(...sorted.map(s=>s.boxWidth*(stateAt(o,s.time)?transformed(stateAt(o,s.time)).scale:1))),maxH=Math.max(...sorted.map(s=>s.boxHeight*(stateAt(o,s.time)?transformed(stateAt(o,s.time)).scale:1)))
-  $('lifeTitle').textContent=o.name+' through time';$('lifeCount').textContent=sorted.length+' sampled moments';$('lifeDescription').textContent=(o.depthEstimated?'Neural relative depth · ':'Relative depth · ')+'Choose any moment to change it and the future.'
+  $('lifeTitle').textContent=o.name+' through time';$('lifeCount').textContent=sorted.length+' sampled moments';$('lifeDescription').textContent=(o.depthEstimated?'Neural relative depth · ':'Relative depth · ')+'Swipe sideways or tap a moment to edit from there.'
   const fragment=document.createDocumentFragment()
   for(const s of sorted){
-    const b=stateAt(o,s.time),card=document.createElement('button');card.className='time-slice';card.dataset.time=s.time;card.setAttribute('aria-label','Select '+o.name+' at '+s.time.toFixed(2)+' seconds');card.onclick=()=>anchor(s.time)
+    const b=stateAt(o,s.time),card=document.createElement('button');card.className='time-slice';card.dataset.time=s.time;card.setAttribute('aria-label','Select '+o.name+' at '+s.time.toFixed(2)+' seconds');card.onclick=()=>{if(!slid&&!exporting){anchor(s.time);card.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}}
     const content=document.createElement('div');content.className='slice-content';content.append(makeThumb(o,s,b,maxW,maxH))
     if(!b||b.confidence<.4){card.classList.add('uncertain');const span=document.createElement('span');span.className='uncertain-text';span.textContent='Uncertain';content.append(span)}
     if(b?.effects?.length)card.classList.add('edited')
     const meta=document.createElement('div');meta.className='slice-meta';const time=document.createElement('strong');time.textContent=s.time.toFixed(2)+'s';const depth=document.createElement('span');depth.textContent='z '+(b?.effects?.find(e=>e.effect==='depth')?.amount??b?.depth??.5).toFixed(2);meta.append(time,depth);card.append(content,meta);fragment.append(card)
   }
-  grid.append(fragment);refreshActiveCards()
+  grid.append(fragment);grid.scrollLeft=offset;refreshActiveCards();positionRibbon()
 }
 function refreshUI(){
   $('title').textContent=loaded?title:'Edit anything in time.'
   $('summary').textContent=loaded?'Click an object to see its lifetime.':'Import a video, then click the object you want to change.'
-  for(const id of ['play','scrub','mute','export','upload'])$(id).disabled=(id!=='upload'&&!loaded)||tracking||exporting
+  for(const id of ['play','scrub','mute','export','upload'])$(id).disabled=(id!=='upload'&&!loaded)||(tracking&&['upload','export'].includes(id))||exporting
   $('duration').textContent=fmt(duration);$('scrub').max=duration||1
   $('selectionHint').hidden=!loaded||tracking||exporting;$('selectionHint').textContent=current()?'Click another object, or drag to select a region':'Click or drag around an object'
   refreshSelection();refreshLifetime()
@@ -129,6 +143,7 @@ function render(){
     }
     if(drag?.end){const a=drag.start,b=drag.end;ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(Math.min(a.x,b.x)*W,Math.min(a.y,b.y)*H,Math.abs(a.x-b.x)*W,Math.abs(a.y-b.y)*H);ctx.restore()}
   }
+  if(!video.paused&&!exporting&&current()&&Math.abs(anchorTime-t)>.08){anchorTime=t;refreshSelection();refreshActiveCards();const el=document.querySelector('.time-slice.active');if(el)ribbon.scrollLeft=el.offsetLeft+(el.offsetWidth-ribbon.clientWidth)/2}
   $('time').textContent=fmt(t);$('scrub').value=t
 }
 function loop(){render();if(!video.paused||exporting)raf=requestAnimationFrame(loop)}
@@ -141,21 +156,47 @@ async function load(file){
   try{
     await metadata(video,next);if(!Number.isFinite(video.duration)||video.duration<.05||video.duration>60||!video.videoWidth)throw Error('Choose a video between 0.05 and 60 seconds.')
     await metadata(tracker,next);url=next;if(old)URL.revokeObjectURL(old)
-    duration=round(video.duration);title=(file.name||'Video').replace(/\.[^.]+$/,'').replace(/[\x00-\x1f]/g,'').slice(0,96)||'Video';objects=[];active=null;nextId=1;loaded=true;anchorTime=0;resize();clearMessages();$('empty').hidden=true;canvas.hidden=false;await seek(video,0);rebuild();msg('Video imported. Click an object to reveal its lifetime.')
+    duration=round(video.duration);title=(file.name||'Video').replace(/\.[^.]+$/,'').replace(/[\x00-\x1f]/g,'').slice(0,96)||'Video';objects=[];active=null;nextId=1;loaded=true;anchorTime=0;resize();clearMessages();$('empty').hidden=true;canvas.hidden=false;await seek(video,0);warm=foreground(full);rebuild();msg('Video imported. Click an object to reveal its lifetime.')
   }catch(e){URL.revokeObjectURL(next);if(old){await metadata(video,old).catch(()=>{});await metadata(tracker,old).catch(()=>{})}else{loaded=false;video.removeAttribute('src');tracker.removeAttribute('src')};refreshUI();status(e.message)}
 }
+let warm=null
+function foreground(crop){
+  const c=document.createElement('canvas');c.width=c.height=320
+  const x=c.getContext('2d'),w=video.videoWidth,h=video.videoHeight
+  x.drawImage(video,crop.x*w,crop.y*h,crop.width*w,crop.height*h,0,0,320,320)
+  const pixels=x.getImageData(0,0,320,320).data,worker=new Worker('/buddy3d/depth.js')
+  return new Promise(resolve=>{
+    function finish(map){clearTimeout(timer);worker.terminate();resolve(map)}
+    const timer=setTimeout(()=>finish(null),30000)
+    worker.onerror=()=>finish(null)
+    worker.onmessage=({data})=>{if(!data.status)finish(data.map)}
+    worker.postMessage({pixels,mask:true},[pixels.buffer])
+  })
+}
+const full={x:0,y:0,width:1,height:1}
 function estimate(frame,box){
-  const w=Math.max(8,Math.round(frame.videoWidth*23/Math.max(frame.videoWidth,frame.videoHeight)))*14,h=Math.max(8,Math.round(frame.videoHeight*23/Math.max(frame.videoWidth,frame.videoHeight)))*14
+  const w=Math.max(8,Math.round(frame.videoWidth*16/Math.max(frame.videoWidth,frame.videoHeight)))*14,h=Math.max(8,Math.round(frame.videoHeight*16/Math.max(frame.videoWidth,frame.videoHeight)))*14
   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.drawImage(frame,0,0,w,h);const pixels=cx.getImageData(0,0,w,h).data
   depthWorker??=new Worker('/buddy3d/depth.js')
-  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(null,Error('Depth model timed out.')),90000);function finish(data,error){clearTimeout(timer);depthReject=null;if(depthWorker){depthWorker.onmessage=null;depthWorker.onerror=null}if(error)reject(error);else resolve(sampleRelativeDepth(data.map,data.width,data.height,box))}depthReject=err=>finish(null,err);depthWorker.onerror=()=>finish(null,Error('Depth model could not start on this device.'));depthWorker.onmessage=({data})=>{if(data.status){$('processingText').textContent=data.status;return}if(data.error||!data.map){finish(null,Error(data.error||'Depth map unavailable'));return}finish(data)};depthWorker.postMessage({width:w,height:h,pixels},[pixels.buffer])})
+  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(null,Error('Depth model timed out.')),90000);function finish(data,error){clearTimeout(timer);depthReject=null;if(depthWorker){depthWorker.onmessage=null;depthWorker.onerror=null}if(error)reject(error);else resolve({...data,depth:sampleRelativeDepth(data.map,data.width,data.height,box)})}depthReject=err=>finish(null,err);depthWorker.onerror=()=>finish(null,Error('Depth model could not start on this device.'));depthWorker.onmessage=({data})=>{if(data.status){$('processingText').textContent=data.status;return}if(data.error||!data.map){finish(null,Error(data.error||'Depth map unavailable'));return}finish(data)};depthWorker.postMessage({width:w,height:h,pixels},[pixels.buffer])})
 }
 async function estimateLifetime(o){
   const keys=o.keys.filter(k=>k.confidence>=.4),anchors=[]
   if(!keys.length)return false
   try{
-    const n=Math.min(5,keys.length)
-    for(let i=0;i<n;i++){if(canceled)throw Error('Depth estimation canceled');const k=keys[Math.round(i*(keys.length-1)/Math.max(1,n-1))];await seek(tracker,k.time);const depth=await estimate(tracker,k);anchors.push({time:k.time,depth});$('progress').value=(i+1)/n}
+    const n=Math.min(3,keys.length)
+    for(let i=0;i<n;i++){if(canceled)throw Error('Depth estimation canceled');const k=keys[Math.round(i*(keys.length-1)/Math.max(1,n-1))];await seek(tracker,k.time);const surface=await estimate(tracker,k);anchors.push({time:k.time,...surface});$('progress').value=(i+1)/n}
+    // Align each map to the tracked crop before transferring relief.
+    for(const s of o.snapshots){
+      const a=anchors.reduce((p,q)=>Math.abs(p.time-s.time)<Math.abs(q.time-s.time)?p:q)
+      const k=keys.find(k=>k.time===a.time)
+      s.relief=new Float32Array(s.width*s.height)
+      for(let i=0;i<s.relief.length;i++){
+        const x=Math.floor((k.x+k.width*(i%s.width)/s.width)*a.width)
+        const y=Math.floor((k.y+k.height*Math.floor(i/s.width)/s.height)*a.height)
+        s.relief[i]=(a.map[y*a.width+x]/255-a.depth)||0
+      }
+    }
     o.keys=o.keys.map(k=>{const i=anchors.findIndex(a=>a.time>=k.time);const z=i===0?anchors[0].depth:i<0?anchors.at(-1).depth:anchors[i-1].depth+(anchors[i].depth-anchors[i-1].depth)*(k.time-anchors[i-1].time)/(anchors[i].time-anchors[i-1].time);return{...k,depth:round(z)}});o.depthEstimated=true;return true
   }catch(e){msg('Relative depth could not be estimated. The real object snapshots are still available.','buddy',true);return false}
   finally{depthWorker?.terminate();depthWorker=null;depthReject=null}
@@ -169,10 +210,11 @@ async function trackObject(o,b,t){
   function record(frame,box,time){shots.push(makeSnapshot(frame,box,o.appearance,time));const part=Math.round(time/duration*8);if(!plates.has(part)&&box.confidence>=.4)plates.set(part,{frame,mask:maskRegion(frame,box,o.appearance)})}
   try{
     await seek(tracker,t);const initial=rawFrame(tracker),tpl=makeTemplate(initial,b),all=[keyFrom(b,t)];record(initial,{...b,confidence:1},t)
-    for(const direction of [earlier,later]){let prev={...b},last=null;for(const time of direction){if(canceled)throw Error('Tracking canceled');await seek(tracker,time);const f=rawFrame(tracker),velocity=last?[prev.x-last.x,prev.y-last.y]:[0,0];const k=trackRegion(f,tpl,prev,{search:.16,velocity});if(k.confidence>=.4){last=prev;prev=k}else lost++;all.push(keyFrom({...k,depth:b.depth??.5},time));record(f,k,time);count++;$('progress').value=count/(earlier.length+later.length||1);$('processingText').textContent='Isolating lifetime · '+count+' / '+(earlier.length+later.length)}}
-    o.keys=all.sort((x,y)=>x.time-y.time);o.snapshots=shots.sort((x,y)=>x.time-y.time);o.plate=medianPlate([...plates.values()]);active=o.id;anchorTime=t;rebuild()
+    for(const direction of [earlier,later]){let prev={...b},last=null;for(const time of direction){if(canceled)throw Error('Tracking canceled');await seek(tracker,time);const f=rawFrame(tracker),velocity=last?[prev.x-last.x,prev.y-last.y]:[0,0];const k=trackRegion(f,tpl,prev,{search:.16,velocity});if(k.confidence>=.4){last=prev;prev=k}else lost++;all.push(keyFrom({...k,depth:b.depth??.5},time));record(f,k,time);count++;if(count===3||count%12===0){o.keys=all.slice().sort((a,b)=>a.time-b.time);o.snapshots=shots.slice();rebuild()}$('progress').value=count/(earlier.length+later.length||1);$('processingText').textContent='Isolating lifetime · '+count+' / '+(earlier.length+later.length)}}
+    o.keys=all.sort((x,y)=>x.time-y.time);o.snapshots=shots.sort((x,y)=>x.time-y.time);o.plate=medianPlate([...plates.values()]);active=o.id;rebuild()
     msg('Isolated '+o.name+' across '+o.keys.length+' sampled moments.'+(lost?' '+lost+' moments are uncertain and won’t be edited.':''))
     $('processingText').textContent='Building relative depth across time…';$('progress').value=0
+    refreshUI()
     if(!canceled&&await estimateLifetime(o))msg('Built the relative-depth timeline. Pick a moment and ask me to change what comes next.')
     else msg('Pick a moment and ask me what should change from then on.')
     status('Lifetime ready')
@@ -183,11 +225,30 @@ function localPoint(e){const r=canvas.getBoundingClientRect();return{x:clamp((e.
 async function choose(a,b){
   if(!loaded||tracking||exporting)return;video.pause()
   const t=round(clamp(video.currentTime,0,duration)),f=rawFrame(),dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),draw=dx>.012&&dy>.012
-  if(!draw){const hit=objects.find(o=>{const k=stateAt(o,t);if(!k)return false;const tr=transformed(k);return a.x>=k.x+tr.dx&&a.x<=k.x+k.width+tr.dx&&a.y>=k.y+tr.dy&&a.y<=k.y+k.height+tr.dy});if(hit){active=hit.id;anchorTime=t;refreshUI();render();return}}
+  if(!draw){const hit=objects.find(o=>{const k=stateAt(o,t);if(!k)return false;const tr=transformed(k);return maskRegion(f,k,o.appearance)[Math.floor((a.y-tr.dy)*f.height)*f.width+Math.floor((a.x-tr.dx)*f.width)]>100&&a.x>=k.x+tr.dx&&a.x<=k.x+k.width+tr.dx&&a.y>=k.y+tr.dy&&a.y<=k.y+k.height+tr.dy});if(hit){active=hit.id;anchorTime=t;refreshUI();render();return}}
   if(objects.length>=5){status('Up to five objects per clip in this preview.');return}
-  const box=draw?{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:dx,height:dy,mode:'box'}:selectRegion(f,a.x,a.y)
-  const id='object-'+nextId++,o={id,name:'Object '+(nextId-1),appearance:box,color:palette[(nextId-2)%palette.length],keys:[keyFrom(box,t)],effects:[],snapshots:[]};objects.push(o);active=id;anchorTime=t
-  if(box.uncertain)msg('The click was ambiguous, so I isolated a region. You can draw a tighter box to select a different region.')
+  const crop=draw?{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:dx,height:dy}:full
+  tracking=true;canceled=false;$('processing').hidden=false;$('processingText').textContent='Finding the subject…'
+  const tentative=!draw&&selectRegion(f,a.x,a.y)
+  if(tentative&&!tentative.uncertain&&tentative.width*tentative.height<.15&&Math.min(tentative.width,tentative.height)>.04){
+    const shot=makeSnapshot(f,tentative,tentative,t)
+    $('lifetime').hidden=false;$('lifeTitle').textContent='Checking selection…'
+    $('lifeCount').textContent='Preview';$('lifeDescription').textContent='Finding the full outline on this device.'
+    $('lifetimeGrid').replaceChildren(makeThumb(null,shot,{effects:[],confidence:1,depth:.5},shot.boxWidth,shot.boxHeight))
+  }
+  const map=await (!draw&&t===0&&warm?warm:foreground(crop))
+  tracking=false;$('processing').hidden=true
+  if(canceled){refreshUI();return}
+  let box=map&&subjectComponent(map,a,crop,draw)
+  if(!map&&!draw){
+    const fallback=selectRegion(f,a.x,a.y)
+    if(!fallback.uncertain&&fallback.width*fallback.height<.12){
+      box=fallback;msg('Offline selection uses color. Check the outline before editing.')
+    }
+  }
+  if(!box){refreshUI();msg('No clear subject there. Tap inside a visible object or drag closely around it.','buddy',true);return}
+  const id='object-'+nextId++,o={id,name:'Object '+(nextId-1),appearance:box,color:palette[(nextId-2)%palette.length],keys:[keyFrom(box,t)],effects:[],snapshots:[makeSnapshot(f,box,box,t)]};objects.push(o);active=id;anchorTime=t
+
   rebuild();await trackObject(o,box,t)
 }
 canvas.addEventListener('pointerdown',e=>{if(!loaded||tracking||exporting)return;video.pause();canvas.setPointerCapture(e.pointerId);drag={start:localPoint(e),end:null}})
@@ -205,7 +266,7 @@ video.addEventListener('seeked',render);video.addEventListener('loadeddata',rend
 $('scrub').oninput=e=>anchor(Number(e.target.value))
 $('mute').onclick=()=>{video.muted=!video.muted;if(audioOutput)audioOutput.gain.value=video.muted?0:1;$('mute').textContent=video.muted?'×♪':'♪';$('mute').setAttribute('aria-label',video.muted?'Unmute video':'Mute video')}
 $('compose').onsubmit=e=>{
-  e.preventDefault();const p=$('prompt').value.trim();if(!p)return;if(tracking||exporting){status('Wait until the lifetime is ready.');return}const o=current();msg(p,'user');$('prompt').value='';if(!o){msg('Select an object in the video first.','buddy',true);return}
+  e.preventDefault();const p=$('prompt').value.trim();if(!p)return;if(exporting||tracking&&!current()?.snapshots.length){status('Select a subject first.');return}const o=current();msg(p,'user');$('prompt').value='';if(!o){msg('Select an object in the video first.','buddy',true);return}
   try{
     const result=predictVideoIntent(p)
     if(!result||result.intent==='unsupported')throw Error('The editing model is unsure. Tell me one specific change: color, blur, move, resize, rotate, lighting or depth.')
@@ -256,3 +317,31 @@ $('demo').onclick=async()=>{
   finally{$('demo').disabled=false;$('demo').textContent='Try a sample instead'}
 }
 refreshUI()
+
+const ribbon=$('lifetimeGrid')
+let slid=false,swipe
+function positionRibbon(){
+  const center=ribbon.scrollLeft+ribbon.clientWidth/2
+  for(const el of ribbon.children){
+    const delta=clamp((el.offsetLeft+el.offsetWidth/2-center)/ribbon.clientWidth,-.7,.7)
+    el.style.transform='perspective(640px) translateY('+(-delta*34)+'px) rotateY(-22deg) scale('+(1-delta*.34)+')'
+  }
+}
+ribbon.onscroll=positionRibbon
+ribbon.onpointerdown=e=>{slid=false;swipe={x:e.clientX,left:ribbon.scrollLeft}}
+ribbon.onpointermove=e=>{
+  if(!swipe)return
+  const dx=swipe.x-e.clientX
+  if(Math.abs(dx)>5){slid=true;ribbon.setPointerCapture(e.pointerId)}
+  if(slid)ribbon.scrollLeft=swipe.left+dx
+}
+ribbon.onpointercancel=()=>swipe=null
+ribbon.onpointerup=()=>{
+  if(slid&&swipe&&!exporting&&ribbon.querySelector('button')){
+    const center=ribbon.scrollLeft+ribbon.clientWidth/2
+    const dist=c=>Math.abs(c.offsetLeft+c.offsetWidth/2-center)
+    const el=[...ribbon.children].sort((a,b)=>dist(a)-dist(b))[0]
+    if(el)anchor(+el.dataset.time)
+  }
+  swipe=null;setTimeout(()=>slid=false,0)
+}
