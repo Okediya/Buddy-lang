@@ -60,6 +60,12 @@ try {
     await page.locator('#new').click()
     assert.equal(await page.locator('#thread .message').count(), 0)
     assert(!(await follow.isVisible()))
+    assert.equal(await send('What is 7 plus 5?'), '12')
+    assert.match(await page.locator('.message:not(.user) .meta').last().innerText(), /Local calculator/)
+    await page.locator('#new').click()
+    await page.locator('#details').click()
+    await page.locator('#local-tools').uncheck()
+    await page.locator('#close').click()
     const prompt = 'Tell me a story about a rabbit and a flower.'
     const result = await send(prompt)
     assert.match(result, /rabbit.*flower/i)

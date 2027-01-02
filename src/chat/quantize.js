@@ -49,7 +49,7 @@ export function quantize(data, bits) {
   return btoa(binary)
 }
 
-export function unpack(model, size, bad) {
+export function unpack(model, size, bad, destination) {
   const { weights, format, bits } = model
   const compact =
     format === 'buddy.chat.q1' ||
@@ -69,7 +69,8 @@ export function unpack(model, size, bad) {
   const bytes = new Uint8Array(length)
   for (let i = 0; i < length; i++) bytes[i] = binary.charCodeAt(i)
   const view = new DataView(bytes.buffer)
-  const data = new Float32Array(size)
+  if (destination !== undefined && (!(destination instanceof Float32Array) || destination.length !== size)) bad()
+  const data = destination ?? new Float32Array(size)
   if (!compact) {
     for (let i = 0; i < size; i++) data[i] = view.getFloat32(4 * i, true)
   } else {

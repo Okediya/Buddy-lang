@@ -1,0 +1,4 @@
+network "Model A Nano XL" tokens 2048
+embedding 3712 512
+transformer 8 8
+linear 3712
