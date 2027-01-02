@@ -15,7 +15,7 @@ const tools = [
     {
       kind: {
         type: 'string',
-        enum: ['world', 'voice', 'painting', 'photo', 'model', 'network', 'app', 'chat', 'dialogues'],
+        enum: ['world', 'voice', 'painting', 'photo', 'videoedit', 'model', 'network', 'app', 'chat', 'dialogues'],
       },
     },
   ],
