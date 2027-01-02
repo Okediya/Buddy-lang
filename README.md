@@ -53,6 +53,7 @@ You write a plain text `.buddy` file. A person can edit it by hand. An AI agent 
 | `world` | Places 3D objects, text and controls, animates joints and materials, runs interactions and keyframes, and simulates effects such as ripples and falling spheres. | [Car](#rove-gt) · [Animated jellyfish](#living-worlds) · [Water](#moving-water) · [Games and dashboards](LANGUAGE.md) |
 | `painting` | Replays editable brush marks in order and exports a PNG or an offline player. | [Paintings](#paintings) |
 | `photo` or a sculpted `world` | Packages a photograph with depth or builds a mesh you can orbit and export. Surfaces hidden from one photograph are estimates. | [Buddy3D guide](BUDDY3D.md) |
+| `videoedit` | Tracks clicked video objects over time, applies bounded editing commands, and supports relative-depth layers. Experimental. | [4D Edit guide](4DEDIT.md) |
 | `voice` | Times speech and procedural effects and writes stereo WAV audio. Speech uses optional pretrained voice files. | [Voice](VOICE.md) |
 | `app` | Combines typed functions, conditions, loops, reusable components, responsive layouts and state. The host controls access to APIs and storage. | [Apps and workflows](APPS.md) |
 | `model` | Trains a small classifier or regression model locally in JavaScript, saves weights and makes predictions. | [Model lab](AI.md) |
