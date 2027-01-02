@@ -29,7 +29,8 @@
     "./painting": "./src/painting.js",
     "./web": "./src/web.js",
     "./network": "./src/network.js",
-    "./video-edit": "./src/video-edit.js"
+    "./video-edit": "./src/video-edit.js",
+    "./video-track": "./src/video-track.js"
   },
   "files": [
     "src",
@@ -41,6 +42,9 @@
     "LANGUAGE.md",
     "DATASET.md",
     "REAL-VIDEO.md",
+    "4DEDIT.md",
+    "4dedit",
+    "scripts/build-4dedit.mjs",
     "AI.md",
     "CHAT.md",
     "NANO.md",
