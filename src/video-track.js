@@ -150,3 +150,22 @@ export function subjectComponent(map,point,crop,manual=false){
   }
   return best
 }
+
+// Accept a fast connected-color proposal only when it is enclosed by a
+// consistent, contrasting background. Multicolored scenes use the model.
+export function separated(frame,b){
+  if(!b||b.uncertain||b.width*b.height>.15||Math.min(b.width,b.height)<.04)return false
+  const {x,y,w,h}=boxPixels(frame,b),d=frame.data
+  if(x<3||y<3||x+w+3>=frame.width||y+h+3>=frame.height)return false
+  const start=rgba(frame,x-2,y-2),bg=d.slice(start,start+3)
+  let total=0,good=0,inside=0
+  for(let j=-2;j<h+2;j++)for(let i=-2;i<w+2;i++){
+    const at=rgba(frame,x+i,y+j)
+    if(i>=0&&j>=0&&i<w&&j<h){if(dist(d,at,b.rgb)<b.tolerance)inside++}
+    else{
+      total++
+      if(dist(d,at,bg)<70&&dist(d,at,b.rgb)>110)good++
+    }
+  }
+  return good>total*.92&&inside>w*h*.52
+}

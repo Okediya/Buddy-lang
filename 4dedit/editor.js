@@ -1,5 +1,5 @@
 import {compileVideoEdit,videoEditLine,interpretVideoEdit,sampleRelativeDepth,finalizeWebm} from '../src/video-edit.js'
-import {subjectComponent,selectRegion,makeTemplate,trackRegion,maskRegion,paintPixels} from '../src/video-track.js'
+import {separated,subjectComponent,selectRegion,makeTemplate,trackRegion,maskRegion,paintPixels} from '../src/video-track.js'
 import {predictVideoIntent} from '../src/video-intent.js'
 
 const $=id=>document.getElementById(id),video=$('video'),tracker=$('trackerVideo'),canvas=$('surface'),ctx=canvas.getContext('2d',{willReadFrequently:true}),stage=$('stage')
@@ -230,17 +230,18 @@ async function choose(a,b){
   const crop=draw?{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:dx,height:dy}:full
   tracking=true;canceled=false;$('processing').hidden=false;$('processingText').textContent='Finding the subject…'
   const tentative=!draw&&selectRegion(f,a.x,a.y)
-  if(tentative&&!tentative.uncertain&&tentative.width*tentative.height<.15&&Math.min(tentative.width,tentative.height)>.04){
+  const fast=separated(f,tentative)
+  if(!fast&&tentative&&!tentative.uncertain&&tentative.width*tentative.height<.15&&Math.min(tentative.width,tentative.height)>.04){
     const shot=makeSnapshot(f,tentative,tentative,t)
     $('lifetime').hidden=false;$('lifeTitle').textContent='Checking selection…'
     $('lifeCount').textContent='Preview';$('lifeDescription').textContent='Finding the full outline on this device.'
     $('lifetimeGrid').replaceChildren(makeThumb(null,shot,{effects:[],confidence:1,depth:.5},shot.boxWidth,shot.boxHeight))
   }
-  const map=await (!draw&&t===0&&warm?warm:foreground(crop))
+  const map=fast?null:await (!draw&&t===0&&warm?warm:foreground(crop))
   tracking=false;$('processing').hidden=true
   if(canceled){refreshUI();return}
-  let box=map&&subjectComponent(map,a,crop,draw)
-  if(!map&&!draw){
+  let box=fast?tentative:map&&subjectComponent(map,a,crop,draw)
+  if(!fast&&!map&&!draw){
     const fallback=selectRegion(f,a.x,a.y)
     if(!fallback.uncertain&&fallback.width*fallback.height<.12){
       box=fallback;msg('Offline selection uses color. Check the outline before editing.')
